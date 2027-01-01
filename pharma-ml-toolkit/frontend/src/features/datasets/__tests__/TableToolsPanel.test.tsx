@@ -82,6 +82,48 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     );
   });
 
+  it("skips unsupported and oversized files in folder selections", async () => {
+    render(<TableToolsPanel />);
+    pickTool("merge");
+
+    const folderInput = screen.getByLabelText(
+      "Choose a folder of CSV/TSV/TXT files",
+    ) as HTMLInputElement;
+    const makeFolderFile = (name: string, contents: string, path: string) => {
+      const file = new File([contents], name, { type: "text/plain" });
+      Object.defineProperty(file, "webkitRelativePath", { value: path });
+      return file;
+    };
+    const files = [
+      makeFolderFile("b.tsv", "id\\tvalue\\n2\\t20", "batch/b.tsv"),
+      makeFolderFile("a.csv", "id,value\\n1,10", "batch/a.csv"),
+      makeFolderFile("notes.pdf", "not a table", "batch/notes.pdf"),
+      makeFolderFile(
+        "large.csv",
+        "id,value\\n3," + "x".repeat(1024 * 1024),
+        "batch/large.csv",
+      ),
+    ];
+
+    fireEvent.change(folderInput, { target: { files } });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(s.tableALabel)).toHaveValue("id,value\\n1,10");
+      expect(screen.getByLabelText(s.tableBLabel)).toHaveValue("id\\tvalue\\n2\\t20");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "1 non-CSV/TSV/TXT file(s) skipped.",
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "1 file(s) larger than 1 MiB skipped.",
+      );
+    });
+
+    run();
+    expect(screen.getByRole("status").textContent).toBe(
+      "2 table(s) merged · 2 rows · 2 columns · added columns: none",
+    );
+  });
+
   it("merges additional tables beyond A and B", () => {
     render(<TableToolsPanel />);
     pickTool("merge");
