@@ -65,6 +65,28 @@ describe("parsePoseRmsdResponse", () => {
     }, "pose RMSD")).toThrow(/inconsistent RMSD summary/);
   });
 
+  it("accepts a valid skewed RMSD distribution whose mean is outside the IQR", () => {
+    const parsed = parsePoseRmsdResponse({
+      smiles: "CCO",
+      n_atoms: 3,
+      n_poses: 5,
+      rmsd: [0, 0, 0, 0, 10],
+      evaluation: {
+        ...REPORT,
+        rmsd_mean: 2,
+        rmsd_median: 0,
+        rmsd_below_2_fraction: 0.8,
+        rmsd_below_5_fraction: 0.8,
+        rmsd_p25: 0,
+        rmsd_p75: 0,
+        best_rmsd: 0,
+        clusters: [[0, 1, 2, 3, 4]],
+      },
+    }, "pose RMSD");
+    expect(parsed.evaluation?.rmsd_mean).toBe(2);
+    expect(parsed.evaluation?.rmsd_p75).toBe(0);
+  });
+
   it("does not accept a missing evaluation object for a multi-atom ligand", () => {
     expect(() => parsePoseRmsdResponse({
       smiles: "CCO",
