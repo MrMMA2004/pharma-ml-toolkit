@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`f9ebeea6` — the real app assembled in-memory, the committed contract
+`9634dc68` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -145,7 +145,7 @@ of feature/hook modules importing the client).
 | 56 | POST | `/api/v1/datasets/bulk-preview` | `src/pharmaml/api/routes/datasets.py:778` | `services/datasets/client.ts:830 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 55 | POST | `/api/v1/datasets/bulk-restore` | `src/pharmaml/api/routes/datasets.py:734` | `services/datasets/client.ts:813 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 53 | GET | `/api/v1/datasets/trash` | `src/pharmaml/api/routes/datasets.py:666` | `services/datasets/client.ts:770 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
-| 64 | DELETE | `/api/v1/datasets/{dataset_id}` | `src/pharmaml/api/routes/datasets.py:1433` | `services/datasets/client.ts:743 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
+| 64 | DELETE | `/api/v1/datasets/{dataset_id}` | `src/pharmaml/api/routes/datasets.py:1459` | `services/datasets/client.ts:743 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 57 | GET | `/api/v1/datasets/{dataset_id}` | `src/pharmaml/api/routes/datasets.py:872` | `services/datasets/client.ts:600 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 72 | POST | `/api/v1/datasets/{dataset_id}/annotate-smiles` | `src/pharmaml/api/routes/legacy_data_tools.py:214` | `services/datasets/legacyTools.ts:142 legacyDatasetToolsApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
 | 73 | POST | `/api/v1/datasets/{dataset_id}/approved-drugs` | `src/pharmaml/api/routes/legacy_data_tools.py:267` | `services/datasets/legacyTools.ts:167 legacyDatasetToolsApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
@@ -153,15 +153,15 @@ of feature/hook modules importing the client).
 | 62 | POST | `/api/v1/datasets/{dataset_id}/columns` | `src/pharmaml/api/routes/datasets.py:1113` | `services/datasets/client.ts:730 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 61 | POST | `/api/v1/datasets/{dataset_id}/columns/batch` | `src/pharmaml/api/routes/datasets.py:1005` | `services/datasets/client.ts:707 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 71 | POST | `/api/v1/datasets/{dataset_id}/compare` | `src/pharmaml/api/routes/legacy_data_tools.py:138` | `services/datasets/legacyTools.ts:96 legacyDatasetToolsApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
-| 69 | GET | `/api/v1/datasets/{dataset_id}/dataset-card` | `src/pharmaml/api/routes/datasets.py:1818` | `services/datasets/client.ts:754 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
+| 69 | GET | `/api/v1/datasets/{dataset_id}/dataset-card` | `src/pharmaml/api/routes/datasets.py:1844` | `services/datasets/client.ts:754 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 58 | GET | `/api/v1/datasets/{dataset_id}/dependencies` | `src/pharmaml/api/routes/datasets.py:881` | `services/datasets/client.ts:782 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
-| 68 | POST | `/api/v1/datasets/{dataset_id}/endpoint` | `src/pharmaml/api/routes/datasets.py:1639` | `services/datasets/client.ts:959 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
+| 68 | POST | `/api/v1/datasets/{dataset_id}/endpoint` | `src/pharmaml/api/routes/datasets.py:1665` | `services/datasets/client.ts:959 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 59 | GET | `/api/v1/datasets/{dataset_id}/preview` | `src/pharmaml/api/routes/datasets.py:898` | `services/datasets/client.ts:666 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
-| 65 | POST | `/api/v1/datasets/{dataset_id}/profile` | `src/pharmaml/api/routes/datasets.py:1441` | `services/datasets/client.ts:842 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
-| 66 | POST | `/api/v1/datasets/{dataset_id}/quality` | `src/pharmaml/api/routes/datasets.py:1462` | `services/quality/client.ts:50 qualityApi()` | ✓ | ✓ | ✓ | 2 | **CONNECTED** |
+| 65 | POST | `/api/v1/datasets/{dataset_id}/profile` | `src/pharmaml/api/routes/datasets.py:1467` | `services/datasets/client.ts:842 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
+| 66 | POST | `/api/v1/datasets/{dataset_id}/quality` | `src/pharmaml/api/routes/datasets.py:1488` | `services/quality/client.ts:50 qualityApi()` | ✓ | ✓ | ✓ | 2 | **CONNECTED** |
 | 70 | POST | `/api/v1/datasets/{dataset_id}/reshape` | `src/pharmaml/api/routes/table_tools.py:470` | `services/datasets/client.ts:869 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 63 | POST | `/api/v1/datasets/{dataset_id}/select-features` | `src/pharmaml/api/routes/datasets.py:1208` | `services/datasets/client.ts:623 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
-| 67 | POST | `/api/v1/datasets/{dataset_id}/split` | `src/pharmaml/api/routes/datasets.py:1501` | `services/datasets/client.ts:854 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
+| 67 | POST | `/api/v1/datasets/{dataset_id}/split` | `src/pharmaml/api/routes/datasets.py:1527` | `services/datasets/client.ts:854 datasetsApi()` | ✓ | ✓ | ✓ | 137 | **CONNECTED** |
 | 75 | GET | `/api/v1/distributions` | `src/pharmaml/api/routes/distributions.py:98` | `services/ml/distributions.ts:152 distributionsApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 80 | POST | `/api/v1/distributions/diagnostics` | `src/pharmaml/api/routes/distributions.py:137` | `services/ml/distributions.ts:270 distributionsApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 76 | POST | `/api/v1/distributions/evaluate` | `src/pharmaml/api/routes/distributions.py:104` | `services/ml/distributions.ts:188 distributionsApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
@@ -455,4 +455,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `f9ebeea6` — round 424 (the 217th recorded run).
+Generated at HEAD `9634dc68` — round 424 (the 217th recorded run).
