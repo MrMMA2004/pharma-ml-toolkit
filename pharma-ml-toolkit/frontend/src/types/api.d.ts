@@ -4146,9 +4146,10 @@ export interface paths {
          *     :func:`pharmaml.ml.persistence.save_model` — the artifacts' export
          *     lane, ``pharmaml ml save``, or another PharmaML session), loads it
          *     through the SAME ``load_model`` engine, and registers the fitted
-         *     estimator into the session's trained-model registry: the imported
-         *     model then predicts on ANY registered dataset through the same
-         *     ``POST /api/v1/ml/predict`` lane a model trained here rides.
+         *     estimator into the session's trained-model registry. Scalar
+         *     classification/regression models use ``POST /api/v1/ml/predict``;
+         *     typed ``MultiResponseBundle`` models retain their target order and
+         *     use ``POST /api/v1/multiresponse/predict`` for dataset-backed inference.
          *
          *     Honesty rails:
          *
@@ -4699,7 +4700,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Multiresponse Predict */
+        /**
+         * Multiresponse Predict
+         * @description Predict from explicit rows or a compatible registered dataset.
+         *
+         *     The dataset path keeps the feature selection on the server and applies
+         *     the bundle's exact ordered feature contract. It never includes target
+         *     columns in the estimator input and refuses datasets above the bounded
+         *     prediction row cap rather than silently truncating them.
+         */
         post: operations["multiresponse_predict_api_v1_multiresponse_predict_post"];
         delete?: never;
         options?: never;
