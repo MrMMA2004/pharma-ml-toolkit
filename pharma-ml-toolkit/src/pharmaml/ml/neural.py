@@ -611,6 +611,14 @@ class _BaseDeepEstimator(BaseEstimator):
         import torch
 
         rng_state = torch.get_rng_state()
+        cuda_rng_index = (
+            int(device.split(":", 1)[1]) if device.startswith("cuda:") else None
+        )
+        cuda_rng_state = (
+            torch.cuda.get_rng_state(cuda_rng_index)
+            if cuda_rng_index is not None
+            else None
+        )
         try:
             self._train_torch(
                 X_scaled, y_enc, n_out, device, hidden, train_idx, val_idx, rng,
@@ -618,6 +626,8 @@ class _BaseDeepEstimator(BaseEstimator):
             )
         finally:
             torch.set_rng_state(rng_state)
+            if cuda_rng_state is not None and cuda_rng_index is not None:
+                torch.cuda.set_rng_state(cuda_rng_state, cuda_rng_index)
         # The resolved device is execution evidence, not the requested
         # constructor token. Keep both the actual runtime and the probe
         # facts with the fitted estimator for the API model view.
@@ -807,7 +817,15 @@ class _BaseDeepEstimator(BaseEstimator):
         import torch
         from torch import nn
 
-        torch.manual_seed(int(self.random_state))
+        seed = int(self.random_state)
+        # Seed the CPU generator and only the selected CUDA generator.
+        # torch.manual_seed() seeds every CUDA device, perturbing unrelated
+        # GPU workloads even when this estimator uses one explicit index.
+        torch.random.default_generator.manual_seed(seed)
+        if device.startswith("cuda:"):
+            cuda_index = int(device.split(":", 1)[1])
+            with torch.cuda.device(cuda_index):
+                torch.cuda.manual_seed(seed)
 
         dropout = float(self.dropout)
         batchnorm = bool(self.batchnorm)
