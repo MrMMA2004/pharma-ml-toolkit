@@ -348,6 +348,9 @@ class ArtifactRecord:
     step_id: str = ""
     schema_version: str = ARTIFACT_SCHEMA
     summary: dict[str, Any] = field(default_factory=dict)
+    #: Raw-output download metadata (set when a persisted run stored the
+    #: frame/model bytes in the persistence vault; None otherwise).
+    raw: dict[str, Any] | None = None
 
     def public(self) -> dict[str, Any]:
         return {
@@ -360,6 +363,7 @@ class ArtifactRecord:
             "schema_version": self.schema_version,
             "run_id": self.run_id,
             "summary": dict(self.summary),
+            "raw": dict(self.raw) if self.raw else None,
             "lineage": [
                 {"node": node, "port": port} for node, port in self.lineage
             ],
@@ -720,6 +724,11 @@ class RunRecord:
     reproducibility: dict[str, Any] = field(default_factory=dict)
     inputs_summary: dict[str, Any] = field(default_factory=dict)
     nodes: list[NodeResult] = field(default_factory=list)
+    #: In-process raw node outputs (never serialised into ``public``);
+    #: populated only when the caller asks to capture them for storage.
+    raw_outputs: dict[tuple[str, str], Any] = field(
+        default_factory=dict, repr=False
+    )
 
     def counts(self) -> dict[str, int]:
         tally = {"COMPLETED": 0, "FAILED": 0, "SKIPPED": 0,
@@ -764,6 +773,7 @@ class RunRecord:
                     step_id=str(a.get("step_id", "")),
                     schema_version=str(a.get("schema_version", ARTIFACT_SCHEMA)),
                     summary=dict(a.get("summary") or {}),
+                    raw=(dict(a["raw"]) if isinstance(a.get("raw"), dict) else None),
                 )
                 for a in (raw.get("artifacts") or [])
             )
@@ -949,6 +959,7 @@ def execute(
     cancel_event: Any = None,
     progress: ProgressCallback | None = None,
     cache: dict[str, Any] | None = None,
+    capture_outputs: bool = False,
 ) -> RunRecord:
     """Run the graph (sync executor — job mode wraps this callable).
 
@@ -1096,6 +1107,8 @@ def execute(
                 step_id=node.step_id,
                 summary=_artifact_summary(value, port_spec.kind),
             )
+            if capture_outputs:
+                run.raw_outputs[key] = value
             produced.append(artifact)
         run.nodes.append(NodeResult(
             node_id=node_id, step_id=node.step_id, state="COMPLETED",
@@ -1325,6 +1338,7 @@ class WorkflowEngine:
         cancel_event: Any = None,
         progress: ProgressCallback | None = None,
         use_cache: bool = False,
+        capture_outputs: bool = False,
     ) -> RunRecord:
         run = execute(
             spec,
@@ -1333,6 +1347,7 @@ class WorkflowEngine:
             cancel_event=cancel_event,
             progress=progress,
             cache=self._cache if use_cache else None,
+            capture_outputs=capture_outputs,
         )
         while len(self._cache) > self._CACHE_LIMIT:
             self._cache.popitem(last=False)

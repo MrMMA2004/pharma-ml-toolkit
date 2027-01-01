@@ -78,6 +78,26 @@ vi.mock("@/services/downloadJson", () => ({
   downloadJson: downloadMocks.downloadJson,
 }));
 
+const saveDownloadedBlobMock = vi.hoisted(() =>
+  vi.fn(async (..._args: unknown[]) => ({
+    saved: true,
+    channel: "browser-anchor",
+    filename: "wf-run-abc123def456-import-dataset.csv",
+    path: null,
+    size_bytes: 1,
+    sha256: "ab12".repeat(16),
+    actual_sha256: "ab12".repeat(16),
+    digest_verified: true,
+    read_back_verified: null,
+    cancelled: false,
+  })),
+);
+vi.mock("@/services/artifacts/download", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/services/artifacts/download")>();
+  return { ...actual, saveDownloadedBlob: saveDownloadedBlobMock };
+});
+
 const mlMocks = vi.hoisted(() => ({
   trained: vi.fn(),
   catalog: vi.fn(),
@@ -102,6 +122,7 @@ const mlMocks = vi.hoisted(() => ({
   workflowRunDetail: vi.fn(),
   workflowRunInspect: vi.fn(),
   workflowReplayRun: vi.fn(),
+  workflowRunRawArtifactDownload: vi.fn(),
 }));
 vi.mock("@/services/ml/client", async (importOriginal) => {
   const actual =
@@ -135,6 +156,7 @@ vi.mock("@/services/ml/client", async (importOriginal) => {
       workflowRunDetail: mlMocks.workflowRunDetail,
       workflowRunInspect: mlMocks.workflowRunInspect,
       workflowReplayRun: mlMocks.workflowReplayRun,
+      workflowRunRawArtifactDownload: mlMocks.workflowRunRawArtifactDownload,
     },
   };
 });
@@ -761,6 +783,7 @@ function runRecord() {
             kind: "dataframe",
             digest: "ab12".repeat(16),
             digest_kind: "dataframe-shape-rowhash",
+            raw: null,
             lineage: [],
           },
         ],
@@ -780,6 +803,7 @@ function runRecord() {
             kind: "model",
             digest: "cd34".repeat(16),
             digest_kind: "estimator-params",
+            raw: null,
             lineage: [
               { node: "import", port: "dataset" },
               { node: "standardize", port: "dataset" },
@@ -805,6 +829,7 @@ function runRecord() {
             kind: "report",
             digest: "ef56".repeat(16),
             digest_kind: "json",
+            raw: null,
             lineage: [
               { node: "train", port: "model" },
               { node: "evaluate", port: "metrics" },
@@ -1720,6 +1745,82 @@ describe("the §8 Workflow Builder lane of the Machine Learning workspace", () =
       expect(mlMocks.workflowReplayRun).toHaveBeenLastCalledWith(
         "wf-run-abc123def456",
         { mode: "sync", seed: 99, nSynthetic: null },
+      );
+    });
+  });
+
+  it("downloads a saved run's raw frame artifact from the detail block (the raw lane)", async () => {
+    const user = userEvent.setup();
+    const base = runRecord();
+    const record = {
+      ...base,
+      nodes: base.nodes.map((node, index) =>
+        index === 0
+          ? {
+              ...node,
+              artifacts: node.artifacts.map((artifact) => ({
+                ...artifact,
+                raw: {
+                  kind: "frame",
+                  filename: "wf-run-abc123def456-import-dataset.csv",
+                  content_type: "text/csv",
+                  sha256: "ab12".repeat(16),
+                  size_bytes: 12,
+                },
+              })),
+            }
+          : node,
+      ),
+    };
+    mlMocks.workflowRuns.mockResolvedValue({
+      runs: [
+        {
+          run_id: "wf-run-abc123def456",
+          workflow_name: "guided-qsar",
+          state: "COMPLETED",
+          seed: 42,
+          started_at: "2026-11-23T00:00:00Z",
+          completed_at: "2026-11-23T00:00:05Z",
+          node_counts: { COMPLETED: 10, FAILED: 0, SKIPPED: 0, CANCELLED: 0 },
+        },
+      ],
+      note: "note",
+    });
+    mlMocks.workflowRunDetail.mockResolvedValue(record);
+    mlMocks.workflowRunRawArtifactDownload.mockResolvedValue({
+      blob: new Blob(["a,b\n1,2\n"], { type: "text/csv" }),
+      filename: "wf-run-abc123def456-import-dataset.csv",
+      sha256: "ab12".repeat(16),
+      actual_sha256: "ab12".repeat(16),
+      digest_verified: true,
+    });
+    saveDownloadedBlobMock.mockClear();
+    await renderAtStage("Workflow Builder");
+    await user.click(
+      await screen.findByRole("button", { name: "Refresh the runs ledger" }),
+    );
+    const row = await screen.findByRole("row", {
+      name: "workflow run wf-run-abc123def456",
+    });
+    await user.click(row);
+    await user.click(
+      await screen.findByRole("button", { name: "Download raw" }),
+    );
+    await waitFor(() => {
+      expect(mlMocks.workflowRunRawArtifactDownload).toHaveBeenCalledWith(
+        "wf-run-abc123def456",
+        "import",
+        "dataset",
+      );
+    });
+    await waitFor(() => {
+      expect(saveDownloadedBlobMock).toHaveBeenCalledWith(
+        expect.objectContaining({ digest_verified: true }),
+        "wf-run-abc123def456-import-dataset.csv",
+        expect.objectContaining({
+          filename: "wf-run-abc123def456-import-dataset.csv",
+          artifact_id: "import:dataset",
+        }),
       );
     });
   });
