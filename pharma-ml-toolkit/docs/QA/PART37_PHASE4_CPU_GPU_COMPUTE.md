@@ -87,3 +87,6 @@ This is source-level hardening; the branch still requires remote CI execution an
 ## Stacked-PR CI activation
 
 The Phase 3 base branch now includes `feat/part37-phase3-topk-selected-features-2027-01-01` in the pull-request target filters for CI, Windows Release, Skills validation and generated API/QA verification. This makes the Phase 4 PR's synthetic merge revision eligible for the same verification lanes while preserving Phase 4 as a separate Draft PR stacked on Phase 3. No check on Phase 4 is considered passed until GitHub runs it against the synthetic merge of the current Phase 3 base and this branch.
+
+
+The generated-evidence refresh job now checks out the pull-request merge revision instead of the head branch alone. This is required for stacked PRs: the Phase 4 head intentionally contains only the Phase 4 delta, while its base branch supplies the latest Phase 3 fixes. The verifier therefore measures the exact merged source tree that CI evaluates.
