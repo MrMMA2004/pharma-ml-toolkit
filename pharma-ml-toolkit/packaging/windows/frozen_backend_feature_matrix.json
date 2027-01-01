@@ -407,7 +407,7 @@
         "rdkit",
         "mordred==1.2.0"
       ],
-      "importProbe": "from pharmaml.chem.features import mordred_3d_descriptor_names; _names = mordred_3d_descriptor_names(); assert len(_names) == 213 and len(set(_names)) == 213, 'the packaged Mordred 3D descriptor inventory must contain 213 unique columns'",
+      "importProbe": "from pharmaml.chem.features import mordred_3d_descriptor_names; from mordred import __version__; _names = mordred_3d_descriptor_names(); assert __version__ == '1.2.0' and len(_names) == 213 and len(set(_names)) == 213, 'the Windows-pinned Mordred 1.2.0 sidecar must expose 213 unique 3D descriptors'",
       "assets": [],
       "platforms": [
         "all"

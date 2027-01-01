@@ -5,9 +5,9 @@ import { bridgeErrorResponse, runPythonBridge } from "@/lib/python-bridge";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** Must match FEATURE_FAMILIES in pharmaml/chem/features.py — the
- * twenty-family vocabulary (the ten fak_ml.ipynb datamol families +
- * xxx.ipynb's shape_3d joined the original nine; rism closes). */
+/** Curated allowlist for the lightweight web calculator (max 20 molecules).
+ * It intentionally keeps the historical 20-family surface and does not
+ * expose the managed desktop-only, opt-in Mordred 3D batch family. */
 const FAMILY_VALUES = [
   "descriptors",
   "atompair_count",

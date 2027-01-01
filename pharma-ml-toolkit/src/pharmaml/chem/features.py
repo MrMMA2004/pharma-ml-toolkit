@@ -725,7 +725,7 @@ def mordred_3d_descriptor_names() -> tuple[str, ...]:
 
             raise DependencyError(
                 "Mordred is required for the mordred_3d feature family. "
-                "Install the chemistry extra or use the Windows Studio installer."
+                "Install it with `pip install 'pharmaml[chem]'` or use the Windows Studio installer."
             ) from exc
         try:
             all_descriptors = Calculator(descriptors, ignore_3D=False).descriptors
@@ -772,7 +772,7 @@ def _mordred3d_computer(
 
         raise DependencyError(
             "Mordred is required for the mordred_3d feature family. "
-            "Install the chemistry extra or use the Windows Studio installer."
+            "Install it with `pip install 'pharmaml[chem]'` or use the Windows Studio installer."
         ) from exc
 
     names = list(mordred_3d_descriptor_names())

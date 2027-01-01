@@ -59,7 +59,7 @@ class TestEstimateCoversEveryFamily:
         assert fam["shape_3d"]["width"] == _FAMILY_BITS["shape_3d"] == 9
         pytest.importorskip("mordred")
         from pharmaml.chem.features import mordred_3d_descriptor_names
-        assert fam["mordred_3d"]["width"] == len(mordred_3d_descriptor_names()) == 213
+        assert fam["mordred_3d"]["width"] == len(mordred_3d_descriptor_names())
         assert fam["rism"]["width"] == _FAMILY_BITS["rism"] == 10
 
 

@@ -735,8 +735,7 @@ class FeatureFrameRegisterRequest(BaseModel):
     ``FeatureConfig`` settings scoped to the Morgan-style families
     (its own docstring is the contract). ``n_conformers`` bounds the
     ETKDG embedding for ``shape_3d`` and ``mordred_3d``; ``n_jobs``
-    bounds the
-    per-molecule batch loop (threads; RDKit releases the GIL).
+    bounds the per-molecule batch loop (threads; RDKit releases the GIL).
 
     The registered derived dataset carries every source column (the
     target included) plus the family-prefixed feature columns, with
@@ -796,8 +795,9 @@ def _feature_frames_body(
     """Compatibility facade →
     :func:`pharmaml.application.registration.register_family_feature_frame`.
 
-    Job body: the REAL 20-family engine + the derived registration
-    (R433) — the orchestration lives in the application layer now.
+    Job body: the 21-family engine (20 historical defaults plus opt-in
+    Mordred 3D) + the derived registration (R433) — the orchestration
+    lives in the application layer now.
     The adapter builds the progress port from the manager/job_id pair
     (the exact condition the pre-migration body checked).
     """

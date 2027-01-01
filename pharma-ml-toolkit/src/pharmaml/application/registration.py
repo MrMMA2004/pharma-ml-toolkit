@@ -43,7 +43,6 @@ from __future__ import annotations
 import hashlib
 import tempfile
 from collections.abc import Sequence
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Literal, cast
 
@@ -463,10 +462,7 @@ def register_family_feature_frame(
     ]
     mordred_3d_provenance: dict[str, object] = {}
     if "mordred_3d" in report.families:
-        try:
-            mordred_version = version("mordred")
-        except PackageNotFoundError:
-            mordred_version = "unknown"
+        from mordred import __version__ as mordred_version
         mordred_3d_provenance = {
             "mordred_version": mordred_version,
             "mordred_3d_columns": len(mordred_3d_columns),
