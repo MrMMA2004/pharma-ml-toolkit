@@ -4339,6 +4339,8 @@ export const fa: Dictionary = {
     applyPredictButton: "پیش‌بینی",
     applyPredictingLabel: "در حالِ پیش‌بینی…",
     applyResultTemplate: "{0} ردیف پیش‌بینی شد — نخستین {1}: {2}",
+    applyMultiresponseNote: "POST /api/v1/multiresponse/predict — مدل را با قراردادِ مرتب‌شدهٔ ویژگی‌هایِ ورودی اجرا می‌کند و همهٔ هدف‌ها را در واحدهایِ اصلیِ خروجی برمی‌گرداند. مجموعه‌دادهٔ انتخابی باید همهٔ ویژگی‌هایِ مدل را داشته باشد؛ مسیر، مجموعه‌داده‌هایِ بیش از سقفِ ۵۰۰ ردیف را بدونِ برشِ خاموش رد می‌کند.",
+    applyMultiresponseResultTemplate: "{0} ردیف × {1} هدف پیش‌بینی شد — ردیفِ نخست: {2}",
   },
   /**
    * Persian twin of ``runLineage`` (a real translation; the machine
