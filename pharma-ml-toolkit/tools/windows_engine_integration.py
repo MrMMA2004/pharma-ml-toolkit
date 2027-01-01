@@ -20,9 +20,14 @@ from windows_engine_smoke import EXPECTED, ROOT, atom
 
 
 def ad4_atom(serial: int, x: float, y: float, z: float, atom_type: str) -> str:
-    """Change the terminal PDBQT type token while retaining fixed-width coordinates."""
-    line = atom(serial, x, y, z).rstrip("\n")
+    """Create a charged synthetic PDBQT atom with a valid AD4 type token."""
+    raw = atom(serial, x, y, z)
+    # AutoGrid4 refuses receptors with no partial charges. Keep a small
+    # non-zero toy charge on each atom; this is a runtime fixture only.
+    charged = raw[:70] + f"{0.1:6.3f}" + raw[76:]
+    line = charged.rstrip("\n")
     prefix, _ = line.rsplit(" ", 1)
+    prefix = prefix.replace("  C   TOY", f"  {atom_type[:1]}   TOY", 1)
     return f"{prefix} {atom_type}\n"
 
 
