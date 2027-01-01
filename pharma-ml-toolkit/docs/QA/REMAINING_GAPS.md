@@ -895,3 +895,42 @@ No handle-leak root cause is claimed, and Phase 1 remains **BLOCKED** until a
 new installed 45-minute run captures complete per-stage deltas and the
 responsible resource-route stage is identified.
 
+## Part37 Phase 1 — first installed per-stage handle attribution (2027-01-01)
+
+The installed MSI acceptance artifact from run
+[53176284015](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/53176284015)
+contains 122 per-request Windows resource profiles. The backend handle count
+rose from 929 at the first `before_job_manager` sample to 1,729 at the final
+`after_gpu` sample (+800). The same report records zero API failures, page
+errors and console errors; the run stopped later at the nested-validation
+first-fold UI wait, so it is not a completed installed soak.
+
+The stage deltas localize the repeated growth:
+
+| Resource-route stage | Samples | Positive / negative / zero | Median handle delta | Mean handle delta |
+|---|---:|---:|---:|---:|
+| JobManager listing | 122 | 0 / 0 / 122 | 0 | 0 |
+| Host sampling before temperature | 122 | 1 / 0 / 121 | 0 | 0.78 |
+| CPU-temperature probe path | 122 | 121 / 0 / 1 | +9 | +9.62 |
+| Remaining system response | 122 | 0 / 0 / 122 | 0 | 0 |
+| Backend process sampling | 122 | 0 / 121 / 1 | -4 | -3.97 |
+| GPU probe | 122 | 0 / 1 / 121 | 0 | -0.02 |
+
+The CPU-temperature stage is the only repeatedly positive stage. On Windows,
+the adapter falls back from psutil's unsupported CPU sensor API to the WMI
+thermal-zone probe. The profile therefore identifies the CPU-temperature
+probe path as the current source of handle growth; it does not yet identify
+which internal COM/WMI object or runtime operation retains the handles.
+
+**Mitigation added on the installed-Windows branch:** the default CPU-temperature
+probe cadence is now 60 seconds on Windows, while Linux/macOS keeps the existing
+2-second cadence. Explicit caller-supplied intervals remain respected. A
+regression test pins the Windows cadence and verifies two resource-monitor
+polls inside that interval invoke the WMI fallback only once.
+
+**Verification boundary:** this is a cadence mitigation, not a claim that the
+COM/WMI handle leak is fixed. The latest installed MSI must be rebuilt and
+profiled again. The next acceptance report must show the same per-stage
+breakdown across the full soak; if positive CPU-temperature stage deltas remain,
+investigate persistent WMI/COM provider lifetime rather than widening the
+polling interval again. The original GUI freeze remains unreproduced.
