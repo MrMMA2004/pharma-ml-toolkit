@@ -246,6 +246,7 @@ _FEATURE_FRAME_ENTRIES: list[CatalogEntry] = [
         missing_behavior="row_dropped",
         controls={
             "radius": {"min": 0, "max": 6, "default": 2},
+            "n_bits": {"min": 33, "max": 16384, "default": 2048},
             "chirality": {"default": False},
         },
     ),
