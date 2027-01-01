@@ -248,6 +248,12 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     expect(screen.getAllByText("molwt").length).toBeGreaterThanOrEqual(2);
     // both every-fold columns carry the 5/5 frequency
     expect(screen.getAllByText("5/5").length).toBe(2);
+    expect(screen.getByText("12.3000")).toBeInTheDocument();
+    expect(screen.getByText("0.1400")).toBeInTheDocument();
+    expect(SUPERVISED_REPORT.task).toBe("classification");
+    expect(SUPERVISED_REPORT.splitStrategy).toBe("StratifiedKFold");
+    expect(SUPERVISED_REPORT.perFold[0]?.trainIndicesSha256).toHaveLength(64);
+    expect(SUPERVISED_REPORT.wireReport["source_dataset_sha256"]).toBe("a".repeat(64));
     expect(
       screen.getByText(/fit inside each CV fold/),
     ).toBeInTheDocument();

@@ -120,6 +120,36 @@ class TestDatasetFeatureProjection:
         ]
         assert body["provenance"]["projected_values_sha256"]
 
+    def test_rejects_tampered_selection_report_without_registering_projection(self, client: TestClient):
+        source_id, source = upload_source(client)
+        report = _selection_report(
+            client, source_id, method="f_classif", k=2, cv=3, random_state=42
+        )
+        # Keep the stable feature set intact, but forge a fold training score.
+        report["per_fold"][0]["scores"]["x1"] += 123.0
+        before = len(
+            client.get("/api/v1/datasets", headers=auth_headers()).json()["datasets"]
+        )
+        response = client.post(
+            f"/api/v1/datasets/{source_id}/select-features",
+            headers=auth_headers(),
+            json={
+                "selected_columns": report["selected_columns"],
+                "source_sha256": source["sha256"],
+                "method": "f_classif",
+                "k": 2,
+                "cv": 3,
+                "random_state": 42,
+                "selection_report": report,
+            },
+        )
+        assert response.status_code == 409
+        assert "does not match a fresh calculation" in response.json()["detail"]
+        after = len(
+            client.get("/api/v1/datasets", headers=auth_headers()).json()["datasets"]
+        )
+        assert after == before
+
     def test_preserves_missing_feature_cells_and_original_target(self, client: TestClient):
         rows = ["x1,x2,y", "1,,0", "2,4,1", "3,6,0"]
         response = client.post(

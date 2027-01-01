@@ -1,0 +1,50 @@
+# Part 37 — Phase 3: Top-K and selected-feature workflow
+
+**Status:** first vertical slice implemented at source level; CI verification pending.  
+**Branch:** `feat/part37-phase3-topk-selected-features-2027-01-01`  
+**Base snapshot:** `main` at `80e5c6bdb8fe538d65ad6a7323b4a2d50fceb90c`.
+
+## Scope and acceptance gates
+
+Phase 3 implements the selected-feature workflow, not a visualization consolidation. Its core contract is a leakage-safe Top-K report bound to a specific registered dataset version, followed by an immutable, auditable derived dataset.
+
+| Gate | Acceptance evidence | Current state |
+|---|---|---|
+| Task-aware supervised ranking | Classification uses stratified folds; regression uses KFold; invalid method/task and insufficient class counts are refused | Implemented; focused unit/API tests added; CI pending |
+| Complete fold provenance | All feature scores per fold, stable set/frequency, train/validation row counts, SHA-256 split digests, aggregate split fingerprint; no raw row indices | Implemented; tests added; CI pending |
+| Honest score table | Mean and spread of finite training-fold feature scores; non-finite values remain null | Implemented; frontend renders mean/spread; CI pending |
+| Strict Top-K bounds | Integer-only `k`, max 5000, UI enforces available feature count; route rejects invalid bounds | Implemented; tests added; CI pending |
+| Managed-job lifecycle | Job is the default UI mode; sync is explicitly selectable; progress and cancellation use JobManager | Implemented in UI; tests added; CI pending |
+| Provenance-bound Apply | Browser submits complete report; backend re-computes on exact registered source and compares canonical report before creating a dataset | Implemented; API tamper test added; CI pending |
+| Immutable derived dataset | New dataset ID/hash; selected feature order and target retained; row order and missing values preserved; source untouched | Existing implementation retained and extended with report provenance; API tests added |
+| Frontend report/export | Task, split strategy/fingerprint, score mean/spread, fold digests and selection metadata are shown/exportable | Implemented at source level; CI pending |
+| Descriptor catalog and chemistry-specific selection | Stable catalog IDs, catalog version, strict parameter mapping and descriptor/fingerprint workflow | Not started in this vertical slice |
+
+## Top-K protocol
+
+- `f_classif` is classification-only.
+- `mutual_info` resolves to classification or regression implementation based on the registered dataset task.
+- Classification uses `StratifiedKFold(shuffle=False)`; every class must contain at least `cv` rows.
+- Regression uses `KFold(shuffle=False)`.
+- A supervised selector is fitted only on each training fold. Validation features and labels are not used to rank features.
+- The report exposes finite training-fold score means and population spreads. `NaN` and infinite score values are serialized as null, not as misleading zeros.
+- Per-fold train/validation row counts and index hashes are recorded. Raw row indices and row-level data are never exposed in the report.
+- `selected_columns` is the intersection selected in every fold. Per-fold selections remain available to explain instability; Apply only accepts the stable selection set.
+
+## Apply trust boundary
+
+The Apply route does not trust a frontend-supplied selected set or score table. It re-runs the requested selection against the registered dataset, canonicalizes both reports, compares them exactly, checks the source-byte SHA-256 and accepts only the stable selection set. A mismatch returns 409 before any derived dataset is registered. The verified report and its SHA-256 are retained in the derived dataset provenance record.
+
+The projected dataset is a new immutable dataset. The original remains unchanged; selected feature order, target, row order and missing cells are preserved. The full verified report and fold split fingerprint are attached to provenance.
+
+## Files in this slice
+
+- Engine: `src/pharmaml/ml/feature_selection.py`
+- API: `src/pharmaml/api/routes/ml.py`, `src/pharmaml/api/routes/datasets.py`
+- Studio: `frontend/src/features/ml/FeatureSelectionLane.tsx`
+- Clients: `frontend/src/services/ml/client.ts`, `frontend/src/services/datasets/client.ts`
+- Tests: `tests/test_ml_feature_selection.py`, `tests/api/test_ml_feature_selection.py`, `tests/api/test_dataset_feature_projection.py`, `frontend/src/features/ml/__tests__/FeatureSelectionLane.test.tsx`
+
+## Verification boundary
+
+No local checkout or project runtime is available in this session. Do not treat source inspection or test presence as a passing run. Phase 3 remains in progress until the branch PR runs focused Python tests, API tests, Studio type-check/build and frontend component tests on the same HEAD. Descriptor-catalog execution and its apply path remain an outstanding Phase 3 gate.
