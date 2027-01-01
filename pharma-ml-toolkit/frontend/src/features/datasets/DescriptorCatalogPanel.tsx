@@ -197,11 +197,13 @@ export function DescriptorCatalogPanel({
       const value = entry.params[name] ?? defaultValue;
       if (typeof defaultValue === "boolean") return typeof value === "boolean";
       if (typeof defaultValue === "number") {
+        const minimum = schema["min"];
+        const maximum = schema["max"];
         return (
           typeof value === "number" &&
           Number.isInteger(value) &&
-          (typeof schema["min"] !== "number" || value >= schema["min"]) &&
-          (typeof schema["max"] !== "number" || value <= schema["max"])
+          (typeof minimum !== "number" || value >= minimum) &&
+          (typeof maximum !== "number" || value <= maximum)
         );
       }
       return true;
