@@ -27,6 +27,11 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     vi.mocked(saveLocalBlob).mockReset();
   });
 
+  it("does not show unused Table B controls for single-table operations", () => {
+    render(<TableToolsPanel />);
+    expect(screen.queryByLabelText(s.tableBLabel)).not.toBeInTheDocument();
+  });
+
   it("runs the default CSV data audit over the sample table", () => {
     render(<TableToolsPanel />);
     run();
@@ -122,6 +127,34 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     expect(screen.getByRole("status").textContent).toBe(
       "2 table(s) merged · 2 rows · 2 columns · added columns: none",
     );
+  });
+
+  it("reindexes sparse docking rows and preserves gap keys in the output", () => {
+    render(<TableToolsPanel />);
+    pickTool("reindex");
+    fireEvent.change(screen.getByLabelText(s.tableALabel), {
+      target: {
+        value:
+          "ligand,score\n3_result.dlg,-7.3\n5_result.dlg,-8.1\nno_number.dlg,-5.0\n",
+      },
+    });
+    fireEvent.change(screen.getByLabelText("Number column"), {
+      target: { value: "ligand" },
+    });
+    fireEvent.change(screen.getByLabelText("Start (inclusive)"), {
+      target: { value: "3" },
+    });
+    fireEvent.change(screen.getByLabelText("Stop (inclusive)"), {
+      target: { value: "5" },
+    });
+
+    run();
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Dense range 3–5 · 2 mapped row(s) · 1 gap row(s)",
+    );
+    expect(screen.getByText("reindexed_number")).toBeInTheDocument();
+    expect(screen.getByText("1 row(s) with no number match were excluded.")).toBeInTheDocument();
   });
 
   it("merges additional tables beyond A and B", () => {

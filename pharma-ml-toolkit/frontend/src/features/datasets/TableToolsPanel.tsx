@@ -25,6 +25,7 @@ import {
   exactOverlapAudit,
   mergeTables,
   parseCsv,
+  reindexTableByNumber,
   requireTable,
   splitTableByRows,
   tableToCsv,
@@ -40,7 +41,8 @@ type Tool =
   | "clean"
   | "activity"
   | "overlap"
-  | "campaign";
+  | "campaign"
+  | "reindex";
 
 interface ResultTable {
   readonly title: string;
@@ -217,6 +219,10 @@ export function TableToolsPanel() {
   const [unit, setUnit] = useState<ActivityUnit>("nM");
   const [keyColumnA, setKeyColumnA] = useState("");
   const [keyColumnB, setKeyColumnB] = useState("");
+  const [reindexColumn, setReindexColumn] = useState("");
+  const [reindexStart, setReindexStart] = useState("0");
+  const [reindexStop, setReindexStop] = useState("300");
+  const [reindexPattern, setReindexPattern] = useState("([0-9]+)");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ToolResult | null>(null);
 
@@ -383,6 +389,52 @@ export function TableToolsPanel() {
 
       if (tableAText.trim() === "") throw new Error(s.needTable);
       const tableA = requireTable(tableAText, s.tableALabel);
+
+      if (tool === "reindex") {
+        if (reindexStart.trim() === "" || reindexStop.trim() === "") {
+          throw new Error("Start and stop values are required.");
+        }
+        const start = Number(reindexStart);
+        const stop = Number(reindexStop);
+        const dense = reindexTableByNumber(
+          tableA,
+          reindexColumn,
+          start,
+          stop,
+          reindexPattern,
+        );
+        setResult({
+          summary:
+            "Dense range " +
+            start +
+            "–" +
+            stop +
+            " · " +
+            dense.mappedRows +
+            " mapped row(s) · " +
+            dense.missingRows +
+            " gap row(s)",
+          notes: [
+            dense.unparsedRows +
+              " row(s) with no number match were excluded.",
+            dense.outOfRangeRows +
+              " row(s) were outside the selected range and excluded.",
+            dense.duplicateRows +
+              " duplicate number(s) were excluded; the first input row was kept.",
+            "The " +
+              JSON.stringify(dense.table.columns[0]) +
+              " column preserves the dense numeric key, including gap rows.",
+          ],
+          tables: [
+            {
+              title: "Reindexed docking results",
+              csvName: "reindexed-docking-results.csv",
+              table: dense.table,
+            },
+          ],
+        });
+        return;
+      }
 
       if (tool === "audit") {
         const audit = auditTable(tableA);
@@ -613,6 +665,7 @@ export function TableToolsPanel() {
             <option value="activity">{s.toolActivityOption}</option>
             <option value="overlap">{s.toolOverlapOption}</option>
             <option value="campaign">{s.toolCampaignOption}</option>
+            <option value="reindex">Reindex sparse docking results</option>
           </select>
         </label>
         {showTableInputs ? (
@@ -682,19 +735,21 @@ export function TableToolsPanel() {
                 className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
               />
             </label>
-            <label className="text-xs text-[var(--color-muted-foreground)]">
-              {s.tableBLabel}
-              <textarea
-                aria-label={s.tableBLabel}
-                value={tableBText}
-                onChange={(event) => setTableBText(event.target.value)}
-                placeholder={s.tableBPlaceholder}
-                rows={6}
-                spellCheck={false}
-                className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
-              />
-            </label>
-            {extraTables.map((text, index) => {
+            {needsTableB ? (
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                {s.tableBLabel}
+                <textarea
+                  aria-label={s.tableBLabel}
+                  value={tableBText}
+                  onChange={(event) => setTableBText(event.target.value)}
+                  placeholder={s.tableBPlaceholder}
+                  rows={6}
+                  spellCheck={false}
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+            ) : null}
+            {tool === "merge" ? extraTables.map((text, index) => {
               const label = extraTableLabel(index);
               return (
                 <div key={index} className="grid gap-1">
@@ -731,8 +786,68 @@ export function TableToolsPanel() {
                   </div>
                 </div>
               );
-            })}
+            }) : null}
           </div>
+          {tool === "reindex" ? (
+            <div className="mt-3 grid gap-3 rounded-md border border-[var(--color-border)] p-3 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <p className="text-xs font-medium text-[var(--color-foreground)]">
+                  Reindex sparse docking results
+                </p>
+                <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                  Extract the first captured number from each row and expand the inclusive range. Unmatched, out-of-range and duplicate rows are counted in the report.
+                </p>
+              </div>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                Number column
+                <select
+                  aria-label="Number column"
+                  value={reindexColumn}
+                  onChange={(event) => setReindexColumn(event.target.value)}
+                  className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                >
+                  <option value="">Choose a column</option>
+                  {columnsA.map((column) => (
+                    <option key={column} value={column}>{column}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                Start (inclusive)
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  aria-label="Start (inclusive)"
+                  value={reindexStart}
+                  onChange={(event) => setReindexStart(event.target.value)}
+                  className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                Stop (inclusive)
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  aria-label="Stop (inclusive)"
+                  value={reindexStop}
+                  onChange={(event) => setReindexStop(event.target.value)}
+                  className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)] md:col-span-2">
+                Number pattern (first capture group)
+                <input
+                  type="text"
+                  aria-label="Number pattern (first capture group)"
+                  value={reindexPattern}
+                  onChange={(event) => setReindexPattern(event.target.value)}
+                  className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+            </div>
+          ) : null}
           {tool === "merge" ? (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button
