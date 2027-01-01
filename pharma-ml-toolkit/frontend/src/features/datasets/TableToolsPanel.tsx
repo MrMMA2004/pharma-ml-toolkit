@@ -25,6 +25,7 @@ import {
   exactOverlapAudit,
   mergeTables,
   parseCsv,
+  reindexTableByNumber,
   requireTable,
   splitTableByRows,
   tableToCsv,
@@ -40,7 +41,8 @@ type Tool =
   | "clean"
   | "activity"
   | "overlap"
-  | "campaign";
+  | "campaign"
+  | "reindex";
 
 interface ResultTable {
   readonly title: string;
@@ -58,6 +60,19 @@ interface ToolResult {
   readonly notes: readonly string[];
   readonly tables: readonly ResultTable[];
   readonly json?: ResultJson;
+}
+
+const FOLDER_MERGE_MAX_FILES = 30;
+const FOLDER_MERGE_MAX_FILE_BYTES = 1024 * 1024;
+const DIRECTORY_INPUT_PROPS = { webkitdirectory: "" } as Record<string, string>;
+const MERGE_FILE_ACCEPT =
+  ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain";
+
+function relativeFilePath(file: File): string {
+  return (
+    (file as File & { readonly webkitRelativePath?: string }).webkitRelativePath ??
+    ""
+  );
 }
 
 const SAMPLE_A = [
@@ -204,6 +219,10 @@ export function TableToolsPanel() {
   const [unit, setUnit] = useState<ActivityUnit>("nM");
   const [keyColumnA, setKeyColumnA] = useState("");
   const [keyColumnB, setKeyColumnB] = useState("");
+  const [reindexColumn, setReindexColumn] = useState("");
+  const [reindexStart, setReindexStart] = useState("0");
+  const [reindexStop, setReindexStop] = useState("300");
+  const [reindexPattern, setReindexPattern] = useState("([0-9]+)");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ToolResult | null>(null);
 
@@ -234,16 +253,69 @@ export function TableToolsPanel() {
     }
   }
 
-  async function loadMergeFiles(files: FileList | null): Promise<void> {
-    const picked = Array.from(files ?? []);
-    if (picked.length === 0) return;
+  async function loadMergeFiles(
+    files: FileList | null,
+    fromFolder = false,
+  ): Promise<void> {
+    const candidates = Array.from(files ?? []);
+    if (candidates.length === 0) return;
+
+    const warnings: string[] = [];
+    let picked = candidates;
+    if (fromFolder) {
+      // Folder selection is recursive in WebView2. A stable relative-path
+      // order keeps Table A / B assignment reproducible across Windows runs.
+      picked = [...candidates].sort((a, b) =>
+        (relativeFilePath(a) || a.name).localeCompare(
+          relativeFilePath(b) || b.name,
+          "en",
+        ),
+      );
+
+      const supported = picked.filter((file) =>
+        /\.(csv|tsv|txt)$/i.test(file.name),
+      );
+      const unsupportedCount = picked.length - supported.length;
+      if (unsupportedCount > 0) {
+        warnings.push(
+          `${unsupportedCount} non-CSV/TSV/TXT file(s) skipped.`,
+        );
+      }
+
+      const withinSize = supported.filter(
+        (file) => file.size <= FOLDER_MERGE_MAX_FILE_BYTES,
+      );
+      const oversizedCount = supported.length - withinSize.length;
+      if (oversizedCount > 0) {
+        warnings.push(
+          `${oversizedCount} file(s) larger than 1 MiB skipped.`,
+        );
+      }
+
+      picked = withinSize.slice(0, FOLDER_MERGE_MAX_FILES);
+      if (withinSize.length > FOLDER_MERGE_MAX_FILES) {
+        warnings.push(
+          `Only the first ${FOLDER_MERGE_MAX_FILES} files in relative-path order were loaded.`,
+        );
+      }
+      if (picked.length === 0) {
+        resetResult();
+        setError(
+          "No supported CSV, TSV, or TXT files within the 1 MiB limit were found in the selected folder.",
+        );
+        return;
+      }
+    }
+
     try {
       const texts = await Promise.all(picked.map((file) => file.text()));
+      resetResult();
       setTableAText(texts[0] ?? "");
       setTableBText(texts[1] ?? "");
       setExtraTables(texts.slice(2));
-      resetResult();
+      if (warnings.length > 0) setError(warnings.join(" "));
     } catch (caught: unknown) {
+      resetResult();
       setError(caught instanceof Error ? caught.message : String(caught));
     }
   }
@@ -317,6 +389,52 @@ export function TableToolsPanel() {
 
       if (tableAText.trim() === "") throw new Error(s.needTable);
       const tableA = requireTable(tableAText, s.tableALabel);
+
+      if (tool === "reindex") {
+        if (reindexStart.trim() === "" || reindexStop.trim() === "") {
+          throw new Error("Start and stop values are required.");
+        }
+        const start = Number(reindexStart);
+        const stop = Number(reindexStop);
+        const dense = reindexTableByNumber(
+          tableA,
+          reindexColumn,
+          start,
+          stop,
+          reindexPattern,
+        );
+        setResult({
+          summary:
+            "Dense range " +
+            start +
+            "–" +
+            stop +
+            " · " +
+            dense.mappedRows +
+            " mapped row(s) · " +
+            dense.missingRows +
+            " gap row(s)",
+          notes: [
+            dense.unparsedRows +
+              " row(s) with no number match were excluded.",
+            dense.outOfRangeRows +
+              " row(s) were outside the selected range and excluded.",
+            dense.duplicateRows +
+              " duplicate number(s) were excluded; the first input row was kept.",
+            "The " +
+              JSON.stringify(dense.table.columns[0]) +
+              " column preserves the dense numeric key, including gap rows.",
+          ],
+          tables: [
+            {
+              title: "Reindexed docking results",
+              csvName: "reindexed-docking-results.csv",
+              table: dense.table,
+            },
+          ],
+        });
+        return;
+      }
 
       if (tool === "audit") {
         const audit = auditTable(tableA);
@@ -547,6 +665,7 @@ export function TableToolsPanel() {
             <option value="activity">{s.toolActivityOption}</option>
             <option value="overlap">{s.toolOverlapOption}</option>
             <option value="campaign">{s.toolCampaignOption}</option>
+            <option value="reindex">Reindex sparse docking results</option>
           </select>
         </label>
         {showTableInputs ? (
@@ -564,19 +683,40 @@ export function TableToolsPanel() {
           </label>
         ) : null}
         {tool === "merge" ? (
-          <label className="text-xs text-[var(--color-muted-foreground)]">
-            {s.mergeFilesLabel}
-            <input
-              type="file"
-              multiple
-              accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
-              aria-label={s.mergeFilesLabel}
-              onChange={(event) => {
-                void loadMergeFiles(event.target.files);
-              }}
-              className="mt-1 block w-full text-xs"
-            />
-          </label>
+          <div className="grid gap-2 md:grid-cols-2">
+            <label className="text-xs text-[var(--color-muted-foreground)]">
+              {s.mergeFilesLabel}
+              <input
+                type="file"
+                multiple
+                accept={MERGE_FILE_ACCEPT}
+                aria-label={s.mergeFilesLabel}
+                onChange={(event) => {
+                  void loadMergeFiles(event.target.files);
+                  event.target.value = "";
+                }}
+                className="mt-1 block w-full text-xs"
+              />
+            </label>
+            <label className="text-xs text-[var(--color-muted-foreground)]">
+              Choose a folder of CSV/TSV/TXT files
+              <input
+                type="file"
+                multiple
+                accept={MERGE_FILE_ACCEPT}
+                aria-label="Choose a folder of CSV/TSV/TXT files"
+                {...DIRECTORY_INPUT_PROPS}
+                onChange={(event) => {
+                  void loadMergeFiles(event.target.files, true);
+                  event.target.value = "";
+                }}
+                className="mt-1 block w-full text-xs"
+              />
+              <span className="mt-1 block text-[11px]">
+                Includes nested folders; loads in relative-path order, up to 30 files and 1 MiB per file.
+              </span>
+            </label>
+          </div>
         ) : null}
       </div>
 
@@ -595,19 +735,21 @@ export function TableToolsPanel() {
                 className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
               />
             </label>
-            <label className="text-xs text-[var(--color-muted-foreground)]">
-              {s.tableBLabel}
-              <textarea
-                aria-label={s.tableBLabel}
-                value={tableBText}
-                onChange={(event) => setTableBText(event.target.value)}
-                placeholder={s.tableBPlaceholder}
-                rows={6}
-                spellCheck={false}
-                className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
-              />
-            </label>
-            {extraTables.map((text, index) => {
+            {needsTableB ? (
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                {s.tableBLabel}
+                <textarea
+                  aria-label={s.tableBLabel}
+                  value={tableBText}
+                  onChange={(event) => setTableBText(event.target.value)}
+                  placeholder={s.tableBPlaceholder}
+                  rows={6}
+                  spellCheck={false}
+                  className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+            ) : null}
+            {tool === "merge" ? extraTables.map((text, index) => {
               const label = extraTableLabel(index);
               return (
                 <div key={index} className="grid gap-1">
@@ -644,8 +786,68 @@ export function TableToolsPanel() {
                   </div>
                 </div>
               );
-            })}
+            }) : null}
           </div>
+          {tool === "reindex" ? (
+            <div className="mt-3 grid gap-3 rounded-md border border-[var(--color-border)] p-3 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <p className="text-xs font-medium text-[var(--color-foreground)]">
+                  Reindex sparse docking results
+                </p>
+                <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                  Extract the first captured number from each row and expand the inclusive range. Unmatched, out-of-range and duplicate rows are counted in the report.
+                </p>
+              </div>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                Number column
+                <select
+                  aria-label="Number column"
+                  value={reindexColumn}
+                  onChange={(event) => setReindexColumn(event.target.value)}
+                  className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
+                >
+                  <option value="">Choose a column</option>
+                  {columnsA.map((column) => (
+                    <option key={column} value={column}>{column}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                Start (inclusive)
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  aria-label="Start (inclusive)"
+                  value={reindexStart}
+                  onChange={(event) => setReindexStart(event.target.value)}
+                  className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)]">
+                Stop (inclusive)
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  aria-label="Stop (inclusive)"
+                  value={reindexStop}
+                  onChange={(event) => setReindexStop(event.target.value)}
+                  className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+              <label className="text-xs text-[var(--color-muted-foreground)] md:col-span-2">
+                Number pattern (first capture group)
+                <input
+                  type="text"
+                  aria-label="Number pattern (first capture group)"
+                  value={reindexPattern}
+                  onChange={(event) => setReindexPattern(event.target.value)}
+                  className="mt-1 block w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 font-mono text-xs"
+                />
+              </label>
+            </div>
+          ) : null}
           {tool === "merge" ? (
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Button

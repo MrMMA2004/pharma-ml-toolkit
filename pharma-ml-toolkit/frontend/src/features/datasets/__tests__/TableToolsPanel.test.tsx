@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TableToolsPanel } from "@/features/datasets/TableToolsPanel";
@@ -27,6 +27,11 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     vi.mocked(saveLocalBlob).mockReset();
   });
 
+  it("does not show unused Table B controls for single-table operations", () => {
+    render(<TableToolsPanel />);
+    expect(screen.queryByLabelText(s.tableBLabel)).not.toBeInTheDocument();
+  });
+
   it("runs the default CSV data audit over the sample table", () => {
     render(<TableToolsPanel />);
     run();
@@ -43,6 +48,113 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     expect(screen.getByRole("status").textContent).toBe(
       "2 table(s) merged · 5 rows · 4 columns · added columns: none",
     );
+  });
+
+  it("loads nested CSV files from a folder in deterministic relative-path order", async () => {
+    render(<TableToolsPanel />);
+    pickTool("merge");
+
+    const folderInput = screen.getByLabelText(
+      "Choose a folder of CSV/TSV/TXT files",
+    ) as HTMLInputElement;
+    expect(folderInput).toHaveAttribute("webkitdirectory", "");
+
+    const nestedB = new File(["id,value\n2,20"], "b.csv", {
+      type: "text/csv",
+    });
+    Object.defineProperty(nestedB, "webkitRelativePath", {
+      value: "batch/nested/b.csv",
+    });
+    const rootA = new File(["id,value\n1,10"], "a.csv", {
+      type: "text/csv",
+    });
+    Object.defineProperty(rootA, "webkitRelativePath", {
+      value: "batch/a.csv",
+    });
+
+    fireEvent.change(folderInput, {
+      target: { files: [nestedB, rootA] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(s.tableALabel)).toHaveValue("id,value\n1,10");
+      expect(screen.getByLabelText(s.tableBLabel)).toHaveValue("id,value\n2,20");
+    });
+
+    run();
+    expect(screen.getByRole("status").textContent).toBe(
+      "2 table(s) merged · 2 rows · 2 columns · added columns: none",
+    );
+  });
+
+  it("skips unsupported and oversized files in folder selections", async () => {
+    render(<TableToolsPanel />);
+    pickTool("merge");
+
+    const folderInput = screen.getByLabelText(
+      "Choose a folder of CSV/TSV/TXT files",
+    ) as HTMLInputElement;
+    const makeFolderFile = (name: string, contents: string, path: string) => {
+      const file = new File([contents], name, { type: "text/plain" });
+      Object.defineProperty(file, "webkitRelativePath", { value: path });
+      return file;
+    };
+    const files = [
+      makeFolderFile("b.tsv", "id\tvalue\n2\t20", "batch/b.tsv"),
+      makeFolderFile("a.csv", "id,value\n1,10", "batch/a.csv"),
+      makeFolderFile("notes.pdf", "not a table", "batch/notes.pdf"),
+      makeFolderFile(
+        "large.csv",
+        "id,value\n3," + "x".repeat(1024 * 1024),
+        "batch/large.csv",
+      ),
+    ];
+
+    fireEvent.change(folderInput, { target: { files } });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(s.tableALabel)).toHaveValue("id,value\n1,10");
+      expect(screen.getByLabelText(s.tableBLabel)).toHaveValue("id\tvalue\n2\t20");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "1 non-CSV/TSV/TXT file(s) skipped.",
+      );
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "1 file(s) larger than 1 MiB skipped.",
+      );
+    });
+
+    run();
+    expect(screen.getByRole("status").textContent).toBe(
+      "2 table(s) merged · 2 rows · 2 columns · added columns: none",
+    );
+  });
+
+  it("reindexes sparse docking rows and preserves gap keys in the output", () => {
+    render(<TableToolsPanel />);
+    pickTool("reindex");
+    fireEvent.change(screen.getByLabelText(s.tableALabel), {
+      target: {
+        value:
+          "ligand,score\n3_result.dlg,-7.3\n5_result.dlg,-8.1\nno_number.dlg,-5.0\n",
+      },
+    });
+    fireEvent.change(screen.getByLabelText("Number column"), {
+      target: { value: "ligand" },
+    });
+    fireEvent.change(screen.getByLabelText("Start (inclusive)"), {
+      target: { value: "3" },
+    });
+    fireEvent.change(screen.getByLabelText("Stop (inclusive)"), {
+      target: { value: "5" },
+    });
+
+    run();
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Dense range 3–5 · 2 mapped row(s) · 1 gap row(s)",
+    );
+    expect(screen.getByText("reindexed_number")).toBeInTheDocument();
+    expect(screen.getByText("1 row(s) with no number match were excluded.")).toBeInTheDocument();
   });
 
   it("merges additional tables beyond A and B", () => {
