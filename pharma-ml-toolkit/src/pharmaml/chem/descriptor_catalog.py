@@ -199,13 +199,12 @@ _MORDRED_ENTRY = CatalogEntry(
 
 # -- part26 Phase 6 (R433, the playground parity): the feature-frame -----
 # -- families.  The retired Tk playground's Feature factory exposed the --
-# -- 20 families of pharmaml.chem.features.FEATURE_FAMILIES; the part25 --
-# -- catalog below covered only the quick-compute lane's four kinds.     --
-# -- These entries declare the remaining families with the controls     --
-# -- FeatureConfig ACTUALLY supports for each (no invented surface):    --
-# -- morgan-style families carry radius/n_bits/chirality; the hashed    --
-# -- generator families (torsion/pattern/layered/path-counts) have      --
-# -- FIXED widths; estate/erg/shape_3d/rism are fixed-width too.        --
+# -- 21 families of pharmaml.chem.features.FEATURE_FAMILIES (20 legacy   --
+# -- defaults plus opt-in Mordred 3D); the part25 catalog below covered  --
+# -- only the quick-compute lane's four kinds. These entries declare the --
+# -- actual FeatureConfig controls: Morgan families carry radius/bits/   --
+# -- chirality, hashed generator families have fixed widths, and Mordred --
+# -- 3D width is package-discovered.                                    --
 
 _FEATURE_FRAME_ENTRIES: list[CatalogEntry] = [
     CatalogEntry(

@@ -3437,8 +3437,8 @@ export function DatasetsPage({
                   >
                     <option value="descriptors">descriptors (the set picked above)</option>
                     <option value="fingerprints">fingerprints (the knobs picked above)</option>
-                    {/* R433 (part26 Phase 6): the playground's 20-family
-                        feature factory over the same derived lane */}
+                    {/* R433 + Mordred 3D: the 21-family engine; the legacy
+                        20-family subset remains the compute default. */}
                     <option value="feature-frame">feature-frame (the playground families)</option>
                   </select>
                 </label>
