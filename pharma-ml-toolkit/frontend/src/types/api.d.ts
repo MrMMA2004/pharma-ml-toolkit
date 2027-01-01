@@ -11478,7 +11478,7 @@ export interface components {
              * Cluster Threshold
              * @default 2
              */
-            cluster_threshold: number;
+            cluster_threshold?: number;
             /** Coords Ref */
             coords_ref: number[][];
             /** Poses */
