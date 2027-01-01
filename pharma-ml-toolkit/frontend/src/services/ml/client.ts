@@ -292,6 +292,8 @@ export interface TrainedModelView {
   readonly cv_std: number | null;
   readonly fit_seconds: number;
   readonly created_at: string;
+  /** Fitted estimator family; specialized DL models retain their own inference lane. */
+  readonly model_family?: string;
   /** part30 Phase 3 §3.2 — derived from the fitted estimator at view
    * time; the GUI gates its probability control on this block. The
    * live backend always sends it; a view without it fails closed. */
@@ -5352,6 +5354,7 @@ export function parseTrainedModelView(
     cv_std: asNumber(r["cv_std"]),
     fit_seconds: asNumber(r["fit_seconds"]) ?? 0,
     created_at: asString(r["created_at"]) ?? "",
+    model_family: asString(r["model_family"]) ?? undefined,
   };
 }
 

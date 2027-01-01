@@ -94,6 +94,7 @@ from pharmaml.ml.models import (
     list_models,
     resolve_model_name,
 )
+from pharmaml.ml.mpnn import DMPNN
 from pharmaml.ml.provenance import (
     compare_manifests,
     environment_snapshot,
@@ -463,21 +464,36 @@ def model_catalog(
     }
 
 
-def _view_with_capabilities(record: Any) -> dict:
-    """part30 Phase 3 §3.2 — the trained-model DTO with the LIVE
-    capability block, derived here at the API layer (the runtime
-    layer's record view stays the persisted shape — the architecture
-    boundary keeps ``runtime.stores`` off the engine imports, so the
-    derivation rides the route that already owns the ml tree).
+def _model_family(model: Any) -> str:
+    """Return the fitted estimator's inference family, never a name guess.
 
-    The block is derived from the FITTED estimator (never the family
-    name): an SVC fit without ``probability=True`` has no attribute,
-    the deep MLP regressor has none while its classifier sibling
-    does, a pipeline proxies its final step — and the GUI gates its
-    probability control on exactly this answer instead of provoking
-    the honest 422 a name-only guess produces."""
+    These identifiers select the matching prediction contract in the
+    registry UI. Graph, sequence, molecular and autoencoder models must
+    never be routed through the tabular ``/ml/predict`` endpoint.
+    """
+    if isinstance(model, GraphClassifier):
+        return "graph"
+    if isinstance(model, (SequenceCNNClassifier, SequenceCNNRegressor)):
+        return "sequence_cnn"
+    if isinstance(model, TabularAutoencoder):
+        return "tabular_autoencoder"
+    if isinstance(model, DMPNN):
+        return "dmpnn"
+    return "tabular"
+
+
+def _view_with_capabilities(record: Any) -> dict:
+    """The trained-model DTO with fitted capabilities and inference family.
+
+    The capability block is derived from the FITTED estimator (never
+    the family name): an SVC fit without ``probability=True`` has no
+    attribute, the deep MLP regressor has none while its classifier
+    sibling does, and a pipeline proxies its final step. The family
+    token separately routes models to their owning inference contract.
+    """
     view = record.view()
     view["capabilities"] = predict_capabilities(record.model)
+    view["model_family"] = _model_family(record.model)
     return view
 
 
@@ -529,30 +545,19 @@ def evict_trained_model(model_id: str, request: Request) -> dict:
 def import_model_bundle(
     request: Request, file: UploadFile = File(...)
 ) -> dict:
-    """r762 — the trained-model import lane (the save/import/apply ask).
+    """Import a trusted PharmaML bundle and register its fitted estimator.
 
-    Imports a PharmaML model bundle (a ``.joblib`` written by
-    :func:`pharmaml.ml.persistence.save_model` — the artifacts' export
-    lane, ``pharmaml ml save``, or another PharmaML session), loads it
-    through the SAME ``load_model`` engine, and registers the fitted
-    estimator into the session's trained-model registry: the imported
-    model then predicts on ANY registered dataset through the same
-    ``POST /api/v1/ml/predict`` lane a model trained here rides.
+    Tabular estimators retain the feature-contract requirement and use
+    ``POST /api/v1/ml/predict``. Dedicated DL families are also portable:
+    GNN, sequence-CNN, D-MPNN and tabular-autoencoder bundles are
+    registered with their own ``model_family`` and continue through
+    their native inference endpoint. The training dataset is never
+    bundled; the user chooses a new dataset or supplies the family-
+    specific structured input after import.
 
-    Honesty rails:
-
-    * the training dataset itself is NOT transported — ``dataset_id``
-      stays ``None`` on the record and the answer says so (the
-      Evaluate lane pairs the imported model with a dataset the USER
-      selects);
-    * the bundle must record its feature contract (``features``) —
-      predict refuses without it, so import refuses first with the
-      same words;
-    * a version-skewed bundle (sklearn trained-then vs runtime-now)
-      imports with an explicit warning in the answer (never silently);
-    * ``n_train_rows``/``fit_seconds`` are 0 on the imported record —
-      metrics were measured on the exporting machine and ride the
-      ``bundle`` block verbatim instead of being re-claimed here.
+    Security: joblib/pickle can execute code during deserialization.
+    Only import files created locally or received from a fully trusted
+    source.
     """
     from pharmaml.ml.persistence import load_model
 
@@ -593,26 +598,81 @@ def import_model_bundle(
             model, meta = load_model(staged)
         except PersistenceError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-    task = str(meta.get("task") or "")
-    if task not in {"classification", "regression"}:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "the bundle's task must be 'classification' or "
-                f"'regression' for the predict lane; got {task!r} — "
-                "re-save the model with pharmaml.ml.persistence.save_model"
-            ),
-        )
-    features = meta.get("features")
-    if not isinstance(features, list) or not features:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "the bundle records no feature contract (features=...) — "
-                "predict-on-dataset needs the ordered feature names; "
-                "re-save the model with save_model(features=[...])"
-            ),
-        )
+
+    family = _model_family(model)
+    features_raw = meta.get("features")
+    features = (
+        [str(column) for column in features_raw]
+        if isinstance(features_raw, list)
+        else []
+    )
+    expected_tasks = {
+        "graph": "classification",
+        "sequence_cnn": (
+            "classification"
+            if isinstance(model, SequenceCNNClassifier)
+            else "regression"
+        ),
+        "tabular_autoencoder": "unsupervised",
+        "dmpnn": "regression",
+    }
+    if family == "tabular":
+        task = str(meta.get("task") or "")
+        if task not in {"classification", "regression"}:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the bundle's task must be 'classification' or "
+                    f"'regression' for the tabular predict lane; got {task!r} — "
+                    "use a supported PharmaML model bundle"
+                ),
+            )
+        if not features:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the bundle records no feature contract (features=...) — "
+                    "tabular predict-on-dataset needs ordered feature names; "
+                    "re-save the model with save_model(features=[...])"
+                ),
+            )
+    else:
+        task = expected_tasks[family]
+        declared_task = meta.get("task")
+        if declared_task not in {None, "", task}:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"the {family} estimator requires task {task!r}; "
+                    f"the bundle declares {declared_task!r}"
+                ),
+            )
+        if family in {"tabular_autoencoder", "dmpnn"} and not features:
+            required = (
+                "the ordered tabular feature columns"
+                if family == "tabular_autoencoder"
+                else "the one trained SMILES column"
+            )
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"the {family} bundle records no input contract "
+                    f"({required}); re-export it from a trained PharmaML session"
+                ),
+            )
+        if family == "dmpnn" and len(features) != 1:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "a D-MPNN bundle must record exactly one trained SMILES "
+                    f"column; got {len(features)}"
+                ),
+            )
+        # GNN node features and sequence channels are per-record tensors,
+        # not tabular column names; empty features are correct for them.
+        if family in {"graph", "sequence_cnn"}:
+            features = []
+
     name = str(meta.get("name") or Path(filename).stem)
     record = TrainedModelRecord(
         model_id=f"mdl-{uuid.uuid4().hex[:12]}",
@@ -621,7 +681,7 @@ def import_model_bundle(
         task=task,
         dataset_id=None,
         target=meta.get("target"),
-        features=[str(c) for c in features],
+        features=features,
         n_train_rows=0,
         best_params=dict(meta.get("best_params") or {}),
         cv_scores=None,
@@ -644,9 +704,11 @@ def import_model_bundle(
     return {
         "imported": True,
         "model": _view_with_capabilities(record),
+        "model_family": family,
         "bundle": {
             "name": name,
             "task": task,
+            "model_family": family,
             "features": record.features,
             "target": meta.get("target"),
             "best_params": meta.get("best_params") or {},
@@ -662,6 +724,8 @@ def import_model_bundle(
         "version_warning": version_warning,
         "remaining": len(store.list()),
     }
+
+
 
 
 def _resolve_parallelism(
@@ -1131,7 +1195,6 @@ def _ml_train_body(
     if split_block is not None:
         payload["split"] = split_block
     return payload
-
 
 @router.post("/train")
 def train_model_route(req: TrainRequest, request: Request) -> dict:
@@ -2092,6 +2155,16 @@ def ml_predict(req: PredictRequest, request: Request) -> dict:
                 f"model {req.model_id} is an unsupervised autoencoder; its "
                 "lane is POST /api/v1/dl/autoencoder-encode (latent + "
                 "reconstruction errors)"
+            ),
+        )
+    if isinstance(model_record.model, DMPNN):
+        # molecular message passing consumes SMILES/Molecule inputs, not
+        # a tabular DataFrame. Keep it on the D-MPNN's own prediction lane.
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"model {req.model_id} is a molecular D-MPNN; predict it "
+                "through POST /api/v1/dl/mpnn-predict with SMILES rows"
             ),
         )
     if req.rows is not None:

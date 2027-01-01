@@ -611,7 +611,7 @@ export const WORKFLOW_DEFINITIONS: readonly WorkflowDefinition[] = [
       stage(
         "save-checkpoint",
         "Save Checkpoint / Export",
-        "The joblib bundle with the metadata sidecar + the digest-verified table export.",
+        "Export or import a trusted model bundle; retain family-specific inference for tabular, graph, sequence-CNN, D-MPNN and autoencoder models, plus digest-verified table exports.",
         ["the trained network"],
         ["the saved checkpoint", "the exported table"],
       ),

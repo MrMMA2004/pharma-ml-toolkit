@@ -1155,7 +1155,7 @@ const DL_STAGES: readonly WorkflowStageDef[] = [
   {
     id: "save-checkpoint",
     label: "Save Checkpoint / Export",
-    description: "Save or import a portable tabular-model bundle, apply a compatible imported model to a registered dataset, and export the stage's digest-verified results.",
+    description: "Save or import trusted tabular, graph, sequence-CNN, D-MPNN and autoencoder bundles; apply each through its own inference contract and export with digest verification.",
   },
   {
     id: "graph-neural-network",
@@ -4513,7 +4513,7 @@ export function DLPage({
         <ModelRegistry
           className="mt-4"
           variant="reuse"
-          description="Import a compatible tabular model bundle, then apply it to a new registered tabular dataset. Tabular MLP and Transformer models share the ML prediction route; graph, sequence CNN and autoencoder models keep their dedicated inference stages."
+          description="Import or export portable tabular, GNN, sequence-CNN, D-MPNN and autoencoder bundles. Each imported family keeps its own inference contract; dataset-based application validates the selected feature or SMILES schema."
         />
         </>
       )}

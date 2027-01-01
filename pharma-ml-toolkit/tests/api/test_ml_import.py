@@ -20,12 +20,18 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 from sklearn.linear_model import Ridge
 
 from pharmaml.api import create_app
 from pharmaml.ml.persistence import save_model
+from pharmaml.ml.gnn import GraphClassifier, synthetic_motif_graphs
+from pharmaml.ml.cnn import SequenceCNNClassifier
+from pharmaml.ml.autoencoder import TabularAutoencoder
+from pharmaml.ml.mpnn import DMPNN
 
 TEST_TOKEN = "test-session-token-0123456789"
 
@@ -187,3 +193,226 @@ def test_import_round_trips_the_version_skew_warning(client, tmp_path: Path):
     assert warning is not None
     assert "0.0.0-fake" in warning
     assert "re-validate" in warning
+
+
+def test_import_accepts_gnn_bundle_and_keeps_its_own_predict_lane(
+    client, tmp_path: Path
+):
+    """A portable GNN stays a graph model after import; never tabular predict."""
+    graphs, labels = synthetic_motif_graphs(12, seed=17)
+    model = GraphClassifier(
+        hidden=8, layers=1, conv="gcn", pool="mean", epochs=2, seed=17
+    ).fit(graphs, labels)
+    bundle_path = tmp_path / "graph.joblib"
+    save_model(
+        model,
+        bundle_path,
+        name="gnn-import-test",
+        task="classification",
+        features=[],
+        best_params={"network": "gnn", "hidden": 8, "layers": 1},
+    )
+
+    response = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={
+            "file": (
+                "graph.joblib",
+                bundle_path.read_bytes(),
+                "application/octet-stream",
+            )
+        },
+    )
+    assert response.status_code == 200, response.text
+    imported = response.json()
+    assert imported["imported"] is True
+    assert imported["model_family"] == "graph"
+    assert imported["model"]["model_family"] == "graph"
+    assert imported["model"]["features"] == []
+
+    # The graph family continues through its native prediction contract.
+    predict = client.post(
+        "/api/v1/dl/gnn-predict",
+        headers=auth_headers(),
+        json={
+            "model_id": imported["model"]["model_id"],
+            "graphs": [
+                {"x": graph.x.tolist(), "edge_index": graph.edge_index.tolist()}
+                for graph in graphs[:3]
+            ],
+            "probabilities": True,
+        },
+    )
+    assert predict.status_code == 200, predict.text
+    answer = predict.json()
+    assert answer["n_graphs"] == 3
+    assert len(answer["predictions"]) == 3
+    assert len(answer["probabilities"]) == 3
+
+    # The tabular endpoint must not accidentally accept this imported model.
+    tabular = client.post(
+        "/api/v1/ml/predict",
+        headers=auth_headers(),
+        json={
+            "model_id": imported["model"]["model_id"],
+            "rows": [{"feature": 1.0}],
+        },
+    )
+    assert tabular.status_code == 422
+    assert "graph" in tabular.json()["detail"].lower()
+
+
+def _import_saved_bundle(client, path: Path, filename: str) -> dict:
+    response = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={
+            "file": (
+                filename,
+                path.read_bytes(),
+                "application/octet-stream",
+            )
+        },
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_import_accepts_sequence_cnn_and_uses_sequence_predict(
+    client, tmp_path: Path
+):
+    rng = np.random.default_rng(17)
+    X = rng.normal(size=(16, 8, 2)).astype(np.float32)
+    y = np.asarray([0, 1] * 8)
+    model = SequenceCNNClassifier(
+        channels=2, kernel=3, n_layers=1, epochs=2,
+        batch_size=4, learning_rate=0.01, weight_decay=0.0,
+        patience=2, val_split=0.25, random_state=17, device="cpu",
+    ).fit(X, y)
+    bundle = tmp_path / "sequence.joblib"
+    save_model(
+        model, bundle, name="sequence-cnn-import-test",
+        task="classification", features=[],
+        best_params={"network": "sequence_cnn", "channels": 2},
+    )
+
+    imported = _import_saved_bundle(client, bundle, "sequence.joblib")
+    model_id = imported["model"]["model_id"]
+    assert imported["model_family"] == "sequence_cnn"
+    assert imported["model"]["model_family"] == "sequence_cnn"
+
+    response = client.post(
+        "/api/v1/dl/cnn-predict",
+        headers=auth_headers(),
+        json={
+            "model_id": model_id,
+            "sequences": [
+                {"steps": X[0].tolist()},
+                {"steps": X[1].tolist()},
+            ],
+            "probabilities": True,
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert len(response.json()["predictions"]) == 2
+    assert len(response.json()["probabilities"]) == 2
+
+    tabular = client.post(
+        "/api/v1/ml/predict",
+        headers=auth_headers(),
+        json={"model_id": model_id, "rows": [{"x": 1.0}]},
+    )
+    assert tabular.status_code == 422
+
+
+def test_import_accepts_dmpnn_and_uses_molecular_predict(
+    client, tmp_path: Path
+):
+    smiles = [
+        "C", "CC", "CCC", "CCCC", "CCO", "CCCO",
+        "c1ccccc1", "Cc1ccccc1", "CC(=O)O", "CCN", "CCCl", "CCBr",
+    ]
+    targets = np.asarray([float(i % 5) for i in range(len(smiles))])
+    model = DMPNN(hidden_size=8, depth=2, seed=17)
+    model.fit(
+        smiles, targets, epochs=2, lr=0.02, batch_size=12,
+        standardize=True, seed=17,
+    )
+    bundle = tmp_path / "dmpnn.joblib"
+    save_model(
+        model, bundle, name="dmpnn-import-test",
+        task="regression", features=["smiles"], target="pIC50",
+        best_params={"network": "dmpnn", "hidden_size": 8, "depth": 2},
+    )
+
+    imported = _import_saved_bundle(client, bundle, "dmpnn.joblib")
+    model_id = imported["model"]["model_id"]
+    assert imported["model_family"] == "dmpnn"
+    assert imported["model"]["features"] == ["smiles"]
+
+    response = client.post(
+        "/api/v1/dl/mpnn-predict",
+        headers=auth_headers(),
+        json={"model_id": model_id, "smiles": ["CCO", "c1ccccc1"]},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["n_valid"] == 2
+    assert len(response.json()["predictions"]) == 2
+
+    tabular = client.post(
+        "/api/v1/ml/predict",
+        headers=auth_headers(),
+        json={"model_id": model_id, "rows": [{"smiles": "CCO"}]},
+    )
+    assert tabular.status_code == 422
+    assert "molecular D-MPNN" in tabular.json()["detail"]
+
+
+def test_import_accepts_autoencoder_and_validates_new_dataset_features(
+    client, tmp_path: Path
+):
+    training = pd.DataFrame({
+        "a": np.linspace(0.0, 1.0, 12),
+        "b": np.linspace(1.0, 2.0, 12),
+    })
+    model = TabularAutoencoder(
+        hidden_layers=(4,), latent_dim=2, epochs=2, batch_size=4,
+        patience=2, val_split=0.25, random_state=17, device="cpu",
+    ).fit(training)
+    bundle = tmp_path / "autoencoder.joblib"
+    save_model(
+        model, bundle, name="autoencoder-import-test",
+        task="unsupervised", features=["a", "b"],
+        best_params={"network": "tabular_autoencoder", "latent_dim": 2},
+    )
+
+    imported = _import_saved_bundle(client, bundle, "autoencoder.joblib")
+    model_id = imported["model"]["model_id"]
+    assert imported["model_family"] == "tabular_autoencoder"
+
+    # Column order differs from training but the same named features are aligned.
+    reordered_id = _register_dataset(
+        client,
+        "b,a,c\n1.5,0.5,0\n1.6,0.6,1\n1.7,0.7,0\n",
+    )
+    encoded = client.post(
+        "/api/v1/dl/autoencoder-encode",
+        headers=auth_headers(),
+        json={"model_id": model_id, "dataset_id": reordered_id, "top_k": 2},
+    )
+    assert encoded.status_code == 200, encoded.text
+    assert encoded.json()["n_rows"] == 3
+
+    # Matching width is insufficient when a trained feature is missing.
+    mismatched_id = _register_dataset(
+        client,
+        "a,c\n0.5,0\n0.6,1\n0.7,0\n",
+    )
+    mismatch = client.post(
+        "/api/v1/dl/autoencoder-encode",
+        headers=auth_headers(),
+        json={"model_id": model_id, "dataset_id": mismatched_id, "top_k": 2},
+    )
+    assert mismatch.status_code == 422
+    assert "feature contract does not match" in mismatch.json()["detail"]
