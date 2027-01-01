@@ -25,6 +25,7 @@ from . import (
     capabilities,
     chemistry,
     cleaning,
+    connectors,
     database,
     datasets,
     distributions,
@@ -88,6 +89,8 @@ api_router.include_router(campaign_files.router)
 api_router.include_router(distributions.router)
 api_router.include_router(inferential.router)
 api_router.include_router(cleaning.router)
+# Offline local PubChem/ChEMBL compound dumps; no runtime network access.
+api_router.include_router(connectors.router)
 api_router.include_router(sampling.router)
 api_router.include_router(ml.router)
 api_router.include_router(best_of_ml.router)
