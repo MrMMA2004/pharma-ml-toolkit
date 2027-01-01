@@ -728,6 +728,11 @@ def mordred_3d_descriptor_names() -> tuple[str, ...]:
     global _MORDRED_3D_NAMES_CACHE
     if _MORDRED_3D_NAMES_CACHE is None:
         try:
+            # Mordred 1.2.0 still imports distutils on Python 3.12. Importing
+            # setuptools first activates its maintained distutils compatibility
+            # shim; PyInstaller then collects the same modules into the sidecar.
+            import setuptools  # noqa: F401
+
             from mordred import Calculator, descriptors
         except ImportError as exc:
             from pharmaml.exceptions import DependencyError
