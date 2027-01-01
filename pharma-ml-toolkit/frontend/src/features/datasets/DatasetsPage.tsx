@@ -19,6 +19,7 @@ import { DescriptorCatalogPanel } from "./DescriptorCatalogPanel";
 import { SarPanel } from "./SarPanel";
 import { ScaffoldNetworkPanel } from "./ScaffoldNetworkPanel";
 import { SimilarityPanel } from "./SimilarityPanel";
+import { SimilarityMatrixPanel } from "./SimilarityMatrixPanel";
 import { ActiveLearningPanel } from "./ActiveLearningPanel";
 import { DatasetTableUtilitiesLane } from "./DatasetTableUtilitiesLane";
 import { MultitaskPanel } from "./MultitaskPanel";
@@ -785,6 +786,7 @@ export function DatasetsPage({
   const [imageLabResult, setImageLabResult] = useState<StageResultPayload | null>(null);
   const [freeformHeatmapResult, setFreeformHeatmapResult] = useState<StageResultPayload | null>(null);
   const [similarityBenchmarkResult, setSimilarityBenchmarkResult] = useState<StageResultPayload | null>(null);
+  const [similarityMatrixResult, setSimilarityMatrixResult] = useState<StageResultPayload | null>(null);
 
   // stage 8: export
   const [exportFormat, setExportFormat] = useState<"csv" | "tsv" | "xlsx">("csv");
@@ -2109,10 +2111,12 @@ export function DatasetsPage({
         ...(imageLabResult?.rows ?? []),
         ...(freeformHeatmapResult?.rows ?? []),
         ...(similarityBenchmarkResult?.rows ?? []),
+        ...(similarityMatrixResult?.rows ?? []),
       ];
       const figures = [
         ...(imageLabResult?.figures ?? []),
         ...(freeformHeatmapResult?.figures ?? []),
+        ...(similarityMatrixResult?.figures ?? []),
       ];
       const artifacts = [
         statResult === null ? null : statResult.artifact,
@@ -2149,6 +2153,7 @@ export function DatasetsPage({
     imageLabResult,
     freeformHeatmapResult,
     similarityBenchmarkResult,
+    similarityMatrixResult,
   ]);
 
   return (
@@ -3881,12 +3886,13 @@ export function DatasetsPage({
           <CardHeader>
             <CardTitle className="text-base">Dataset matrix tools</CardTitle>
             <CardDescription>
-              Build an assay matrix from the selected dataset or paste/load a CSV, TSV or TXT numeric matrix. Inspect a selectable ROI, local statistics and histogram; download the ROI table and figures from this stage.
+              Build an assay matrix from the selected dataset or paste/load a CSV, TSV or TXT numeric matrix. Inspect a selectable ROI, local statistics and histogram, or compute a bounded all-vs-all molecular Tanimoto matrix with thresholded pairs and invalid-row accounting. Download the combined stage results below.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <ImageLabMatrixPanel selected={selected} onResult={setImageLabResult} />
             <HeatmapMatrixExplorer onResult={setFreeformHeatmapResult} />
+            <SimilarityMatrixPanel selected={selected} onResult={setSimilarityMatrixResult} />
           </CardContent>
         </Card>
         <Card>
