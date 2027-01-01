@@ -64,8 +64,7 @@ jobs:
     name: Studio frontend
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      actions: write
+      contents: read
     # G-4 (part22 Phase 7): bound the lane so a hung leg fails loudly at
     # the bound instead of riding GitHub's 360-minute default — the other
     # jobs carry their own bounds; this one predates the convention.
@@ -135,100 +134,58 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Commit regenerated API contract and types to the PR branch
-        if: steps.regenerate-api-contract.outputs.changed == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const fs = require('fs');
-            const path = require('path');
-            const pr = context.payload.pull_request;
-            const { owner, repo } = context.repo;
-            const branch = pr.head.ref;
-            const expectedHead = pr.head.sha;
-            const currentRef = await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
-            const generatedPaths = [
-              'pharma-ml-toolkit/contracts/openapi.json',
-              'pharma-ml-toolkit/frontend/src/types/api.d.ts',
-              'pharma-ml-toolkit/docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json',
-              'pharma-ml-toolkit/docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md',
-            ];
-
-            // The standalone API/QA refresh workflow may commit these exact
-            // generated files while this job is building from the same PR
-            // head. If the branch moved, continue only when every generated
-            // artifact on the newer head matches this job's output (exactly for
-            // the API contract/types, structurally for JSON metrics, and
-            // allowing only the two generated source-HEAD markers in the audit).
-            // This preserves the stale-write guard without turning a benign
-            // duplicate generator race into a failed frontend build.
-            if (currentRef.data.object.sha !== expectedHead) {
-              const stableJson = (content) => {
-                const sortKeys = (value) => {
-                  if (Array.isArray(value)) return value.map(sortKeys);
-                  if (value && typeof value === 'object') {
-                    return Object.fromEntries(
-                      Object.entries(value)
-                        .sort(([left], [right]) => left.localeCompare(right))
-                        .map(([key, child]) => [key, sortKeys(child)]),
-                    );
-                  }
-                  return value;
-                };
-                return JSON.stringify(sortKeys(JSON.parse(content)));
-              };
-              const stableAudit = (content) => content
-                .replace(
-                  /(connection_audit\.py` at HEAD\n`)[0-9a-f]{8}(`)/,
-                  '$1<HEAD>$2',
-                )
-                .replace(/Generated at HEAD `[0-9a-f]{8}`/, 'Generated at HEAD `<HEAD>`');
-              const remoteMatches = await Promise.all(generatedPaths.map(async (filePath) => {
-                const remote = await github.rest.repos.getContent({
-                  owner, repo, path: filePath, ref: currentRef.data.object.sha,
-                });
-                if (Array.isArray(remote.data) || !remote.data.content) return false;
-                const remoteContent = Buffer.from(remote.data.content, 'base64').toString('utf8');
-                const localContent = fs.readFileSync(path.join(process.env.GITHUB_WORKSPACE, filePath), 'utf8');
-                if (filePath.endsWith('R441_ARCHITECTURE_MEASUREMENTS.json')) {
-                  return stableJson(remoteContent) === stableJson(localContent);
-                }
-                if (filePath.endsWith('BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md')) {
-                  return stableAudit(remoteContent) === stableAudit(localContent);
-                }
-                return remoteContent === localContent;
-              }));
-              if (remoteMatches.every(Boolean)) {
-                core.notice(`PR head advanced to ${currentRef.data.object.sha}; all generated API/QA files already match. Skipping only the redundant commit and continuing frontend verification.`);
-                return;
+      - name: Verify generated API and QA evidence without bot commits
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('fs');
+          const { execFileSync } = require('child_process');
+          const paths = [
+            'contracts/openapi.json',
+            'frontend/src/types/api.d.ts',
+            'docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json',
+            'docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md',
+          ];
+          const stableJson = (content) => {
+            const sortKeys = (value) => {
+              if (Array.isArray(value)) return value.map(sortKeys);
+              if (value && typeof value === 'object') {
+                return Object.fromEntries(
+                  Object.entries(value)
+                    .sort(([left], [right]) => left.localeCompare(right))
+                    .map(([key, child]) => [key, sortKeys(child)]),
+                );
               }
-              throw new Error(`PR head moved during generation (expected ${expectedHead}, found ${currentRef.data.object.sha}) and generated outputs differ; refusing to overwrite newer work.`);
+              return value;
+            };
+            return JSON.stringify(sortKeys(JSON.parse(content)));
+          };
+          const stableAudit = (content) => content
+            .replace(
+              /(connection_audit\\.py` at HEAD\\n`)[0-9a-f]{8}(`)/,
+              '$1<HEAD>$2',
+            )
+            .replace(/Generated at HEAD `[0-9a-f]{8}`/, 'Generated at HEAD `<HEAD>`');
+          for (const file of paths) {
+            const committed = execFileSync('git', ['show', `HEAD:${file}`], { encoding: 'utf8' });
+            const generated = fs.readFileSync(file, 'utf8');
+            let matches;
+            if (file.endsWith('R441_ARCHITECTURE_MEASUREMENTS.json')) {
+              matches = stableJson(committed) === stableJson(generated);
+            } else if (file.endsWith('BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md')) {
+              matches = stableAudit(committed) === stableAudit(generated);
+            } else {
+              matches = committed === generated;
             }
-
-            const mergeCommit = await github.rest.git.getCommit({ owner, repo, commit_sha: context.sha });
-            const treeEntries = [];
-            for (const filePath of generatedPaths) {
-              const content = fs.readFileSync(path.join(process.env.GITHUB_WORKSPACE, filePath), 'utf8');
-              const blob = await github.rest.git.createBlob({ owner, repo, content, encoding: 'utf-8' });
-              treeEntries.push({ path: filePath, mode: '100644', type: 'blob', sha: blob.data.sha });
+            if (!matches) {
+              throw new Error(
+                `Generated evidence is stale: ${file}. Run the documented API/QA refresh and commit the resulting files from a normal branch commit.`,
+              );
             }
-            const tree = await github.rest.git.createTree({
-              owner, repo, base_tree: mergeCommit.data.tree.sha, tree: treeEntries,
-            });
-            const commit = await github.rest.git.createCommit({
-              owner, repo,
-              message: 'chore(ci): refresh API contract, architecture metrics and connection audit',
-              tree: tree.data.sha,
-              parents: [pr.head.sha, pr.base.sha],
-            });
-            await github.rest.git.updateRef({
-              owner, repo, ref: `heads/${branch}`, sha: commit.data.sha, force: false,
-            });
-            core.notice(`Committed generated API contract/types and refreshed architecture/connection evidence: ${commit.data.sha}`);
-            await github.rest.actions.createWorkflowDispatch({
-              owner, repo, workflow_id: 'ci.yml', ref: branch,
-            });
-            core.notice('Queued a clean CI run against the updated PR branch.');
+            console.log(`verified generated evidence: ${file}`);
+          }
+          NODE
 
       - name: Type-check and build the offline Studio frontend
         run: npm --prefix frontend run build
