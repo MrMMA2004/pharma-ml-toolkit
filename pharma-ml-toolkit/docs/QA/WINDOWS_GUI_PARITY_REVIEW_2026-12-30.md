@@ -549,7 +549,9 @@ The CI toolchain is aligned with the repository's current `main` workflow pin `d
 ### 3D feature-factory control correction
 
 The installable Feature Factory exposes 21 families: the 20 historical
-playground families plus opt-in `mordred_3d`. The shared `n_conformers`
+playground families plus opt-in `mordred_3d`. The ML family benchmark
+continues to use only 18 2D families by default, excluding all three
+per-molecule 3D families. The shared `n_conformers`
 control (1–10) applies to both `shape_3d` and `mordred_3d`, and is forwarded
 to the pre-run estimate and managed registration job. The Windows installer
 already pins Mordred 1.2.0 and collects its submodules; a new required frozen
