@@ -61,7 +61,7 @@ export function MLCrossValidationLane({
             return (
               dataset.deleted_at == null &&
               dataset.task === model.task &&
-              (model.target.length === 0 || dataset.target === model.target) &&
+              (model.target === null || model.target.length === 0 || dataset.target === model.target) &&
               model.features.every(
                 (feature) =>
                   columns.includes(feature) && featureNames.includes(feature),
