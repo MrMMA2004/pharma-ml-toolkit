@@ -214,23 +214,25 @@ class TestDlBlock:
         # cudaBuildVersion blocks already ride the DL block.
         cuda_available = _torch_cuda_firsthand()
         dl = _get(client).json()["computeDevices"]["dl"]
-        if cuda_available:
-            assert dl["devices"], "a CUDA host must list its devices"
-            for dev in dl["devices"]:
-                assert "vramBytes" in dev
-                assert dev["vramBytes"] is None or dev["vramBytes"] > 0
-        else:
+        if not cuda_available:
             assert dl["devices"] == []
+        assert len(dl["devices"]) == dl["deviceCount"]
+        for dev in dl["devices"]:
+            assert "vramBytes" in dev
+            assert dev["vramBytes"] is None or dev["vramBytes"] > 0
+            assert "freeVramBytes" in dev
+            assert dev["freeVramBytes"] is None or dev["freeVramBytes"] >= 0
 
     def test_offered_tokens_match_the_verdict(self, client):
         body = _get(client).json()
         dl = body["computeDevices"]["dl"]
         tokens = dl["deviceTokens"]
+        cuda_tokens = [token for token in tokens if token == "cuda" or token.startswith("cuda:")]
         if dl["cudaAvailable"]:
-            assert "cuda" in tokens
+            assert cuda_tokens
         else:
-            assert "cuda" not in tokens, (
-                "a CUDA-less host must NEVER be offered the cuda token"
+            assert not cuda_tokens, (
+                "a device that failed its runtime probe must NEVER be offered"
             )
         if dl["cpuAvailable"]:
             assert "auto" in tokens and "cpu" in tokens
