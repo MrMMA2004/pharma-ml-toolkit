@@ -158,7 +158,10 @@ def test_model_artifact_imports_and_predicts_with_multiresponse_contract(client)
     assert artifact["kind"] == "model"
     assert artifact["filename"].endswith(".joblib")
 
-    download = client.get(artifact["download_url"], headers=HEADERS)
+    download = client.get(
+        f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+        headers=HEADERS,
+    )
     assert download.status_code == 200, download.text
     imported = client.post(
         "/api/v1/ml/import",
