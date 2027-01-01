@@ -4623,7 +4623,7 @@ export const mlApi = {
     datasetId: string;
     k: number;
     method: "f_classif" | "mutual_info" | "variance" | "redundancy";
-    cv?: number;
+    cv?: number | null;
     randomState?: number | null;
     mode?: "sync" | "job";
   }): Promise<FeatureSelectionResponse> {
