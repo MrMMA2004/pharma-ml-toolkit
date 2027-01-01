@@ -218,18 +218,56 @@ function parseDlBlock(raw: unknown, what: string): DlComputeBlock {
       ),
     });
   }
+  const deviceCount = requireNumber(raw, "deviceCount", what);
+  if (!Number.isInteger(deviceCount) || deviceCount < 0 || deviceCount !== devices.length) {
+    throw new ApiSchemaError(
+      `${what}: dl.deviceCount must equal the non-negative device row count`,
+    );
+  }
+  if (devices.some((device) => !Number.isInteger(device.index) || device.index < 0)) {
+    throw new ApiSchemaError(`${what}: CUDA device indices must be non-negative integers`);
+  }
+  const cpuAvailable = requireBoolean(raw, "cpuAvailable", what);
+  const cudaAvailable = requireBoolean(raw, "cudaAvailable", what);
+  if (cudaAvailable !== devices.some((device) => device.available)) {
+    throw new ApiSchemaError(
+      `${what}: cudaAvailable must match the measured per-device results`,
+    );
+  }
+  const expectedTokens: string[] = cpuAvailable ? ["auto", "cpu"] : [];
+  for (const device of devices) {
+    if (device.available) {
+      expectedTokens.push(
+        device.index === 0 ? "cuda" : `cuda:${device.index}`,
+      );
+    }
+  }
+  const deviceTokens = requireStringArray(raw, "deviceTokens", what);
+  if (JSON.stringify(deviceTokens) !== JSON.stringify(expectedTokens)) {
+    throw new ApiSchemaError(
+      `${what}: deviceTokens do not match the measured CPU and CUDA devices`,
+    );
+  }
+  const autoResolvesTo = optionalString(raw, "autoResolvesTo", what);
+  const expectedAuto = expectedTokens.find((token) => token.startsWith("cuda"))
+    ?? (cpuAvailable ? "cpu" : null);
+  if (autoResolvesTo !== expectedAuto) {
+    throw new ApiSchemaError(
+      `${what}: autoResolvesTo does not match the first measured device`,
+    );
+  }
   return {
     family: "dl",
     engine: requireString(raw, "engine", what),
     importable: requireBoolean(raw, "importable", what),
     version: optionalString(raw, "version", what),
-    cpuAvailable: requireBoolean(raw, "cpuAvailable", what),
-    cudaAvailable: requireBoolean(raw, "cudaAvailable", what),
+    cpuAvailable,
+    cudaAvailable,
     cudaBuildVersion: optionalString(raw, "cudaBuildVersion", what),
-    deviceCount: requireNumber(raw, "deviceCount", what),
+    deviceCount,
     devices,
-    deviceTokens: requireStringArray(raw, "deviceTokens", what),
-    autoResolvesTo: optionalString(raw, "autoResolvesTo", what),
+    deviceTokens,
+    autoResolvesTo,
     reason: requireString(raw, "reason", what),
     probe: requireString(raw, "probe", what),
   };
