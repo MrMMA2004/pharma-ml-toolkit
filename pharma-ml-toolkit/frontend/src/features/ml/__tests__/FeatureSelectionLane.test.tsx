@@ -227,7 +227,7 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     // both every-fold columns carry the 5/5 frequency
     expect(screen.getAllByText("5/5").length).toBe(2);
     expect(screen.getByText("12.3000")).toBeInTheDocument();
-    expect(screen.getByText("0.1400")).toBeInTheDocument();
+    expect(screen.getAllByText("0.1400")).toHaveLength(2);
     expect(SUPERVISED_REPORT.task).toBe("classification");
     expect(SUPERVISED_REPORT.splitStrategy).toBe("StratifiedKFold");
     expect(SUPERVISED_REPORT.perFold[0]?.trainIndicesSha256).toHaveLength(64);
