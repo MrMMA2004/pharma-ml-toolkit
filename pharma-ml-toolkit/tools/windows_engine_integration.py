@@ -34,7 +34,7 @@ def ad4_atom(
     return (
         f"ATOM  {serial:5d} {atom_name} TOY A   1    "
         f"{x:8.3f}{y:8.3f}{z:8.3f}"
-        f"{1.0:6.2f}{0.0:6.2f}    {charge:6.3f} {atom_type}\\n"
+        f"{1.0:6.2f}{0.0:6.2f}    {charge:6.3f} {atom_type}\n"
     )
 
 
@@ -125,7 +125,7 @@ def main() -> int:
                 )
             )
             + ad4_atom(7, 0, 0, 1.5, atom_type="OA", charge=-0.3)
-            + "TER\\nEND\\n",
+            + "TER\nEND\n",
             encoding="ascii",
         )
         write_gpf(
@@ -204,11 +204,11 @@ def main() -> int:
         invalid_receptor = invalid / "r.pdbqt"
         invalid_ligand = invalid / "l.pdbqt"
         invalid_receptor.write_text(
-            ad4_atom(1, 0, 0, 0, atom_type="O", charge=-0.3) + "TER\\nEND\\n",
+            ad4_atom(1, 0, 0, 0, atom_type="O", charge=-0.3) + "TER\nEND\n",
             encoding="ascii",
         )
         invalid_ligand.write_text(
-            "ROOT\\n" + ad4_atom(1, 0, 0, 0) + "ENDROOT\\nTORSDOF 0\\n",
+            "ROOT\n" + ad4_atom(1, 0, 0, 0) + "ENDROOT\nTORSDOF 0\n",
             encoding="ascii",
         )
         write_gpf(
