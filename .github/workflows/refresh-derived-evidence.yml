@@ -15,7 +15,7 @@ on:
       - ".github/workflows/refresh-derived-evidence.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: refresh-derived-evidence-${{ github.event.pull_request.number }}
@@ -28,14 +28,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
-      contents: read
+      contents: write
     defaults:
       run:
         working-directory: pharma-ml-toolkit
     steps:
-      - name: Checkout the PR merge revision (base plus source branch)
+      - name: Checkout the same-repository PR source branch
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
 
       - name: Set up Python
@@ -73,6 +74,20 @@ jobs:
           python tools/architecture_metrics.py --pretty docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
           python tools/connection_audit.py --report --stable-head
           python tools/connection_audit.py --check
+
+      - name: Commit regenerated OpenAPI, TypeScript and QA evidence to the PR branch
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add contracts/openapi.json frontend/src/types/api.d.ts docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md
+          if git diff --cached --quiet; then
+            echo "Generated API and QA evidence is already current."
+          else
+            git commit -m "chore(api): refresh generated API and QA evidence"
+            git push origin "HEAD:$PR_BRANCH"
+          fi
 
       - name: Retain generated QA evidence for review
         if: always()
