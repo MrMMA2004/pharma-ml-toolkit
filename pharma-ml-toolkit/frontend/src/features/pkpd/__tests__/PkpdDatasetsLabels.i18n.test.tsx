@@ -494,7 +494,7 @@ describe("the r591 label-residual dictionaries (the data guards)", () => {
     expect(Object.keys(fa.datasetsDescriptorGeneration).sort()).toEqual(
       Object.keys(en.datasetsDescriptorGeneration).sort(),
     );
-    expect(Object.keys(en.datasetsDescriptorGeneration)).toHaveLength(54);
+    expect(Object.keys(en.datasetsDescriptorGeneration)).toHaveLength(64);
   });
 
   it("pins the frozen English anchors, the Persian prose, and the Latin machine classes", () => {
