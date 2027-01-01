@@ -4341,6 +4341,7 @@ export const fa: Dictionary = {
     applyResultTemplate: "{0} ردیف پیش‌بینی شد — نخستین {1}: {2}",
     applyMultiresponseNote: "POST /api/v1/multiresponse/predict — مدل را با قراردادِ مرتب‌شدهٔ ویژگی‌هایِ ورودی اجرا می‌کند و همهٔ هدف‌ها را در واحدهایِ اصلیِ خروجی برمی‌گرداند. مجموعه‌دادهٔ انتخابی باید همهٔ ویژگی‌هایِ مدل را داشته باشد؛ مسیر، مجموعه‌داده‌هایِ بیش از سقفِ ۵۰۰ ردیف را بدونِ برشِ خاموش رد می‌کند.",
     applyMultiresponseResultTemplate: "{0} ردیف × {1} هدف پیش‌بینی شد — ردیفِ نخست: {2}",
+    applyUnsupportedNote: "این خانوادهٔ مدل مسیرِ استنتاجِ اختصاصیِ خود را دارد؛ پیش‌بینیِ آن عمداً از کنشِ عمومیِ اعمالِ مدلِ جدولی عبور داده نمی‌شود.",
   },
   /**
    * Persian twin of ``runLineage`` (a real translation; the machine
