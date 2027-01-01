@@ -58,6 +58,71 @@ function median(values) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+
+function summarizeResourceHandleProfiles(report) {
+  const samples = Array.isArray(report.resourceHandleProfileSamples)
+    ? report.resourceHandleProfileSamples
+    : [];
+  const errors = Array.isArray(report.resourceHandleProfileErrors)
+    ? report.resourceHandleProfileErrors
+    : [];
+  const stages = [
+    ["job_manager", "before_job_manager", "after_job_manager"],
+    ["host_system_pre_temperature", "after_job_manager", "before_cpu_temperature"],
+    ["cpu_temperature", "before_cpu_temperature", "after_cpu_temperature"],
+    ["host_system_post_temperature", "after_cpu_temperature", "after_system"],
+    ["process", "after_system", "after_process"],
+    ["gpu", "after_process", "after_gpu"],
+  ];
+  const stageSummaries = {};
+  for (const [name, startKey, endKey] of stages) {
+    const deltas = samples
+      .map((sample) => {
+        const start = sample[startKey];
+        const end = sample[endKey];
+        return Number.isFinite(start) && Number.isFinite(end)
+          ? end - start
+          : null;
+      })
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b);
+    const mid = Math.floor(deltas.length / 2);
+    stageSummaries[name] = {
+      sampleCount: deltas.length,
+      positiveSamples: deltas.filter((value) => value > 0).length,
+      negativeSamples: deltas.filter((value) => value < 0).length,
+      zeroSamples: deltas.filter((value) => value === 0).length,
+      medianDelta: deltas.length
+        ? (deltas.length % 2 ? deltas[mid] : (deltas[mid - 1] + deltas[mid]) / 2)
+        : null,
+      meanDelta: deltas.length
+        ? deltas.reduce((sum, value) => sum + value, 0) / deltas.length
+        : null,
+      maxDelta: deltas.length ? Math.max(...deltas) : null,
+    };
+  }
+  const firstSample = samples.find((sample) =>
+    Number.isFinite(sample.before_job_manager));
+  const lastSample = [...samples].reverse().find((sample) =>
+    Number.isFinite(sample.after_gpu));
+  const firstHandleCount = firstSample?.before_job_manager ?? null;
+  const lastHandleCount = lastSample?.after_gpu ?? null;
+  report.resourceHandleProfileSummary = {
+    sampleCount: samples.length,
+    errorCount: errors.length,
+    capturedDuringFailure: report.verdict === "fail",
+    firstHandleCount,
+    lastHandleCount,
+    netHandleDelta: Number.isFinite(firstHandleCount) && Number.isFinite(lastHandleCount)
+      ? lastHandleCount - firstHandleCount
+      : null,
+    stages: stageSummaries,
+    note: samples.length
+      ? "per-request GetProcessHandleCount deltas; summaries are written for both passing and failed acceptance runs"
+      : "no per-request resource handle profiles were captured",
+  };
+}
+
 async function waitForCondition(readValue, timeoutMs, description) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -1411,50 +1476,6 @@ async function main() {
         grouped.get(name).threads.push(metrics.threads);
       }
     }
-    const handleProfileStages = [
-      ["job_manager", "before_job_manager", "after_job_manager"],
-      ["host_system_pre_temperature", "after_job_manager", "before_cpu_temperature"],
-      ["cpu_temperature", "before_cpu_temperature", "after_cpu_temperature"],
-      ["host_system_post_temperature", "after_cpu_temperature", "after_system"],
-      ["process", "after_system", "after_process"],
-      ["gpu", "after_process", "after_gpu"],
-    ];
-    const handleProfileDeltas = {};
-    for (const [name, startKey, endKey] of handleProfileStages) {
-      const deltas = report.resourceHandleProfileSamples
-        .map((sample) => {
-          const start = sample[startKey];
-          const end = sample[endKey];
-          return Number.isFinite(start) && Number.isFinite(end)
-            ? end - start
-            : null;
-        })
-        .filter(Number.isFinite)
-        .sort((a, b) => a - b);
-      const mid = Math.floor(deltas.length / 2);
-      handleProfileDeltas[name] = {
-        sampleCount: deltas.length,
-        positiveSamples: deltas.filter((value) => value > 0).length,
-        negativeSamples: deltas.filter((value) => value < 0).length,
-        zeroSamples: deltas.filter((value) => value === 0).length,
-        medianDelta: deltas.length
-          ? (deltas.length % 2 ? deltas[mid] : (deltas[mid - 1] + deltas[mid]) / 2)
-          : null,
-        meanDelta: deltas.length
-          ? deltas.reduce((sum, value) => sum + value, 0) / deltas.length
-          : null,
-        maxDelta: deltas.length ? Math.max(...deltas) : null,
-      };
-    }
-    report.resourceHandleProfileSummary = {
-      sampleCount: report.resourceHandleProfileSamples.length,
-      errorCount: report.resourceHandleProfileErrors.length,
-      stages: handleProfileDeltas,
-      note: report.resourceHandleProfileSamples.length
-        ? "per-request GetProcessHandleCount deltas; positive stage deltas identify the route section retaining Windows handles"
-        : "not enabled — PHARMAML_RESOURCE_PROFILE_HANDLES was not set for the installed backend",
-    };
-
     const cpuSamples = report.resourceSamples
       .map((sample) => sample.system?.cpuPercent)
       .filter(Number.isFinite);
@@ -1575,6 +1596,9 @@ async function main() {
     report.failure = error instanceof Error ? error.stack ?? error.message : String(error);
     throw error;
   } finally {
+    // Preserve diagnostic attribution even when an earlier acceptance step
+    // fails before the full soak reaches its success-only summary section.
+    summarizeResourceHandleProfiles(report);
     report.finishedAt = new Date().toISOString();
     await mkdir(path.dirname(reportPath), { recursive: true });
     await writeFile(reportPath, JSON.stringify(report, null, 2), "utf8");
