@@ -553,6 +553,7 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "Nested validation job failed before the first checkpoint",
         "did not reach the first persisted outer-fold checkpoint",
         "lastCheckpointObservation",
+        "totalFolds > 0 && completedFolds >= totalFolds",
         "Saved nested-CV runs",
         'option[value="${runId}"]',
         "state_after_cancel",
