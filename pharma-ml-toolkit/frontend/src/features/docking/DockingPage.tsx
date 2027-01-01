@@ -1440,6 +1440,7 @@ export function DockingPage({  stageRequest = null,
   const [rmsdPosesText, setRmsdPosesText] = useState<string>(
     "0.0 0.0 0.0\n1.5 0.0 0.0\n0.0 1.5 0.0\n\n2.0 0.0 0.0\n3.5 0.0 0.0\n2.0 1.5 0.0",
   );
+  const [rmsdClusterThresholdText, setRmsdClusterThresholdText] = useState<string>("2.0");
   const [rmsdResult, setRmsdResult] = useState<PoseRmsdResponse | null>(null);
   const [rmsdError, setRmsdError] = useState<string | null>(null);
   const [rmsdBusy, setRmsdBusy] = useState(false);
@@ -2572,10 +2573,15 @@ export function DockingPage({  stageRequest = null,
       if (coordsRef.length === 0 || poses.length === 0) {
         throw new Error("the RMSD lane needs reference coords and at least one pose");
       }
+      const clusterThreshold = Number(rmsdClusterThresholdText.trim());
+      if (!Number.isFinite(clusterThreshold) || clusterThreshold <= 0 || clusterThreshold > 15) {
+        throw new Error("the pose-clustering RMSD threshold must be greater than 0 and at most 15 Å");
+      }
       const response = await dockingApi.poseRmsd({
         smiles: rmsdSmiles.trim(),
         coordsRef,
         poses,
+        clusterThreshold,
       });
       setRmsdResult(response);
     } catch (error) {
@@ -2583,7 +2589,7 @@ export function DockingPage({  stageRequest = null,
     } finally {
       setRmsdBusy(false);
     }
-  }, [rmsdSmiles, rmsdRefText, rmsdPosesText]);
+  }, [rmsdSmiles, rmsdRefText, rmsdPosesText, rmsdClusterThresholdText]);
 
   // stage 8c: the scoring lane
   const bestAffinity = useMemo(() => {
@@ -3039,10 +3045,30 @@ export function DockingPage({  stageRequest = null,
       } else if (contactsResult !== null) {
         rows = contactsResult.contacts.map((contact) => ({ ...contact }));
       } else if (rmsdResult !== null) {
-        rows = rmsdResult.rmsd.map((value, index) => ({
-          pose: index + 1,
-          rmsd: value,
-        }));
+        rows = [
+          ...rmsdResult.rmsd.map((value, index) => ({
+            section: "per-pose RMSD",
+            pose: index + 1,
+            rmsd_angstrom: value,
+          })),
+          ...(rmsdResult.evaluation === null ? [] : [
+            ...Object.entries(rmsdResult.evaluation)
+              .filter(([key]) => key !== "clusters" && key !== "summary")
+              .map(([metric, value]) => ({
+                section: "pose evaluation summary",
+                metric,
+                value,
+              })),
+            ...rmsdResult.evaluation.clusters.map((members, index) => ({
+              section: "pose RMSD cluster",
+              cluster: index + 1,
+              pose_indices_1_based: members.map((poseIndex) => poseIndex + 1).join(", "),
+              size: members.length,
+              cluster_threshold_angstrom: rmsdResult.evaluation?.cluster_threshold ?? null,
+            })),
+            { section: "pose evaluation summary", metric: "summary", value: rmsdResult.evaluation.summary },
+          ]),
+        ];
       } else if (leResult !== null) {
         rows = [
           {
@@ -5741,6 +5767,22 @@ export function DockingPage({  stageRequest = null,
                 />
               </label>
               <label className="mt-2 flex flex-col gap-1 text-xs">
+                Pose-clustering RMSD threshold (Å)
+                <input
+                  aria-label="Pose-clustering RMSD threshold (Å)"
+                  type="number"
+                  min="0.01"
+                  max="15"
+                  step="0.1"
+                  value={rmsdClusterThresholdText}
+                  onChange={(event) => setRmsdClusterThresholdText(event.target.value)}
+                  className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2 text-xs"
+                />
+                <span className="text-[11px] text-[var(--color-muted-foreground)]">
+                  Used by the greedy pairwise pose-clustering analysis; allowed range is greater than 0 and at most 15 Å.
+                </span>
+              </label>
+              <label className="mt-2 flex flex-col gap-1 text-xs">
                 {resultsExportStrings.rmsdPosesLabel}
                 <textarea
                   value={rmsdPosesText}
@@ -5766,11 +5808,80 @@ export function DockingPage({  stageRequest = null,
                 </div>
               ) : null}
               {rmsdResult !== null ? (
-                <p className="mt-3 text-xs text-[var(--color-muted-foreground)]">
-                  {rmsdResult.smiles} · {rmsdResult.n_atoms} atoms ·{" "}
-                  {rmsdResult.n_poses} poses · RMSD (Å):{" "}
-                  {rmsdResult.rmsd.map((v) => formatValue(v)).join(", ")}
-                </p>
+                <div className="mt-3 space-y-3">
+                  <p className="text-xs text-[var(--color-muted-foreground)]">
+                    {rmsdResult.smiles} · {rmsdResult.n_atoms} atoms · {rmsdResult.n_poses} poses
+                  </p>
+                  <div className="overflow-x-auto rounded-md border border-[var(--color-border)]">
+                    <table className="w-full border-collapse text-xs">
+                      <thead className="bg-[var(--color-muted)]">
+                        <tr>
+                          <th scope="col" className="px-3 py-2 text-left">Pose</th>
+                          <th scope="col" className="px-3 py-2 text-right">RMSD (Å)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rmsdResult.rmsd.map((value, index) => (
+                          <tr key={index} className="border-t border-[var(--color-border)]">
+                            <td className="px-3 py-1.5">{index + 1}</td>
+                            <td className="px-3 py-1.5 text-right tabular-nums">{formatValue(value)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {rmsdResult.evaluation === null ? (
+                    <p className="text-xs text-[var(--color-muted-foreground)]">
+                      Detailed pose evaluation is unavailable for single-atom ligands because the self-clash metric requires at least two atoms. The per-pose RMSD values remain available.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                        {[
+                          ["Mean RMSD", rmsdResult.evaluation.rmsd_mean],
+                          ["Median RMSD", rmsdResult.evaluation.rmsd_median],
+                          ["Best RMSD", rmsdResult.evaluation.best_rmsd],
+                          ["P25–P75 RMSD", formatValue(rmsdResult.evaluation.rmsd_p25) + "–" + formatValue(rmsdResult.evaluation.rmsd_p75)],
+                          ["RMSD < 2 Å", (rmsdResult.evaluation.rmsd_below_2_fraction * 100).toFixed(1) + "%"],
+                          ["RMSD < 5 Å", (rmsdResult.evaluation.rmsd_below_5_fraction * 100).toFixed(1) + "%"],
+                          ["Centroid mean", rmsdResult.evaluation.centroid_mean],
+                          ["Centroid < 2 Å", (rmsdResult.evaluation.centroid_below_2_fraction * 100).toFixed(1) + "%"],
+                          ["Minimum intra-ligand distance", rmsdResult.evaluation.min_intra_distance_min],
+                          ["Self-clash fraction", (rmsdResult.evaluation.self_clash_fraction * 100).toFixed(1) + "%"],
+                          ["Pose clusters", rmsdResult.evaluation.clusters.length],
+                          ["Cluster threshold", rmsdResult.evaluation.cluster_threshold],
+                        ] as const.map(([label, value]) => (
+                          <div key={label} className="rounded-md border border-[var(--color-border)] p-2">
+                            <p className="text-[11px] text-[var(--color-muted-foreground)]">{label}</p>
+                            <p className="mt-1 text-sm font-semibold tabular-nums">
+                              {typeof value === "number" ? formatValue(value) : value}
+                              {["Mean RMSD", "Median RMSD", "Best RMSD", "P25–P75 RMSD", "Centroid mean", "Minimum intra-ligand distance", "Cluster threshold"].includes(label) ? (label === "P25–P75 RMSD" ? "" : " Å") : ""}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="rounded-md border border-[var(--color-border)] p-3">
+                        <p className="text-xs font-semibold text-[var(--color-foreground)]">Pose clusters</p>
+                        <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
+                          Greedy clustering over the pairwise in-place RMSD matrix. Pose indices below are 1-based for display.
+                        </p>
+                        <div className="mt-2 space-y-1">
+                          {rmsdResult.evaluation.clusters.map((cluster, index) => (
+                            <p key={index} className="text-xs">
+                              <span className="font-medium">Cluster {index + 1}</span>
+                              {" · "}{cluster.length} pose(s)
+                              {" · Pose(s): "}{cluster.map((poseIndex) => poseIndex + 1).join(", ")}
+                            </p>
+                          ))}
+                        </div>
+                      </div>
+                      <details className="rounded-md border border-[var(--color-border)] p-3">
+                        <summary className="cursor-pointer text-xs font-medium">Full evaluation summary</summary>
+                        <pre className="mt-2 whitespace-pre-wrap text-[11px] text-[var(--color-muted-foreground)]">{rmsdResult.evaluation.summary}</pre>
+                      </details>
+                    </>
+                  )}
+                </div>
               ) : null}
             </CardContent>
           </Card>
