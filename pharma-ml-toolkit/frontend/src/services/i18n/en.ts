@@ -5199,6 +5199,7 @@ export const en = {
     applyResultTemplate: "{0} rows predicted — first {1}: {2}",
     applyMultiresponseNote: "POST /api/v1/multiresponse/predict — applies the model's ordered feature contract and returns every target in its original output units. The selected dataset must contain all model features; the route refuses datasets above its 500-row limit instead of truncating silently.",
     applyMultiresponseResultTemplate: "{0} rows × {1} targets predicted — first row: {2}",
+    applyUnsupportedNote: "This model family uses a dedicated inference workflow. Its predictions are intentionally not routed through the generic tabular apply action.",
   },
   /**
    * part27 Phase 6 (r579 — the thirty-rounds firing continuing, the
