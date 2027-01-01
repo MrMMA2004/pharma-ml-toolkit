@@ -1466,7 +1466,9 @@ jobs:
             throw "Installed WebView2 did not expose the isolated local CDP endpoint"
           }
 
-          node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --soak-minutes 45 --sample-interval-seconds 10 --report logs/installed-studio-acceptance.json
+          $hostPidFile = Join-Path $env:RUNNER_TEMP "pharmaml-studio-host-$($env:GITHUB_RUN_ID).pid"
+          Set-Content -Path $hostPidFile -Value $proc.Id -NoNewline
+          node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --host-exe $hostExe --host-cwd $root --host-pid-file $hostPidFile --soak-minutes 45 --sample-interval-seconds 10 --report logs/installed-studio-acceptance.json
           if ($LASTEXITCODE -ne 0) {
             throw "Installed Studio WebView2 workflow smoke or 45-minute resource soak failed"
           }
