@@ -161,12 +161,29 @@ jobs:
             };
             return JSON.stringify(sortKeys(JSON.parse(content)));
           };
-          const stableAudit = (content) => content
-            .replace(
-              /(connection_audit\\.py` at HEAD\\n`)[0-9a-f]{8}(`)/,
-              '$1<HEAD>$2',
-            )
-            .replace(/Generated at HEAD `[0-9a-f]{8}`/, 'Generated at HEAD `<HEAD>`');
+          const stableAudit = (content) => {
+  const quote = String.fromCharCode(96);
+  const firstMarker = quote + " at HEAD\\n" + quote;
+  const firstAt = content.indexOf(firstMarker);
+  if (firstAt >= 0) {
+    const start = firstAt + firstMarker.length;
+    const candidate = content.slice(start, start + 8);
+    if (/^[0-9a-f]{8}$/.test(candidate)) {
+      content = content.slice(0, start) + "<HEAD>" + content.slice(start + 8);
+    }
+  }
+  const generatedPrefix = "Generated at HEAD " + quote;
+  const generatedAt = content.indexOf(generatedPrefix);
+  if (generatedAt >= 0) {
+    const start = generatedAt + generatedPrefix.length;
+    const end = content.indexOf(quote, start);
+    const candidate = content.slice(start, end);
+    if (/^[0-9a-f]{8}$/.test(candidate)) {
+      content = content.slice(0, start) + "<HEAD>" + content.slice(end);
+    }
+  }
+  return content;
+};
           for (const file of paths) {
             const committed = execFileSync('git', ['show', `HEAD:${file}`], { encoding: 'utf8' });
             const generated = fs.readFileSync(file, 'utf8');
