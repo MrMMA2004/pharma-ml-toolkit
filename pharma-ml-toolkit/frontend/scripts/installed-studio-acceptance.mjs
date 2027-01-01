@@ -78,8 +78,8 @@ function summarizeResourceHandleProfiles(report) {
   for (const [name, startKey, endKey] of stages) {
     const deltas = samples
       .map((sample) => {
-        const start = sample[startKey];
-        const end = sample[endKey];
+        const start = sample?.[startKey];
+        const end = sample?.[endKey];
         return Number.isFinite(start) && Number.isFinite(end)
           ? end - start
           : null;
@@ -102,9 +102,9 @@ function summarizeResourceHandleProfiles(report) {
     };
   }
   const firstSample = samples.find((sample) =>
-    Number.isFinite(sample.before_job_manager));
+    Number.isFinite(sample?.before_job_manager));
   const lastSample = [...samples].reverse().find((sample) =>
-    Number.isFinite(sample.after_gpu));
+    Number.isFinite(sample?.after_gpu));
   const firstHandleCount = firstSample?.before_job_manager ?? null;
   const lastHandleCount = lastSample?.after_gpu ?? null;
   report.resourceHandleProfileSummary = {
