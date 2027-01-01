@@ -31,6 +31,7 @@ from pharmaml.chem.descriptor_catalog import (
     ENGINE_FAMILIES,
     estimate_selection,
     get_entry,
+    resolve_catalog_apply_selection,
     search_catalog,
 )
 from pharmaml.chem.features import _FAMILY_BITS, FEATURE_FAMILIES
@@ -147,6 +148,87 @@ class TestPlaygroundParityGuard:
             est = estimate_selection([entry_id], 1)
             assert est["entries"][0]["itemsize_bytes"] == 4, entry_id
 
+    def test_catalog_apply_routes_and_quick_fingerprint_controls(self):
+        morgan = get_entry("fp.morgan").public()
+        assert morgan["apply_route"] == "frames"
+        assert morgan["compute_kind"] == "morgan"
+        assert morgan["engine_family"] == "ecfp"
+        feature = get_entry("fp.fcfp").public()
+        assert feature["apply_route"] == "feature-frames"
+        assert feature["engine_family"] == "fcfp"
+
+        quick = resolve_catalog_apply_selection(
+            [
+                {
+                    "id": "fp.morgan",
+                    "params": {
+                        "radius": 3,
+                        "n_bits": 512,
+                        "counts": True,
+                        "chirality": True,
+                    },
+                }
+            ],
+            route="frames",
+        )
+        assert quick["kind"] == "morgan"
+        assert quick["radius"] == 3
+        assert quick["n_bits"] == 512
+        assert quick["as_counts"] is True
+        assert quick["include_chirality"] is True
+        assert quick["catalog_selection"][0]["id"] == "fp.morgan"
+
+    def test_catalog_feature_frame_selection_merges_only_compatible_controls(self):
+        resolved = resolve_catalog_apply_selection(
+            [
+                {
+                    "id": "fp.fcfp",
+                    "params": {
+                        "radius": 3,
+                        "n_bits": 1024,
+                        "chirality": True,
+                    },
+                },
+                {"id": "fp.pattern", "params": {}},
+            ],
+            route="feature-frames",
+        )
+        assert resolved["families"] == ["fcfp", "pattern"]
+        assert resolved["radius"] == 3
+        assert resolved["n_bits"] == 1024
+        assert resolved["include_chirality"] is True
+        assert resolved["as_counts"] is False
+        assert [entry["id"] for entry in resolved["catalog_selection"]] == [
+            "fp.fcfp",
+            "fp.pattern",
+        ]
+
+        with pytest.raises(DataValidationError, match="conflicting radius"):
+            resolve_catalog_apply_selection(
+                [
+                    {"id": "fp.fcfp", "params": {"radius": 3}},
+                    {"id": "fp.morgan_scaffold", "params": {"radius": 2}},
+                ],
+                route="feature-frames",
+            )
+
+    def test_catalog_routes_refuse_cross_engine_or_invalid_controls(self):
+        with pytest.raises(DataValidationError, match="does not belong"):
+            resolve_catalog_apply_selection(
+                [{"id": "fp.fcfp", "params": {}}],
+                route="frames",
+            )
+        with pytest.raises(DataValidationError, match="boolean"):
+            resolve_catalog_apply_selection(
+                [{"id": "fp.morgan", "params": {"chirality": 1}}],
+                route="frames",
+            )
+        with pytest.raises(DataValidationError, match="integer"):
+            resolve_catalog_apply_selection(
+                [{"id": "fp.morgan", "params": {"radius": True}}],
+                route="frames",
+            )
+
     def test_the_new_filter_families_are_valid(self):
         for family in ("3d", "solvation"):
             entries = search_catalog(family=family)
@@ -231,6 +313,74 @@ class TestFeatureFramesRegister:
         assert "typo" in detail
         assert "valid families" in detail
         assert "morgan_scaffold" in detail  # the parity families named
+
+    def test_catalog_fcfp_selection_registers_and_retains_provenance(self, client):
+        ds = _upload_smiles(client)
+        selection = [
+            {
+                "id": "fp.fcfp",
+                "params": {
+                    "radius": 3,
+                    "n_bits": 512,
+                    "chirality": True,
+                },
+            }
+        ]
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/register",
+            headers=auth_headers(),
+            json={
+                "dataset_id": ds["dataset_id"],
+                "families": ["fcfp"],
+                "morgan_radius": 3,
+                "morgan_bits": 512,
+                "include_chirality": True,
+                "catalog_selection": selection,
+                "mode": "sync",
+            },
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        derived = body["dataset"]["derived"]
+        assert body["families_columns"] == {"fcfp": 512}
+        assert derived["catalog_selection"] == [
+            {
+                "id": "fp.fcfp",
+                "engine_family": "fcfp",
+                "params": {
+                    "radius": 3,
+                    "n_bits": 512,
+                    "chirality": True,
+                },
+            }
+        ]
+
+    def test_catalog_selection_rejects_mismatched_engine_parameters(self, client):
+        ds = _upload_smiles(client)
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/register",
+            headers=auth_headers(),
+            json={
+                "dataset_id": ds["dataset_id"],
+                "families": ["fcfp"],
+                "morgan_radius": 2,
+                "morgan_bits": 512,
+                "include_chirality": True,
+                "catalog_selection": [
+                    {
+                        "id": "fp.fcfp",
+                        "params": {
+                            "radius": 3,
+                            "n_bits": 512,
+                            "chirality": True,
+                        },
+                    }
+                ],
+                "mode": "sync",
+            },
+        )
+        assert r.status_code == 422, r.text
+        assert "does not match its catalog IDs" in r.json()["detail"]
 
     def test_unknown_dataset_is_a_404(self, client):
         r = client.post(
