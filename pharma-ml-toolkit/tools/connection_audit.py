@@ -26,7 +26,8 @@
 
 Usage (from pharma-ml-toolkit/):
 
-    python tools/connection_audit.py --report    # write the QA report
+    python tools/connection_audit.py --report    # write the QA report with this commit's short SHA
+    python tools/connection_audit.py --report --stable-head  # stable CI artifact marker
     python tools/connection_audit.py --check     # exit 1 on any red lane
 
 The report path: ``docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md``.
@@ -930,7 +931,11 @@ def main(argv: list[str] | None = None) -> int:
             if ridx + 1 < len(argv):
                 round_label = argv[ridx + 1]
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(render_report(audit, head, round_label), encoding="utf-8")
+        report_head = "<HEAD>" if "--stable-head" in argv else head
+        out.write_text(
+            render_report(audit, report_head, round_label),
+            encoding="utf-8",
+        )
         print(f"report written: {out.relative_to(REPO)}")
     if "--check" in argv:
         if red:
