@@ -226,7 +226,7 @@ describe("the genome assembly upload lane (part26 Phase 12)", () => {
 
     const user = userEvent.setup();
     await user.selectOptions(
-      screen.getByLabelText(/isolate/i),
+      screen.getByRole("combobox", { name: /isolate/i }),
       "ISO-000001",
     );
     expect(button).toBeDisabled();
@@ -245,6 +245,6 @@ async function gotoGenomicsStageAndPick(
 ) {
   await gotoGenomicsStage();
   await screen.findByRole("button", { name: /upload genome assembly/i });
-  await user.selectOptions(screen.getByLabelText(/isolate/i), "ISO-000001");
+  await user.selectOptions(screen.getByRole("combobox", { name: /isolate/i }), "ISO-000001");
   return user;
 }
