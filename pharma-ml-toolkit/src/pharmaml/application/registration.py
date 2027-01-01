@@ -204,6 +204,7 @@ def register_feature_frame(
     task: str | None,
     store,
     cancel_event=None,
+    catalog_selection: list[dict] | None = None,
 ) -> dict:
     """The DS-3 featurization use case (moved verbatim from the route's
     ``_frames_register_body``; behavior-identical).
@@ -301,6 +302,8 @@ def register_feature_frame(
             "target": target,
         }
         suffix = "fingerprints"
+    if catalog_selection is not None:
+        provenance["catalog_selection"] = list(catalog_selection)
     if cancel_event is not None and cancel_event.is_set():
         raise UseCaseCancelled("Cancelled after the featurization stage.")
     if not kept:
@@ -364,6 +367,7 @@ def register_family_feature_frame(
     store,
     cancel_event=None,
     report_progress: ProgressReport | None = None,
+    catalog_selection: list[dict] | None = None,
 ) -> dict:
     """The R433 family-catalog use case (moved verbatim from the route's
     ``_feature_frames_body``; behavior-identical) -- the 20-family
@@ -471,6 +475,8 @@ def register_family_feature_frame(
         "family_failures": {str(k): int(v) for k, v in report.family_failures.items()},
         "target": target,
     }
+    if catalog_selection is not None:
+        provenance["catalog_selection"] = list(catalog_selection)
     record = store.register(
         dataset,
         name=f"{name} (feature-frame)",
