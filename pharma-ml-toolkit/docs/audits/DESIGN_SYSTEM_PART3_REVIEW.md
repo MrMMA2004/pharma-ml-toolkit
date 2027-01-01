@@ -37,6 +37,10 @@ The chart reference board presents palette variants as live chart states. The se
 
 **Regression coverage:** a new `PlotlyFigure` component test changes only `--chart-1`, toggles `.charts-cvd`, and asserts that the mounted chart is redrawn with the new resolved color.
 
+The second board's application-shell layouts also establish a persistent desktop left rail. The old Studio navigation was a wrapped horizontal strip at every width. `WorkspaceNav` now renders a vertical 15rem desktop rail with a domain-relevant icon and label for each of the ten registered workspaces, a selected-row treatment, and the workflow stage menu beside the active row. At compact widths it retains the wrapped horizontal navigation. `App` places the active workspace beside the rail only at the desktop breakpoint. Workspace IDs, order, translated labels, exact stage routing, keyboard interaction, focus restoration, and workflow-owned stage ordering remain intact.
+
+**Navigation regression coverage:** the existing navigation component test now asserts the ten icon-bearing rows, the desktop rail layout, compact wrapping, and absence of horizontal overflow. The application-shell test also pins the rail/main layout while preserving its exact ten-workspace order and page-switch contract.
+
 ## 4. Constraints retained
 
 - Mineral remains the only selectable family with a complete semantic token set. Direction-only alternatives must not be promoted into switchable themes without a full source-backed token set and owner approval.
@@ -47,6 +51,6 @@ The chart reference board presents palette variants as live chart states. The se
 ## 5. Verification status
 
 - Source review: completed for all three SVG boards.
-- Focused regression test: added; execution is delegated to the repository's pull-request CI.
+- Focused chart-palette and responsive-navigation regression tests: added; execution is delegated to the repository's pull-request CI.
 - Typecheck/build and the wider frontend suite: pending CI result.
 - Windows installer/GUI acceptance: not claimed. The change is frontend-only, but the final WebView2 rendering and interactive visual acceptance still require the Windows CI/owner-hardware lanes.
