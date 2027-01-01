@@ -11230,26 +11230,43 @@
         "type": "object"
       },
       "PredictMultiResponseRequest": {
-        "description": "Inline rows -> multi-column predictions in the contract order.",
+        "description": "Inline rows or a registered dataset -> multi-column predictions.",
         "properties": {
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
           "model_id": {
             "title": "Model Id",
             "type": "string"
           },
           "rows": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "maxItems": 500,
-            "minItems": 1,
-            "title": "Rows",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 500,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
           }
         },
         "required": [
-          "model_id",
-          "rows"
+          "model_id"
         ],
         "title": "PredictMultiResponseRequest",
         "type": "object"
