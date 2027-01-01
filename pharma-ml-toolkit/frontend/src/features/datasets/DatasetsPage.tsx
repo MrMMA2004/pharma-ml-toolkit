@@ -3476,7 +3476,7 @@ export function DatasetsPage({
                             }}
                             className="h-3.5 w-3.5"
                           />
-                          {family}
+                          {family === "mordred_3d" ? "mordred_3d (WHIM/RDF + 3D)" : family}
                         </label>
                       );
                     })}

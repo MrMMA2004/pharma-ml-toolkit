@@ -266,13 +266,19 @@ ETKDGv3 seed and MMFF94s → UFF fallback. The registration response continues
 to preserve failed 3D rows as NaN with per-family failure accounting; no
 failed molecule is silently dropped by this 3D family.
 
-**Explicit remaining distinction:** the uploaded notebook's optional Mordred
-3D descriptor branch is not the same family as RDKit `shape_3d`. The installed
-Mordred descriptor path currently uses `ignore_3D=True`; the current 20-family
-engine exposes RDKit 3D shape and 3D-RISM-KH, but does not claim to compute
-Mordred WHIM/RDF 3D descriptors. That branch remains dependency-/version-gated
-until its exact descriptor inventory, conformer contract, missing-value
-semantics and test vectors are verified.
+**Mordred 3D parity close-out:** the uploaded notebook's WHIM/RDF branch is
+now represented as a separate opt-in `mordred_3d` family, not conflated with
+RDKit `shape_3d`. The inventory is discovered from the installed package
+(213 names on the installer-pinned Mordred 1.2.0 stack); ETKDGv3 seed 42,
+MMFF94s with UFF fallback, finite-energy lowest-conformer selection and the
+actual RDKit conformer id are shared with the RDKit shape pipeline. A failed
+3D calculation keeps the row with an all-NaN family block and is counted in
+`family_failures`. The family is available in **Datasets → Feature Factory**,
+uses the existing 1–10 conformer control and is included in the pre-run memory
+estimate and derived-dataset provenance. The legacy Mordred 2D path remains
+`ignore_3D=True`; Mordred 3D stays opt-in so earlier default matrices do not
+change. The frozen Windows probe checks the 213-column inventory, while actual
+MSI installation and installed-GUI run remain separate release acceptance.
 
 
 ## Image Lab performance benchmark — managed Tanimoto throughput probe
