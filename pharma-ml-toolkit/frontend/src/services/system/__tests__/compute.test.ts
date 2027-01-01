@@ -125,7 +125,19 @@ function cudaHostPayload(): Record<string, unknown> {
     cudaAvailable: true,
     cudaBuildVersion: "12.4",
     deviceCount: 1,
-    devices: [{ index: 0, name: "NVIDIA GeForce RTX 4090" }],
+    devices: [
+      {
+        index: 0,
+        name: "NVIDIA GeForce RTX 4090",
+        available: true,
+        errorCode: null,
+        reason: "device 0 passed the real CUDA FP32 runtime probe",
+        computeCapability: "8.9",
+        vramBytes: 24553775104,
+        freeVramBytes: 20 * 1024 ** 3,
+        supportedPrecisions: ["float32", "float16", "bfloat16"],
+      },
+    ],
     deviceTokens: ["auto", "cpu", "cuda"],
     autoResolvesTo: "cuda",
     reason: "torch.cuda.is_available() is True — 1 CUDA device(s) visible",
@@ -248,6 +260,56 @@ describe("dlDeviceOptions — the honest option list", () => {
     expect(options.map((o) => o.value)).toEqual(["auto", "cpu", "cuda"]);
     expect(options[0]!.label).toBe("auto (CUDA available)");
     expect(options[2]!.label).toBe("cuda — NVIDIA GeForce RTX 4090");
+  });
+
+  it("offers only individually probed devices and labels their CUDA indices", () => {
+    const payload = cudaHostPayload();
+    const dl = (payload["computeDevices"] as Record<string, unknown>)["dl"] as Record<string, unknown>;
+    dl["devices"] = [
+      {
+        index: 0,
+        name: "NVIDIA A100",
+        available: true,
+        errorCode: null,
+        reason: "device 0 passed the real CUDA FP32 runtime probe",
+        computeCapability: "8.0",
+        vramBytes: 40 * 1024 ** 3,
+        freeVramBytes: 30 * 1024 ** 3,
+        supportedPrecisions: ["float32", "float16", "bfloat16"],
+      },
+      {
+        index: 1,
+        name: "NVIDIA T4",
+        available: true,
+        errorCode: null,
+        reason: "device 1 passed the real CUDA FP32 runtime probe",
+        computeCapability: "7.5",
+        vramBytes: 16 * 1024 ** 3,
+        freeVramBytes: 12 * 1024 ** 3,
+        supportedPrecisions: ["float32", "float16"],
+      },
+      {
+        index: 2,
+        name: "Unusable CUDA device",
+        available: false,
+        errorCode: "cuda-execution-failed",
+        reason: "device 2 failed its CUDA FP32 probe",
+        computeCapability: null,
+        vramBytes: null,
+        freeVramBytes: null,
+        supportedPrecisions: [],
+      },
+    ];
+    dl["deviceCount"] = 3;
+    dl["deviceTokens"] = ["auto", "cpu", "cuda", "cuda:1"];
+    dl["autoResolvesTo"] = "cuda";
+    const report = parseComputeDevicesReport(payload, "compute");
+    const options = dlDeviceOptions(report);
+    expect(options.map((o) => o.value)).toEqual(["auto", "cpu", "cuda", "cuda:1"]);
+    expect(options[2]!.label).toBe("cuda — NVIDIA A100");
+    expect(options[3]!.label).toBe("cuda:1 — NVIDIA T4");
+    expect(options[3]!.available).toBe(true);
+    expect(options.some((o) => o.value === "cuda:2")).toBe(false);
   });
 
   it("a torch-absent host yields no options (no claim is made)", () => {
