@@ -124,6 +124,17 @@ class TestDeliverableSet:
         assert (REPO / "tools" / "build_docs_index.py").is_file()
 
 
+class TestGeneratedEvidenceWorkflow:
+    def test_architecture_metrics_are_regenerated_in_reviewable_format(self):
+        workflow = (
+            ROOT / ".github" / "workflows" / "refresh-derived-evidence.yml"
+        ).read_text(encoding="utf-8")
+        assert (
+            "python tools/architecture_metrics.py --pretty "
+            "docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json"
+        ) in workflow
+
+
 class TestLedgerAgreement:
     def test_worklog_newest_round_matches_the_counter(self):
         # scratch/data/100runs-counter.json is a deliberately frozen
