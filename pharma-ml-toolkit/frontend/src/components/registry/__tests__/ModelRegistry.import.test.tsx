@@ -394,6 +394,37 @@ describe("the apply-to-dataset lane (r762)", () => {
     expect(screen.queryByText(/rows predicted/)).not.toBeInTheDocument();
   });
 
+  it("does not route specialized DL models through the generic tabular predictor", async () => {
+    const graphModel: TrainedModelView = {
+      ...TRAINED[0]!,
+      model_id: "mdl-graph-specialist-0001",
+      name: "graph-classifier",
+      task: "gnn-classification",
+      features: ["x1", "x2", "x3"],
+    };
+    mlMocks.trained.mockResolvedValue({ models: [graphModel] });
+    mlMocks.trainedView.mockResolvedValue(graphModel);
+    render(<ModelRegistry variant="reuse" />);
+    await waitFor(() => {
+      expect(screen.getByText("1 / 16")).toBeTruthy();
+    });
+    const trainedTable = screen.getByLabelText("Trained models");
+    await userEvent.click(
+      within(trainedTable).getByLabelText(
+        "trained model mdl-graph-specialist-0001",
+      ),
+    );
+    const predictButton = await screen.findByRole("button", {
+      name: en.modelRegistry.applyPredictButton,
+    });
+    expect(predictButton).toBeDisabled();
+    expect(
+      screen.getByText(en.modelRegistry.applyUnsupportedNote),
+    ).toBeTruthy();
+    expect(mlMocks.predict).not.toHaveBeenCalled();
+    expect(mlMocks.multiresponsePredict).not.toHaveBeenCalled();
+  });
+
   it("reuses a stored multi-response model through its native dataset prediction route", async () => {
     mlMocks.trained.mockResolvedValue({ models: [...TRAINED, MULTI_MODEL] });
     mlMocks.trainedView.mockResolvedValue(MULTI_MODEL);
