@@ -174,6 +174,13 @@ const TRAINED = {
   created_at: "2026-11-28T00:00:00Z",
 };
 
+const IMPORTED_TRAINED = {
+  ...TRAINED,
+  dataset_id: null,
+  target: null,
+  n_train_rows: 0,
+};
+
 const KNN_ANSWER = {
   k: 5,
   percentile: 95,
@@ -554,6 +561,40 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
     expect(williamsNote.textContent ?? "").toContain("plot_williams");
   });
 
+  it("does not substitute a prediction batch for an imported model's missing training baseline", async () => {
+    mlMocks.trained.mockResolvedValue({ models: [IMPORTED_TRAINED] });
+    mlMocks.trainedView.mockResolvedValue(IMPORTED_TRAINED);
+    await openAdWithModel();
+
+    expect(screen.getByText(/model random_forest · 1 features · dataset —/)).toBeInTheDocument();
+    expect(screen.getByText(en.mlApplicabilityDomain.unpairedModelNote)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: en.mlApplicabilityDomain.assembleButton }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: en.mlApplicabilityDomain.analyzeButton }),
+    ).toBeDisabled();
+
+    expect(
+      screen.getByText(en.mlApplicabilityDomain.williamsNoTrainingDatasetNote),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: en.mlApplicabilityDomain.williamsButton }),
+    ).not.toBeInTheDocument();
+
+    const driftModelSelect = screen.getByLabelText(
+      en.mlApplicabilityDomain.driftReferenceModelAria,
+    );
+    expect(
+      within(driftModelSelect).queryByRole("option", {
+        name: /random_forest/,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(en.mlApplicabilityDomain.driftImportedModelNote),
+    ).toBeInTheDocument();
+  });
+
   it("the box check + the drift score drives render their verdicts from the templates with the machine payloads standing", async () => {
     mlMocks.domainBoxCheck.mockResolvedValueOnce(BOX_ANSWER);
     mlMocks.drift.mockResolvedValueOnce(DRIFT_ANSWER);
@@ -700,6 +741,9 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
       "emptyState": "Select a trained model in Evaluate or Compare — the AD analysis runs over that model's own training dataset and its feature list.",
       "assembleButton": "Assemble x_test",
       "modelLineTemplate": "model {0} · {1} features · dataset {2}",
+      "unpairedModelNote": "This imported model has no attached training dataset. AD analysis needs the original training frame as its reference; selecting a new prediction batch is not a valid substitute.",
+      "williamsNoTrainingDatasetNote": "Williams leverage and residual bands need the model's original training dataset. This imported bundle has no dataset pairing, so this analysis is unavailable for it.",
+      "driftImportedModelNote": "Imported models have no attached training dataset and cannot be used as a model-based drift reference. Choose the original registered training dataset explicitly instead.",
       "assemblyLineTemplate": "{0} of {1} dataset rows assembled server-side from the registered dataset (exact model feature order preserved; no 500-row cap)",
       "uncertaintyToggleLabel": "bootstrap uncertainty",
       "figureToggleLabel": "figure artifact",
@@ -760,9 +804,19 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
       "POST /api/v1/ml/drift",
     );
 
-    // the Persian branch is real Persian (every value carries
-    // Arabic-script characters)
+    // The original translated chrome remains Persian. The new
+    // portable-model limitation notes are intentionally English-only
+    // under the Studio's English-first UI policy.
+    const englishOnlyKeys = new Set([
+      "unpairedModelNote",
+      "williamsNoTrainingDatasetNote",
+      "driftImportedModelNote",
+    ]);
     for (const [key, value] of Object.entries(fa.mlApplicabilityDomain)) {
+      if (englishOnlyKeys.has(key)) {
+        expect(value).toBe(en.mlApplicabilityDomain[key as keyof typeof en.mlApplicabilityDomain]);
+        continue;
+      }
       expect(
         /[\u0600-\u06FF]/.test(value),
         `the ${key} value is not real Persian`,
