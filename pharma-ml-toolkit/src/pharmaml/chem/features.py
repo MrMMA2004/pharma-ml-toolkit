@@ -191,8 +191,8 @@ import pandas as pd
 
 from pharmaml.chem._feature_vocab import (
     _D3D_FAMILY_COLUMNS,
-    DEFAULT_FEATURE_FAMILIES,
     _FAMILY_BITS,
+    DEFAULT_FEATURE_FAMILIES,
     ATOMPAIR_BITS,
     AVALON_BITS,
     D3D_DESCRIPTOR_COUNT,
@@ -744,7 +744,7 @@ def mordred_3d_descriptor_names() -> tuple[str, ...]:
                 for descriptor in all_descriptors
                 if bool(getattr(descriptor, "require_3D", False))
             )
-        except Exception as exc:  # noqa: BLE001 — third-party descriptor registration
+        except Exception as exc:
             from pharmaml.exceptions import DependencyError
 
             raise DependencyError(
