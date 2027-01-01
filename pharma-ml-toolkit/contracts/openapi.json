@@ -4277,6 +4277,8 @@
           "random_state": {
             "anyOf": [
               {
+                "maximum": 4294967295.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -4294,6 +4296,11 @@
             "title": "Selected Columns",
             "type": "array"
           },
+          "selection_report": {
+            "additionalProperties": true,
+            "title": "Selection Report",
+            "type": "object"
+          },
           "source_sha256": {
             "pattern": "^[0-9a-f]{64}$",
             "title": "Source Sha256",
@@ -4304,7 +4311,8 @@
           "selected_columns",
           "source_sha256",
           "method",
-          "k"
+          "k",
+          "selection_report"
         ],
         "title": "DatasetFeatureProjectionRequest",
         "type": "object"
@@ -6086,18 +6094,26 @@
         "description": "part25 Phase 3 items 21-23 \u2014 POST /api/v1/ml/feature-selection.\n\nSupervised methods (``f_classif`` / ``mutual_info``) select INSIDE\neach CV fold (never on the full dataset); unsupervised methods\n(``variance`` / ``redundancy``) are legal without a target and\nnever claim predictive relevance.  ``k`` is validated, never\nclamped.",
         "properties": {
           "cv": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "default": 5,
-            "maximum": 10.0,
-            "minimum": 2.0,
-            "title": "Cv",
-            "type": "integer"
+            "title": "Cv"
           },
           "dataset_id": {
             "title": "Dataset Id",
             "type": "string"
           },
           "k": {
-            "exclusiveMinimum": 0.0,
+            "maximum": 5000.0,
+            "minimum": 1.0,
             "title": "K",
             "type": "integer"
           },
@@ -6123,12 +6139,15 @@
           "random_state": {
             "anyOf": [
               {
+                "maximum": 4294967295.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
+            "default": 42,
             "title": "Random State"
           }
         },
