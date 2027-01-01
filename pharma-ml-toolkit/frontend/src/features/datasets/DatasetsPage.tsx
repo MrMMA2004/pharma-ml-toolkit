@@ -1584,6 +1584,7 @@ export function DatasetsPage({
       const booleanValue = (name: string, fallback: boolean) =>
         typeof firstParams[name] === "boolean" ? firstParams[name] as boolean : fallback;
 
+      setCatalogColumns(null);
       setCatalogFingerprintSelection(
         entries.map(({ id, params: selectedParams }) => ({
           id,
@@ -3148,6 +3149,7 @@ export function DatasetsPage({
                         smilesSource === "column" ? smiles.length : directCount
                       }
                       onApplyColumns={(ids) => {
+                        setCatalogFingerprintSelection(null);
                         setDescriptorSet("rdkit_all");
                         setCatalogColumns([...ids]);
                       }}
@@ -3307,7 +3309,10 @@ export function DatasetsPage({
                       kind
                       <select
                         value={fpKind}
-                        onChange={(event) => setFpKind(event.target.value as typeof fpKind)}
+                        onChange={(event) => {
+                          setCatalogFingerprintSelection(null);
+                          setFpKind(event.target.value as typeof fpKind);
+                        }}
                         className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                       >
                         <option value="morgan">Morgan</option>
@@ -3329,6 +3334,7 @@ export function DatasetsPage({
                       value={radius}
                       onChange={(value) => {
                         if (value !== null) {
+                          setCatalogFingerprintSelection(null);
                           setRadius(value);
                         }
                       }}
@@ -3344,6 +3350,7 @@ export function DatasetsPage({
                       value={nBits}
                       onChange={(value) => {
                         if (value !== null) {
+                          setCatalogFingerprintSelection(null);
                           setNBits(value);
                         }
                       }}
@@ -3357,7 +3364,10 @@ export function DatasetsPage({
                       <input
                         type="checkbox"
                         checked={asCounts}
-                        onChange={(event) => setAsCounts(event.target.checked)}
+                        onChange={(event) => {
+                          setCatalogFingerprintSelection(null);
+                          setAsCounts(event.target.checked);
+                        }}
                         className="h-4 w-4 rounded border-[var(--color-border)]"
                       />
                       count representation
@@ -3367,7 +3377,10 @@ export function DatasetsPage({
                         <input
                           type="checkbox"
                           checked={includeChirality}
-                          onChange={(event) => setIncludeChirality(event.target.checked)}
+                          onChange={(event) => {
+                            setCatalogFingerprintSelection(null);
+                            setIncludeChirality(event.target.checked);
+                          }}
                           className="h-4 w-4 rounded border-[var(--color-border)]"
                         />
                         include chirality
@@ -3526,7 +3539,10 @@ export function DatasetsPage({
                   featurization
                   <select
                     value={regFeaturization}
-                    onChange={(event) => setRegFeaturization(event.target.value as RegisterFeaturization)}
+                    onChange={(event) => {
+                      setCatalogFingerprintSelection(null);
+                      setRegFeaturization(event.target.value as RegisterFeaturization);
+                    }}
                     className="mt-1 w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
                     <option value="descriptors">descriptors (the set picked above)</option>
@@ -3562,6 +3578,7 @@ export function DatasetsPage({
                             type="checkbox"
                             checked={checked}
                             onChange={() => {
+                              setCatalogFingerprintSelection(null);
                               setFfFamilies((current) =>
                                 current.includes(family)
                                   ? current.filter((f) => f !== family)
@@ -3587,7 +3604,10 @@ export function DatasetsPage({
                           step={1}
                           inputMode="numeric"
                           value={ffConformerText}
-                          onChange={(event) => setFfConformerText(event.target.value)}
+                          onChange={(event) => {
+                            setCatalogFingerprintSelection(null);
+                            setFfConformerText(event.target.value);
+                          }}
                           className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                         />
                       </label>
