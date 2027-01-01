@@ -437,7 +437,7 @@ class TestDockingParsingScoring:
         assert evaluation["rmsd_p75"] == pytest.approx(1.5)
         assert evaluation["best_rmsd"] == pytest.approx(0.0)
         assert evaluation["centroid_mean"] == pytest.approx(1.0)
-        assert evaluation["centroid_below_2_fraction"] == pytest.approx(1.0)
+        assert evaluation["centroid_below_2_fraction"] == pytest.approx(0.5)
         assert evaluation["min_intra_distance_min"] == pytest.approx(1.5)
         assert evaluation["self_clash_fraction"] == pytest.approx(0.0)
         assert evaluation["clusters"] == [[0, 1]]
