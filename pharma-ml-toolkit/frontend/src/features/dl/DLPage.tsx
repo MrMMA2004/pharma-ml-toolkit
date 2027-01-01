@@ -4517,7 +4517,7 @@ export function DLPage({
         <ModelRegistry
           className="mt-4"
           variant="reuse"
-          description="Import a compatible tabular model bundle, then apply it to a new registered tabular dataset. Tabular MLP and Transformer models share the ML prediction route; graph, sequence CNN and autoencoder models keep their dedicated inference stages."
+          description="Import a compatible scalar-tabular or multi-response model bundle, then apply it to a new registered dataset. Tabular MLP and Transformer models use the scalar ML prediction route; multi-response bundles preserve their ordered target contract on the native multi-response route. GNN, D-MPNN, sequence CNN and autoencoder models keep their dedicated inference workflows."
         />
         </>
       )}
