@@ -533,6 +533,10 @@ function ApplyLane({
   const [result, setResult] = useState<ApplyResult | null>(null);
 
   const isMultiresponse = model.task === "multiresponse-regression";
+  const supportsRegistryApply =
+    isMultiresponse ||
+    model.task === "classification" ||
+    model.task === "regression";
   const runPredict = useCallback(async () => {
     if (datasetId === "") return;
     setBusy(true);
@@ -601,7 +605,7 @@ function ApplyLane({
         <Button
           size="sm"
           variant="outline"
-          disabled={datasetId === "" || busy}
+          disabled={!supportsRegistryApply || datasetId === "" || busy}
           onClick={() => void runPredict()}
           className="h-7 px-2 text-[11px]"
         >
@@ -632,7 +636,11 @@ function ApplyLane({
         </p>
       ) : null}
       <p className="mt-2 text-[11px] leading-snug text-[var(--color-muted-foreground)]">
-        {isMultiresponse ? strings.applyMultiresponseNote : strings.applyNote}
+        {supportsRegistryApply
+          ? isMultiresponse
+            ? strings.applyMultiresponseNote
+            : strings.applyNote
+          : strings.applyUnsupportedNote}
       </p>
     </section>
   );
