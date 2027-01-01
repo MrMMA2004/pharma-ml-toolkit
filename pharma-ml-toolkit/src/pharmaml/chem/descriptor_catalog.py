@@ -243,7 +243,14 @@ _FEATURE_FRAME_ENTRIES: list[CatalogEntry] = [
         ),
         unit=None,
         cost="cheap",
-         id="fp.fcfp_count",
+        missing_behavior="row_dropped",
+        controls={
+            "radius": {"min": 0, "max": 6, "default": 2},
+            "chirality": {"default": False},
+        },
+    ),
+    CatalogEntry(
+        id="fp.fcfp_count",
         kind="fingerprint",
         family="fingerprint",
         label="FCFP counts",
@@ -260,16 +267,6 @@ _FEATURE_FRAME_ENTRIES: list[CatalogEntry] = [
             "radius": {"min": 0, "max": 6, "default": 2},
             "chirality": {"default": False},
         },
-    ),    label="FCFP counts",
-        description=(
-            "The count flavour of the feature-invariant circular "
-            "fingerprint (the playground's fcfp_count family) — one "
-            "uint32 per folded environment, fixed fold length 2048."
-        ),
-        unit=None,
-        cost="cheap",
-        missing_behavior="row_dropped",
-        controls={},
     ),
     CatalogEntry(
         id="fp.topological_torsion",
