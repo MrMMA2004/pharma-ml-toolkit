@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
@@ -119,6 +120,47 @@ class TestDatasetFeatureProjection:
             [row[1], row[0], row[3]] for row in source_preview["rows"]
         ]
         assert body["provenance"]["projected_values_sha256"]
+
+    def test_preserves_non_default_source_row_identifiers_and_hashes_derived_bytes(self, client: TestClient):
+        source_id, source = upload_source(client)
+        source_record = client.app.state.dataset_store.get(source_id)
+        assert source_record is not None
+        source_index = pd.Index(
+            [f"compound-{row * 7 + 11}" for row in range(len(source_record.frame))],
+            name="source_row_id",
+        )
+        source_record.frame.index = source_index.copy()
+        source_record.X.index = source_index.copy()
+        source_record.y.index = source_index.copy()
+
+        report = _selection_report(
+            client, source_id, method="variance", k=2, cv=None
+        )
+        response = client.post(
+            f"/api/v1/datasets/{source_id}/select-features",
+            headers=auth_headers(),
+            json={
+                "selected_columns": report["selected_columns"],
+                "source_sha256": source["sha256"],
+                "method": "variance",
+                "k": 2,
+                "cv": None,
+                "random_state": 42,
+                "selection_report": report,
+            },
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        derived_id = body["dataset"]["dataset_id"]
+        derived_record = client.app.state.dataset_store.get(derived_id)
+        assert derived_record is not None
+        assert derived_record.frame.index.equals(source_index)
+        assert derived_record.X.index.equals(source_index)
+        assert derived_record.y.index.equals(source_index)
+        assert body["provenance"]["source_row_index_name"] == "source_row_id"
+        assert body["provenance"]["source_row_index_dtype"] == str(source_index.dtype)
+        assert body["provenance"]["derived_dataset_sha256"] == derived_record.sha256
+        assert body["provenance"]["row_order_preserved"] is True
 
     def test_rejects_tampered_selection_report_without_registering_projection(self, client: TestClient):
         source_id, source = upload_source(client)
