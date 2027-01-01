@@ -149,3 +149,23 @@ The dedicated API suite covers WMI probe behavior. The Windows Tauri CI lane
 has completed the real sidecar freeze, frozen feature probe, staged-sidecar
 probe and Tauri compile successfully. Physical sensor readings on the owner's
 laptop remain unverified.
+
+## Verification addendum — 2027-01-01: installed Windows handle-stage evidence
+
+The installed MSI run
+[53176284015](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/53176284015)
+captured 122 successful `GET /api/v1/system/resources` responses. Per-stage
+`GetProcessHandleCount` deltas were zero around JobManager and the remaining
+system response, while the CPU-temperature probe path had a +9 median and
++9.62 mean handle delta per request (121 of 122 requests positive). This
+matches the Windows fallback path: psutil's CPU sensor API is unsupported
+and the adapter attempts the WMI thermal-zone probe.
+
+The installed-Windows branch now defaults that Windows CPU-temperature probe
+to a 60-second cadence instead of matching the Resource Monitor's 2-second
+poll interval. Linux/macOS retains the 2-second default; explicit intervals
+remain configurable. This reduces repeated WMI activation but is only a
+mitigation. The COM/WMI handle lifetime has not been proven fixed, and the
+owner's physical Windows sensor availability remains unverified. Re-run the
+full installed MSI soak and compare per-stage deltas before changing the
+hardware-telemetry status to resolved.
