@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`88934848` — the real app assembled in-memory, the committed contract
+`424bce42` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -111,14 +111,14 @@ of feature/hook modules importing the client).
 | 32 | POST | `/api/v1/biology/analyze` | `src/pharmaml/api/routes/biology.py:161` | `services/biology/client.ts:39 biologyApi()` | ✓ | — | ✓ | 1 | **CONNECTED** |
 | 2 | GET | `/api/v1/capabilities` | `src/pharmaml/api/routes/capabilities.py:23` | `services/capabilities/client.ts:175 capabilities()` | ✓ | ✓ | ✓ | 2 | **CONNECTED** |
 | 3 | GET | `/api/v1/capabilities/{capability_id}` | `src/pharmaml/api/routes/capabilities.py:48` | `services/capabilities/client.ts:239 capability()` | ✓ | ✓ | ✓ | 2 | **CONNECTED** |
-| 36 | GET | `/api/v1/chemistry/descriptor-catalog` | `src/pharmaml/api/routes/chemistry.py:484` | `services/chemistry/client.ts:1071 catalogApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 37 | POST | `/api/v1/chemistry/descriptor-estimate` | `src/pharmaml/api/routes/chemistry.py:499` | `services/chemistry/client.ts:1079 catalogApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 36 | GET | `/api/v1/chemistry/descriptor-catalog` | `src/pharmaml/api/routes/chemistry.py:484` | `services/chemistry/client.ts:1073 catalogApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 37 | POST | `/api/v1/chemistry/descriptor-estimate` | `src/pharmaml/api/routes/chemistry.py:499` | `services/chemistry/client.ts:1081 catalogApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 38 | POST | `/api/v1/chemistry/descriptors` | `src/pharmaml/api/routes/chemistry.py:506` | `services/chemistry/client.ts:338 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 43 | POST | `/api/v1/chemistry/feature-frames/estimate` | `src/pharmaml/api/routes/chemistry.py:1050` | `services/chemistry/client.ts:519 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 42 | POST | `/api/v1/chemistry/feature-frames/register` | `src/pharmaml/api/routes/chemistry.py:881` | `services/chemistry/client.ts:480 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 39 | POST | `/api/v1/chemistry/fingerprints` | `src/pharmaml/api/routes/chemistry.py:533` | `services/chemistry/client.ts:365 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 41 | POST | `/api/v1/chemistry/frames/register` | `src/pharmaml/api/routes/chemistry.py:628` | `services/chemistry/client.ts:436 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 45 | POST | `/api/v1/chemistry/sa-score` | `src/pharmaml/api/routes/chemistry.py:1161` | `services/chemistry/client.ts:1157 saScoreApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 45 | POST | `/api/v1/chemistry/sa-score` | `src/pharmaml/api/routes/chemistry.py:1161` | `services/chemistry/client.ts:1159 saScoreApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 46 | POST | `/api/v1/chemistry/sar/mmp` | `src/pharmaml/api/routes/chemistry.py:1270` | `services/chemistry/client.ts:565 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 47 | POST | `/api/v1/chemistry/sar/rgroups` | `src/pharmaml/api/routes/chemistry.py:1327` | `services/chemistry/client.ts:588 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 48 | POST | `/api/v1/chemistry/scaffold-network` | `src/pharmaml/api/routes/chemistry.py:1400` | `services/chemistry/client.ts:609 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
@@ -455,4 +455,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `88934848` — round 424 (the 217th recorded run).
+Generated at HEAD `424bce42` — round 424 (the 217th recorded run).
