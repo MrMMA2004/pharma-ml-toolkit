@@ -10709,6 +10709,16 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
         "catalogStrings.undocumentedUnit",
         "catalogStrings.estimateTemplate",
         "catalogStrings.exactColumnNote",
+        "catalogStrings.catalogControlsTitle",
+        "catalogStrings.catalogControlRadius",
+        "catalogStrings.catalogControlNBits",
+        "catalogStrings.catalogControlCounts",
+        "catalogStrings.catalogControlChirality",
+        "catalogStrings.catalogControlNConformers",
+        "catalogStrings.fingerprintCatalogNeedsDataset",
+        "catalogStrings.catalogMixedRoutesNote",
+        "catalogStrings.applyCatalogIdleButton",
+        "catalogStrings.applyCatalogCountTemplate",
         "catalogStrings.applyIdleButton",
         "catalogStrings.applyCountTemplate",
     ):
@@ -10847,7 +10857,7 @@ def test_the_datasets_descriptor_generation_branch_is_bilingual() -> None:
     # the flat parser's letter-only key pattern drops the one
     # digit-keyed family option (familyRdkit2dOption) — 49
     # letter-keyed entries stand, identical in both locales
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 53
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 64
 
     # the digit-keyed family option the flat parser drops: the EN raw
     # line pinned verbatim; the FA line pinned with its RDKit token
