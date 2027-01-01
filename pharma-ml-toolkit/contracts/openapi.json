@@ -11792,6 +11792,13 @@
       },
       "PoseRmsdRequest": {
         "properties": {
+          "cluster_threshold": {
+            "default": 2.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 15.0,
+            "title": "Cluster Threshold",
+            "type": "number"
+          },
           "coords_ref": {
             "items": {
               "items": {
@@ -13687,6 +13694,59 @@
           }
         },
         "title": "SimilarityBenchmarkRequest",
+        "type": "object"
+      },
+      "SimilarityMatrixRequest": {
+        "description": "Bounded all-vs-all molecular similarity matrix for one registered dataset.\n\nThe matrix is intentionally limited to 64 source rows so its O(n\u00b2)\npayload remains safe for the offline desktop renderer. The request never\naccepts caller-supplied SMILES arrays: the registered dataset is the\nsource of truth and invalid source rows are reported explicitly.",
+        "properties": {
+          "dataset_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "fingerprint": {
+            "default": "morgan",
+            "enum": [
+              "rdkit",
+              "morgan"
+            ],
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "n_bits": {
+            "default": 2048,
+            "exclusiveMinimum": 32.0,
+            "maximum": 16384.0,
+            "title": "N Bits",
+            "type": "integer"
+          },
+          "radius": {
+            "default": 2,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Radius",
+            "type": "integer"
+          },
+          "smiles_column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Smiles Column",
+            "type": "string"
+          },
+          "threshold": {
+            "default": 0.7,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "smiles_column"
+        ],
+        "title": "SimilarityMatrixRequest",
         "type": "object"
       },
       "SimilarityScanRequest": {
@@ -18968,6 +19028,50 @@
           }
         },
         "summary": "Similarity Benchmark",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
+    "/api/v1/chemistry/similarity/matrix": {
+      "post": {
+        "description": "Return the real RDKit Tanimoto matrix and its thresholded unordered pairs.\n\nUnlike the seeded throughput benchmark, this route returns the matrix\ncalculated from actual registered molecules. It refuses source datasets\nabove 64 rows rather than silently truncating them. Fingerprinting and\nthe Tanimoto kernel remain in the scientific Python engine; the frontend\nonly visualizes the returned values.",
+        "operationId": "similarity_matrix_route_api_v1_chemistry_similarity_matrix_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimilarityMatrixRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Similarity Matrix Route Api V1 Chemistry Similarity Matrix Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Similarity Matrix Route",
         "tags": [
           "chemistry"
         ]

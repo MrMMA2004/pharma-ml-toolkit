@@ -1237,6 +1237,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/similarity/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Similarity Matrix Route
+         * @description Return the real RDKit Tanimoto matrix and its thresholded unordered pairs.
+         *
+         *     Unlike the seeded throughput benchmark, this route returns the matrix
+         *     calculated from actual registered molecules. It refuses source datasets
+         *     above 64 rows rather than silently truncating them. Fingerprinting and
+         *     the Tanimoto kernel remain in the scientific Python engine; the frontend
+         *     only visualizes the returned values.
+         */
+        post: operations["similarity_matrix_route_api_v1_chemistry_similarity_matrix_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chemistry/similarity/scan": {
         parameters: {
             query?: never;
@@ -11874,6 +11900,11 @@ export interface components {
         };
         /** PoseRmsdRequest */
         PoseRmsdRequest: {
+            /**
+             * Cluster Threshold
+             * @default 2
+             */
+            cluster_threshold: number;
             /** Coords Ref */
             coords_ref: number[][];
             /** Poses */
@@ -12859,6 +12890,42 @@ export interface components {
              * @default 42
              */
             seed: number;
+        };
+        /**
+         * SimilarityMatrixRequest
+         * @description Bounded all-vs-all molecular similarity matrix for one registered dataset.
+         *
+         *     The matrix is intentionally limited to 64 source rows so its O(n²)
+         *     payload remains safe for the offline desktop renderer. The request never
+         *     accepts caller-supplied SMILES arrays: the registered dataset is the
+         *     source of truth and invalid source rows are reported explicitly.
+         */
+        SimilarityMatrixRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Fingerprint
+             * @default morgan
+             * @enum {string}
+             */
+            fingerprint: "rdkit" | "morgan";
+            /**
+             * N Bits
+             * @default 2048
+             */
+            n_bits: number;
+            /**
+             * Radius
+             * @default 2
+             */
+            radius: number;
+            /** Smiles Column */
+            smiles_column: string;
+            /**
+             * Threshold
+             * @default 0.7
+             */
+            threshold: number;
         };
         /**
          * SimilarityScanRequest
@@ -16017,6 +16084,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SimilarityBenchmarkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    similarity_matrix_route_api_v1_chemistry_similarity_matrix_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimilarityMatrixRequest"];
             };
         };
         responses: {

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import time
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -342,6 +343,187 @@ class TestSimilarityScanRoute:
         assert body["counts"]["n_pairs"] >= 1
         assert body["pairs"][0]["target"] == "CCO"
         assert body["pairs"][0]["similarity"] == pytest.approx(1.0)
+
+
+
+class TestSimilarityMatrixRoute:
+    def test_matrix_uses_registered_dataset_and_real_scientific_engines(
+        self, client, monkeypatch
+    ):
+        dataset_id = _upload(client)
+        captured: dict = {}
+
+        def fake_fingerprints(smiles, **kwargs):
+            captured["smiles"] = list(smiles)
+            captured["kwargs"] = kwargs
+            return np.asarray([[1, 0], [1, 0], [0, 1]], dtype=np.uint8), [0, 1, 2]
+
+        def fake_matrix(reference, targets):
+            captured["matrix_shapes"] = (reference.shape, targets.shape)
+            return np.asarray(
+                [[1.0, 0.8, 0.1], [0.8, 1.0, 0.2], [0.1, 0.2, 1.0]],
+                dtype=np.float64,
+            )
+
+        monkeypatch.setattr(
+            "pharmaml.chem.descriptors.compute_fingerprints", fake_fingerprints
+        )
+        monkeypatch.setattr(
+            "pharmaml.chem.similarity.tanimoto_matrix", fake_matrix
+        )
+        response = client.post(
+            "/api/v1/chemistry/similarity/matrix",
+            headers=auth_headers(),
+            json={
+                "dataset_id": dataset_id,
+                "smiles_column": "smiles",
+                "threshold": 0.5,
+                "fingerprint": "morgan",
+                "n_bits": 512,
+                "radius": 3,
+            },
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert captured["smiles"] == ["c1ccccc1O", "c1ccccc1N", "CCO"]
+        assert captured["kwargs"] == {
+            "kind": "morgan",
+            "radius": 3,
+            "n_bits": 512,
+            "as_counts": False,
+        }
+        assert captured["matrix_shapes"] == ((3, 2), (3, 2))
+        assert body["dataset_id"] == dataset_id
+        assert body["source_row_indices"] == [0, 1, 2]
+        assert body["counts"] == {
+            "n_input_rows": 3,
+            "n_valid_molecules": 3,
+            "n_invalid_rows": 0,
+            "n_pairs": 1,
+        }
+        assert body["matrix"] == [
+            [1.0, 0.8, 0.1],
+            [0.8, 1.0, 0.2],
+            [0.1, 0.2, 1.0],
+        ]
+        assert body["pairs"] == [
+            {
+                "row_a_index": 0,
+                "row_b_index": 1,
+                "smiles_a": "c1ccccc1O",
+                "smiles_b": "c1ccccc1N",
+                "similarity": 0.8,
+            }
+        ]
+        assert body["stats"] == {"min": 0.1, "mean": pytest.approx(0.3666666667), "max": 0.8}
+        assert body["engine"] == "pharmaml.chem.similarity.tanimoto_matrix"
+
+    def test_matrix_reports_invalid_source_rows_without_silent_drop(
+        self, client, monkeypatch
+    ):
+        dataset_id = _upload(client)
+
+        def fake_fingerprints(smiles, **_kwargs):
+            return np.asarray([[1, 0], [0, 1]], dtype=np.uint8), [0, 2]
+
+        def fake_matrix(reference, targets):
+            return np.asarray([[1.0, 0.25], [0.25, 1.0]], dtype=np.float64)
+
+        monkeypatch.setattr(
+            "pharmaml.chem.descriptors.compute_fingerprints", fake_fingerprints
+        )
+        monkeypatch.setattr(
+            "pharmaml.chem.similarity.tanimoto_matrix", fake_matrix
+        )
+        response = client.post(
+            "/api/v1/chemistry/similarity/matrix",
+            headers=auth_headers(),
+            json={"dataset_id": dataset_id, "smiles_column": "smiles"},
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["source_row_indices"] == [0, 2]
+        assert body["counts"]["n_invalid_rows"] == 1
+        assert body["invalid_rows"] == [
+            {
+                "row_index": 1,
+                "input": "c1ccccc1N",
+                "reason": "Blank or invalid SMILES rejected by RDKit.",
+            }
+        ]
+
+    def test_matrix_refuses_datasets_over_the_quadratic_limit(
+        self, client, monkeypatch
+    ):
+        dataset_id = _upload(client)
+        original_get = client.app.state.dataset_store.get
+        record = original_get(dataset_id)
+        oversized = SimpleNamespace(
+            frame=pd.concat([record.frame] * 22, ignore_index=True).iloc[:65]
+        )
+        monkeypatch.setattr(
+            client.app.state.dataset_store, "get", lambda requested: oversized
+        )
+        response = client.post(
+            "/api/v1/chemistry/similarity/matrix",
+            headers=auth_headers(),
+            json={"dataset_id": dataset_id, "smiles_column": "smiles"},
+        )
+        assert response.status_code == 422
+        assert "limited to 64 source rows" in response.json()["detail"]
+
+    def test_matrix_refuses_unknown_dataset_and_missing_column(self, client):
+        missing = client.post(
+            "/api/v1/chemistry/similarity/matrix",
+            headers=auth_headers(),
+            json={"dataset_id": "missing", "smiles_column": "smiles"},
+        )
+        assert missing.status_code == 404
+
+        dataset_id = _upload(client)
+        response = client.post(
+            "/api/v1/chemistry/similarity/matrix",
+            headers=auth_headers(),
+            json={"dataset_id": dataset_id, "smiles_column": "not-smiles"},
+        )
+        assert response.status_code == 422
+        assert "not-smiles" in response.json()["detail"]
+
+    def test_matrix_requires_at_least_two_valid_molecules(
+        self, client, monkeypatch
+    ):
+        dataset_id = _upload(client)
+        monkeypatch.setattr(
+            "pharmaml.chem.descriptors.compute_fingerprints",
+            lambda *_args, **_kwargs: (
+                np.asarray([[1, 0]], dtype=np.uint8),
+                [0],
+            ),
+        )
+        response = client.post(
+            "/api/v1/chemistry/similarity/matrix",
+            headers=auth_headers(),
+            json={"dataset_id": dataset_id, "smiles_column": "smiles"},
+        )
+        assert response.status_code == 422
+        assert "At least two valid SMILES" in response.json()["detail"]
+
+    def test_matrix_surfaces_rdkit_dependency_refusal(self, client, monkeypatch):
+        dataset_id = _upload(client)
+
+        def refuse(*_args, **_kwargs):
+            raise DependencyError("RDKit is required for molecular fingerprints.")
+
+        monkeypatch.setattr(
+            "pharmaml.chem.descriptors.compute_fingerprints", refuse
+        )
+        response = client.post(
+            "/api/v1/chemistry/similarity/matrix",
+            headers=auth_headers(),
+            json={"dataset_id": dataset_id, "smiles_column": "smiles"},
+        )
+        assert response.status_code == 422
+        assert "RDKit is required" in response.json()["detail"]
 
 
 class TestSimilarityBenchmarkRoute:
