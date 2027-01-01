@@ -68,6 +68,7 @@ class CatalogEntry:
             # maintain a second stable-ID -> engine-family lookup.
             "engine_family": ENGINE_FAMILIES.get(self.id),
             "apply_route": catalog_apply_route(self.id, self.kind),
+            "compute_kind": _QUICK_FINGERPRINT_KINDS.get(self.id),
         }
 
 
