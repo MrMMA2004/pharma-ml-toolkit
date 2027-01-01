@@ -223,10 +223,11 @@ export function DescriptorCatalogPanel({
   const showDatasetRequirement =
     selectedEntries.length > 0 &&
     sameRoute &&
-    selectedRoute !== "descriptors" &&
+    (selectedRoute === "frames" || selectedRoute === "feature-frames") &&
     !catalogApplyReady;
   const selectionNeedsRouteExplanation =
     !sameRoute ||
+    selectedRoute === null ||
     (selectedRoute === "frames" && selectedEntries.length > 1) ||
     (selectedRoute === "feature-frames" &&
       (!featureFrameFamiliesAreUnique || !sharedControlsAreCompatible));
