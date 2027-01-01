@@ -1,0 +1,94 @@
+"""Verify committed OpenAPI, frontend types and QA evidence are current.
+
+The connection audit embeds the source revision in two provenance labels.
+Those short SHA markers are expected to differ between a PR head and its
+synthetic merge commit; all remaining audit content is compared exactly.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Final
+
+ROOT: Final[Path] = Path(__file__).resolve().parents[1]
+GENERATED_PATHS: Final[tuple[str, ...]] = (
+    "contracts/openapi.json",
+    "frontend/src/types/api.d.ts",
+    "docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json",
+    "docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md",
+)
+_AUDIT_PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
+    (
+        re.compile(r"(tools/connection_audit\\.py` at HEAD\\n`)[0-9a-f]{8}(`)"),
+        r"\\1<HEAD>\\2",
+    ),
+    (
+        re.compile(r"Generated at HEAD `[0-9a-f]{8}`"),
+        "Generated at HEAD `<HEAD>`",
+    ),
+)
+
+
+def canonical_json(content: str) -> str:
+    """Return stable JSON with recursively sorted object keys."""
+    return json.dumps(json.loads(content), sort_keys=True, separators=(",", ":"))
+
+
+def normalize_audit(content: str) -> str:
+    """Normalize only the two generated source-HEAD labels."""
+    for pattern, replacement in _AUDIT_PATTERNS:
+        content = pattern.sub(replacement, content, count=1)
+    return content
+
+
+def committed_content(relative_path: str) -> str:
+    """Read a file from the checked-out commit, not the modified worktree."""
+    completed = subprocess.run(
+        ["git", "show", f"HEAD:{relative_path}"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    return completed.stdout
+
+
+def verify_generated_evidence() -> list[str]:
+    """Return paths whose generated worktree output differs from HEAD."""
+    stale: list[str] = []
+    for relative_path in GENERATED_PATHS:
+        committed = committed_content(relative_path)
+        generated = (ROOT / relative_path).read_text(encoding="utf-8")
+        if relative_path.endswith("R441_ARCHITECTURE_MEASUREMENTS.json"):
+            matches = canonical_json(committed) == canonical_json(generated)
+        elif relative_path.endswith("BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md"):
+            matches = normalize_audit(committed) == normalize_audit(generated)
+        else:
+            matches = committed == generated
+        if matches:
+            print(f"verified generated evidence: {relative_path}")
+        else:
+            stale.append(relative_path)
+    return stale
+
+
+def main() -> int:
+    stale = verify_generated_evidence()
+    if stale:
+        print(
+            "Generated API/QA evidence is stale. Regenerate and commit these files "
+            "from a normal branch commit before merging:",
+            file=sys.stderr,
+        )
+        for path in stale:
+            print(f"  - {path}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
