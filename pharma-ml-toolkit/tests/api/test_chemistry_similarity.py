@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import time
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -457,11 +458,8 @@ class TestSimilarityMatrixRoute:
         dataset_id = _upload(client)
         original_get = client.app.state.dataset_store.get
         record = original_get(dataset_id)
-        oversized = type(record)(
-            **{
-                **record.__dict__,
-                "frame": pd.concat([record.frame] * 22, ignore_index=True).iloc[:65],
-            }
+        oversized = SimpleNamespace(
+            frame=pd.concat([record.frame] * 22, ignore_index=True).iloc[:65]
         )
         monkeypatch.setattr(
             client.app.state.dataset_store, "get", lambda requested: oversized
