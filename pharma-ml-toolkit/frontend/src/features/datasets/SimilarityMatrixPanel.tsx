@@ -107,7 +107,8 @@ export function SimilarityMatrixPanel({ selected, onResult }: SimilarityMatrixPa
   const [result, setResult] = useState<SimilarityMatrixResult | null>(null);
 
   useEffect(() => {
-    const defaultColumn = columns.find((column) =>
+    const availableColumns = JSON.parse(columnsKey) as string[];
+    const defaultColumn = availableColumns.find((column) =>
       ["smiles", "canonical_smiles", "canonical smiles", "canonicalsmiles"].includes(column.trim().toLowerCase()),
     );
     setSmilesColumn(defaultColumn ?? "");
