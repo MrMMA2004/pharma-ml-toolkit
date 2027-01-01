@@ -836,7 +836,7 @@ jobs:
           if (-not $gracefulClose) { throw "Installed host crashed or did not close gracefully" }
           if ($orphanCount -ne 0) { throw "Installed backend sidecar(s) remained after the host closed" }
           if (-not (Test-Path $acceptanceReport)) { throw "Installed WebView2 acceptance did not write its JSON evidence report" }
-          Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspaces, dataset import/inspect, plots, Top-K, nested-validation cancel/checkpoint/native host + sidecar restart/history recovery/resume, runtime environment card, declared provenance manifest, native manifest save/read-back + JSON comparison, RDKit descriptors/fingerprints, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; bounded 5-minute scientific/UI soak; the separate 45-minute Top-K soak remains a manual extended acceptance."
+          Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspaces, dataset import/inspect, plots, Top-K, nested-validation cancel/checkpoint/native host + sidecar restart/history recovery/resume, runtime environment card, declared provenance manifest, native manifest save/read-back + JSON comparison, RDKit descriptors/fingerprints, ML multi-response and DL autoencoder export/import/apply on a reordered new dataset, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; bounded 5-minute scientific/UI soak; the separate 45-minute Top-K soak remains a manual extended acceptance."
 
       - name: "23f. Uninstall candidate MSI and verify removal"
         if: always() && github.event_name == 'pull_request'
