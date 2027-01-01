@@ -109,7 +109,7 @@ jobs:
         run: |
           python tools/export_openapi.py
           npm --prefix frontend run generate:types
-          python tools/architecture_metrics.py docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
+          python tools/architecture_metrics.py --pretty docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
           python tools/connection_audit.py --report
           if git diff --quiet -- contracts/openapi.json frontend/src/types/api.d.ts docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
