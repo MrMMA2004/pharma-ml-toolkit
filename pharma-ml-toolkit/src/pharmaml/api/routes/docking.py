@@ -118,7 +118,11 @@ from pharmaml.docking.parsing import (
     parse_dlg_summary,
     parse_vina_output,
 )
-from pharmaml.docking.pose_rmsd import best_pose_rmsd, extract_pocket
+from pharmaml.docking.pose_rmsd import (
+    best_pose_rmsd,
+    extract_pocket,
+    pose_evaluation_report,
+)
 from pharmaml.docking.preparation import (
     receptor_atom_type_refusal,
     smiles_to_pdbqt,
@@ -307,6 +311,14 @@ class PoseRmsdRequest(BaseModel):
     # One- and two-atom molecules are valid RMSD inputs too.
     coords_ref: list[list[float]] = Field(min_length=1, max_length=500)
     poses: list[list[list[float]]] = Field(min_length=1, max_length=_MAX_POSES)
+    cluster_threshold: float = Field(default=2.0, gt=0.0, le=15.0)
+
+    @field_validator("cluster_threshold")
+    @classmethod
+    def _finite_cluster_threshold(cls, value: float) -> float:
+        if not math.isfinite(value):
+            raise ValueError("cluster_threshold must be finite")
+        return value
 
     @staticmethod
     def _check_rows(coords: Any, what: str) -> None:
@@ -1139,7 +1151,19 @@ def pose_rmsd(req: PoseRmsdRequest, request: Request) -> dict:
         )
     poses = [np.asarray(p, dtype=float) for p in req.poses]
     try:
-        values = best_pose_rmsd(mol, ref, poses)
+        values = best_pose_rmsd(mol, ref, poses, minimize=False)
+        # The full DiffDock-style report includes minimum intra-ligand
+        # distances and therefore needs at least two atoms. Keep the
+        # historical one-atom RMSD contract intact and make that
+        # diagnostic limitation explicit instead of rejecting a valid
+        # one-atom RMSD request.
+        evaluation = (
+            pose_evaluation_report(
+                mol, ref, poses, cluster_threshold=req.cluster_threshold
+            )
+            if mol.GetNumAtoms() >= 2
+            else None
+        )
     except DataValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {
@@ -1147,6 +1171,22 @@ def pose_rmsd(req: PoseRmsdRequest, request: Request) -> dict:
         "n_atoms": int(mol.GetNumAtoms()),
         "n_poses": len(poses),
         "rmsd": [float(v) for v in values],
+        "evaluation": None if evaluation is None else {
+            "rmsd_mean": evaluation.rmsd_mean,
+            "rmsd_median": evaluation.rmsd_median,
+            "rmsd_below_2_fraction": evaluation.rmsd_below_2_fraction,
+            "rmsd_below_5_fraction": evaluation.rmsd_below_5_fraction,
+            "rmsd_p25": evaluation.rmsd_p25,
+            "rmsd_p75": evaluation.rmsd_p75,
+            "best_rmsd": evaluation.best_rmsd,
+            "centroid_mean": evaluation.centroid_mean,
+            "centroid_below_2_fraction": evaluation.centroid_below_2_fraction,
+            "min_intra_distance_min": evaluation.min_intra_distance_min,
+            "self_clash_fraction": evaluation.self_clash_fraction,
+            "clusters": evaluation.clusters,
+            "cluster_threshold": evaluation.cluster_threshold,
+            "summary": evaluation.summary(),
+        },
     }
 
 
