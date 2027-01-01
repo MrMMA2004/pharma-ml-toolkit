@@ -57,14 +57,14 @@ Primary inspected sources:
 
 | Gate | Required evidence | Status |
 |---|---|---|
-| Shared HPO report/protocol contract | Unit + API schema + generated client type tests | IMPLEMENTED AT SOURCE LEVEL — CV and objective-holdout variants; same-SHA CI pending |
+| Shared HPO report/protocol contract | Unit + API schema + generated client type tests | IMPLEMENTED — CV and objective-holdout variants; generated OpenAPI/TypeScript artifacts refreshed at `c7615495`; CI verification pending |
 | DL partial cancellation report | Cancel-after-N application and API result-handoff tests | IMPLEMENTED — CI PENDING |
 | DL exact checkpoint resume | Interrupted/resumed study equals uninterrupted study for trial params/values/states and best result | IMPLEMENTED — CI PENDING |
 | Stale checkpoint refusal | Changed dataset/config/space/sampler/seed/budget never reuses prior trials | IMPLEMENTED — CI PENDING |
 | ML/DL score semantics | Tests prove CV vs holdout roles and direction metadata remain distinct | SOURCE AUDIT COMPLETE |
 | Sync/job lifecycle parity | API tests for equivalent final reports and cancellation | PARTIAL — existing tests cover report and CANCELLED state separately |
-| Frontend parity | Vitest page/client tests and typecheck | PARTIAL — generic Job Center exposes retained cancellation results; ML/DL tuning-specific parity remains open |
-| Runtime verification | Focused pytest, API suite, Studio frontend suite and same-SHA CI | NOT RUN IN THIS SESSION |
+| Frontend parity | Vitest page/client tests and typecheck | PARTIAL — Job Center and Run Lineage HPO report surfaces are connected; dedicated ML/DL tune-lane parity remains open |
+| Runtime verification | Focused pytest, API suite, Studio frontend suite and same-SHA CI | PENDING — Actions are running/approval-gated; no local project runtime available |
 
 ## 6. Verification boundary
 
@@ -136,7 +136,7 @@ The three DL HPO implementation gates above are implementation-complete at sourc
 - The source-byte SHA-256 is taken from the registered `DatasetRecord`. Split indices and row-level data are not emitted; only row counts and a split digest are recorded.
 - Run summaries expose `selection_score` separately. A DL-HPO record has null `cv_mean` and null CV fold count, and the existing comparison gate is not widened to accept it. This prevents objective-holdout selection scores from appearing as CV results.
 - Failed/pruned trial counts remain null because the active HPOStudy contract does not distinguish those states. They are not inferred as zero.
-- The API response model, RunStore record and API acceptance test include the same report vocabulary. Frontend Run Lineage DTO/detail rendering and generated OpenAPI artifact refresh remain required.
+- The API response model, RunStore record and API acceptance test include the same report vocabulary. Run Lineage DTO/detail rendering is connected, and the generated OpenAPI contract plus TypeScript declarations have been refreshed by the derived-evidence workflow.
 
 **Verification boundary:** this source is not marked PASS until same-SHA API/Studio CI executes successfully. The existing CI jobs on the previous SHA remain queued; source inspection alone is not acceptance.
 
@@ -158,3 +158,13 @@ The first Python 3.11 Ruff execution on the preceding source head identified a d
 - The scorer reports sklearn's larger-is-better score direction (including sign-adjusted scorers such as `neg_root_mean_squared_error`); the report does not rewrite it into raw metric direction.
 
 The shared report gate is implemented at source level but remains unverified until same-SHA Python/API/Studio CI and generated contract checks pass.
+
+
+## Phase 2 verification checkpoint — generated contract refreshed (2027-01-01)
+
+- Current branch head at checkpoint entry: `c7615495c67bbf12efc6a39c8620136e569e9493`, a bot-authored `chore(ci): refresh generated API contract and QA evidence` commit.
+- The refresh workflow completed successfully and updated `contracts/openapi.json` and `frontend/src/types/api.d.ts`.
+- The bot-triggered CI, Windows Release and skills-validate workflow runs on that generated-evidence commit concluded `action_required` with no jobs exposed by the Actions job endpoint. This is not a pass or a code failure; a maintainer-side Actions approval may be required.
+- The pre-refresh user commit `cac3feefa8aad9270450077a7f2ba83e38a20d5b` still has CI queued and Windows Release in progress. It has not completed the API or Studio gates.
+- This update is intentionally not an acceptance sign-off. Phase 2 remains open until the latest user-authored head receives same-SHA Python/API/Studio/Windows evidence.
+
