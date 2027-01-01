@@ -1043,12 +1043,10 @@ async function runInstalledMultiresponseModelReuseSmoke(page, report, outputDire
     .setInputFiles(bundlePath);
   await page.getByRole("button", { name: "Import", exact: true })
     .click({ timeout: 180_000 });
-  await page.getByText(/task multiresponse-regression/i).waitFor({
-    state: "visible",
-    timeout: 180_000,
-  });
-
-  const importedRow = registry.locator('tr[aria-label^="trained model mresp-"]').first();
+  const importedRow = registry
+    .locator('tr[aria-label^="trained model mdl-"]')
+    .filter({ hasText: "multiresponse-regression" })
+    .last();
   await importedRow.waitFor({ state: "visible", timeout: 60_000 });
   const importedAria = await importedRow.getAttribute("aria-label");
   const importedModelId = importedAria?.replace(/^trained model\s+/, "");
