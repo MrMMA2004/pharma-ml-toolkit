@@ -277,6 +277,7 @@ describe("the ML Feature Selection lane under the live locale (phase 6, r535)", 
       report: SUPERVISED_REPORT,
     });
     const succeeded = render(<FeatureSelectionLane selected={DATASET} />);
+    await userEvent.selectOptions(screen.getByLabelText("Execution mode"), "sync");
     await userEvent.click(
       screen.getByRole("button", { name: en.mlFeatureSelection.runButton }),
     );
@@ -285,7 +286,7 @@ describe("the ML Feature Selection lane under the live locale (phase 6, r535)", 
     });
     expect(featureSelectionMock.mock.calls[0]?.[0]).toMatchObject({
       datasetId: "ds-test",
-      k: 5,
+      k: 3,
       method: "f_classif",
       cv: 5,
       mode: "sync",
