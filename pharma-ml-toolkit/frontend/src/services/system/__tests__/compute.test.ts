@@ -135,7 +135,7 @@ function cudaHostPayload(): Record<string, unknown> {
         computeCapability: "8.9",
         vramBytes: 24553775104,
         freeVramBytes: 20 * 1024 ** 3,
-        supportedPrecisions: ["float32", "float16", "bfloat16"],
+        testedPrecisions: ["float32", "float16", "bfloat16"],
       },
     ],
     deviceTokens: ["auto", "cpu", "cuda"],
@@ -275,7 +275,7 @@ describe("dlDeviceOptions — the honest option list", () => {
         computeCapability: "8.0",
         vramBytes: 40 * 1024 ** 3,
         freeVramBytes: 30 * 1024 ** 3,
-        supportedPrecisions: ["float32", "float16", "bfloat16"],
+        testedPrecisions: ["float32", "float16", "bfloat16"],
       },
       {
         index: 1,
@@ -286,7 +286,7 @@ describe("dlDeviceOptions — the honest option list", () => {
         computeCapability: "7.5",
         vramBytes: 16 * 1024 ** 3,
         freeVramBytes: 12 * 1024 ** 3,
-        supportedPrecisions: ["float32", "float16"],
+        testedPrecisions: ["float32", "float16"],
       },
       {
         index: 2,
@@ -297,7 +297,7 @@ describe("dlDeviceOptions — the honest option list", () => {
         computeCapability: null,
         vramBytes: null,
         freeVramBytes: null,
-        supportedPrecisions: [],
+        testedPrecisions: [],
       },
     ];
     dl["deviceCount"] = 3;
