@@ -649,8 +649,8 @@ class _BaseDeepEstimator(BaseEstimator):
             ),
             # The current training loop explicitly constructs FP32 tensors.
             "precision_used": "float32",
-            "supported_precisions_probed": list(
-                probe.get("supportedPrecisions", ["float32"])
+            "tested_precisions": list(
+                probe.get("testedPrecisions", ["float32"])
             ),
             "runtime_probe": probe.get("reason"),
         }
@@ -687,7 +687,7 @@ class _BaseDeepEstimator(BaseEstimator):
                 "computeCapability": None,
                 "vramBytes": None,
                 "freeVramBytes": None,
-                "supportedPrecisions": ["float32"],
+                "testedPrecisions": ["float32"],
                 "reason": "the tiny CPU FP32 tensor operation passed",
             }
             return "cpu"
@@ -711,7 +711,7 @@ class _BaseDeepEstimator(BaseEstimator):
                     "computeCapability": None,
                     "vramBytes": None,
                     "freeVramBytes": None,
-                    "supportedPrecisions": ["float32"],
+                    "testedPrecisions": ["float32"],
                     "reason": "no CUDA device passed the runtime probe; CPU FP32 probe passed",
                 }
                 return "cpu"
