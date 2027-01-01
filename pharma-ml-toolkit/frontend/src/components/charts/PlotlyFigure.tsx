@@ -167,6 +167,8 @@ interface ChartTheme {
   readonly mutedForeground: string;
   readonly border: string;
   readonly fontFamily: string;
+  /** The seven live chart tokens: palette-only setting changes must redraw too. */
+  readonly chartPalette: readonly string[];
 }
 
 /**
@@ -272,6 +274,12 @@ function readTheme(el: HTMLElement): ChartTheme {
     mutedForeground: token("--muted-foreground", "rgb(116, 116, 116)"),
     border: token("--border", "rgb(233, 233, 233)"),
     fontFamily: style.getPropertyValue("font-family").trim() || "system-ui, sans-serif",
+    // Resolve all seven palette tokens as part of the theme signature.
+    // The charts-cvd setting changes these without changing foreground,
+    // border, or font-family; tracking them keeps mounted charts in sync.
+    chartPalette: Array.from({ length: 7 }, (_, index) =>
+      style.getPropertyValue(`--chart-${index + 1}`).trim(),
+    ),
   };
 }
 
@@ -571,15 +579,22 @@ export function PlotlyFigure({
           });
     observer?.observe(div);
 
-    // re-theme when the `.dark` class flips (the tokens are CSS vars)
+    // Re-theme when the document theme OR chart-palette tokens change.
+    // In particular, .charts-cvd changes --chart-1..--chart-7 while the
+    // foreground/border/font tokens stay the same.
     let lastTheme = readTheme(div);
     const themeObserver = new MutationObserver(() => {
       if (disposed) return;
       const next = readTheme(div);
+      const chartPaletteUnchanged = next.chartPalette.every(
+        (color, index) => color === lastTheme.chartPalette[index],
+      );
       if (
         next.foreground === lastTheme.foreground &&
+        next.mutedForeground === lastTheme.mutedForeground &&
         next.border === lastTheme.border &&
-        next.fontFamily === lastTheme.fontFamily
+        next.fontFamily === lastTheme.fontFamily &&
+        chartPaletteUnchanged
       ) {
         return;
       }
