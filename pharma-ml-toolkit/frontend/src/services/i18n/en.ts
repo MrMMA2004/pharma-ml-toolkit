@@ -3048,7 +3048,6 @@ export const en = {
     fingerprintCatalogNeedsDataset: "Select a registered dataset and its SMILES column before applying fingerprint entries.",
     catalogMixedRoutesNote: "Choose entries supported by the same registration route. The quick fingerprint route applies one fingerprint kind at a time.",
     catalogSelectionReadyNote: "The selected catalog IDs and their declared controls will be stored in the derived dataset provenance.",
-    applyCatalogIdleButton: "Apply catalog selection",
     applyCatalogCountTemplate: "Apply {0} catalog entries",
     applyIdleButton: "Apply selected columns",
     applyCountTemplate: "Apply {0} selected columns",
