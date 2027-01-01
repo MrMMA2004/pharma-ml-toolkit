@@ -921,6 +921,163 @@ async function runInstalledNestedValidationRecovery(page, datasetName, restartOp
   };
 }
 
+async function runInstalledMultiresponseModelReuseSmoke(page, report, outputDirectory) {
+  await mkdir(outputDirectory, { recursive: true });
+
+  // Train a real multi-target model through the installed ML workflow's
+  // seeded demo (clearly labelled synthetic by the application).
+  await page.getByRole("button", { name: workspacePattern("Machine Learning") })
+    .first().click({ timeout: 20_000 });
+  await page.getByRole("button", { name: /Multi-Response Regression/i })
+    .first().click({ timeout: 20_000 });
+  for (const feature of ["x1", "x2", "x3", "x4", "x5"]) {
+    const checkbox = page.getByLabel("feature column " + feature);
+    await checkbox.waitFor({ state: "visible", timeout: 45_000 });
+    if (!(await checkbox.isChecked())) await checkbox.check();
+  }
+  for (const target of ["response_a", "response_b", "response_c"]) {
+    const checkbox = page.getByLabel("target column " + target);
+    await checkbox.waitFor({ state: "visible", timeout: 45_000 });
+    if (!(await checkbox.isChecked())) await checkbox.check();
+  }
+  await page.getByLabel("multiresponse cv folds").fill("2");
+  await page.getByRole("button", {
+    name: "Train the multi-response model",
+    exact: true,
+  }).click({ timeout: 180_000 });
+  const originalModelCell = page.getByText(/^mresp-[a-f0-9]{12}$/).last();
+  await originalModelCell.waitFor({ state: "visible", timeout: 240_000 });
+  const originalModelId = (await originalModelCell.textContent())?.trim();
+  if (!originalModelId) {
+    throw new Error("The installed multi-response workflow did not expose its trained model id.");
+  }
+
+  // Exercise the multi-response artifact export control before crossing
+  // into the shared registry surface.
+  await page.getByRole("button", {
+    name: "Export the model (joblib artifact)",
+    exact: true,
+  }).click({ timeout: 30_000 });
+  await page.getByText(/artifact .*\.joblib/i).waitFor({
+    state: "visible",
+    timeout: 60_000,
+  });
+
+  await page.getByRole("button", { name: /Compare$/i }).first()
+    .click({ timeout: 20_000 });
+  const registry = page.getByLabel("Trained models");
+  await registry.waitFor({ state: "visible", timeout: 60_000 });
+  const originalRow = registry.getByLabel("trained model " + originalModelId);
+  await originalRow.waitFor({ state: "visible", timeout: 60_000 });
+
+  // The registry's regular joblib export must complete through the native
+  // Windows Save dialog and the digest must match the file read back.
+  const bundlePath = path.join(outputDirectory, "pharmaml-multiresponse-reuse.joblib");
+  const saveAutomation = startNativeSaveDialogAutomation(bundlePath);
+  await originalRow.getByRole("button", {
+    name: /export .* as a joblib artifact/i,
+  }).click({ timeout: 180_000 });
+  const saveEvidence = await saveAutomation.result;
+  const bundleBytes = await readFile(bundlePath);
+  const bundleStats = await stat(bundlePath);
+  const bundleSha256 = createHash("sha256").update(bundleBytes).digest("hex");
+  if (
+    bundleStats.size <= 0 ||
+    saveEvidence.sha256 !== bundleSha256 ||
+    saveEvidence.size_bytes !== bundleStats.size
+  ) {
+    throw new Error("The native multi-response model export failed its SHA-256 read-back check.");
+  }
+  const digestText = await page.getByText(/^digest verified:/i).textContent();
+  const digestPrefix = digestText?.match(/digest verified:\s*([a-f0-9]{16})/i)?.[1];
+  if (!digestPrefix || !bundleSha256.startsWith(digestPrefix)) {
+    throw new Error("The multi-response model export digest differs from the installed registry's verified digest.");
+  }
+
+  // Register a new dataset whose columns deliberately match the trained
+  // model's five-feature contract and include additional response columns.
+  const datasetName = "pharmaml-multiresponse-reuse.csv";
+  const datasetPath = path.join(outputDirectory, datasetName);
+  const csv = ["x1,x2,x3,x4,x5,response_a,response_b,response_c"];
+  for (let i = 0; i < 24; i += 1) {
+    const x1 = (i - 11) / 7;
+    const x2 = Math.sin(i / 4);
+    const x3 = Math.cos(i / 5);
+    const x4 = (i % 5) / 3;
+    const x5 = (i % 7 - 3) / 4;
+    const responseA = 1.2 * x1 - 0.4 * x2 + 0.3 * x3;
+    const responseB = -0.7 * x1 + 0.8 * x4 + 0.2 * x5;
+    const responseC = 0.5 * x2 - 0.6 * x3 + x5;
+    csv.push([x1, x2, x3, x4, x5, responseA, responseB, responseC].join(","));
+  }
+  await writeFile(datasetPath, csv.join("\n") + "\n", "utf8");
+
+  await page.getByRole("button", { name: workspacePattern("Datasets") })
+    .first().click({ timeout: 20_000 });
+  await page.getByRole("button", { name: /^\d+ · Import$/i })
+    .first().click({ timeout: 20_000 });
+  await page.locator('input[type="file"]').first().setInputFiles(datasetPath);
+  await page.getByRole("button", { name: /^Upload$/i })
+    .click({ timeout: 180_000 });
+  await page.getByText(/registered dataset/i).waitFor({
+    state: "visible",
+    timeout: 180_000,
+  });
+
+  // Import the previously exported bundle through the registry's visible
+  // file control, then use that imported id on the new dataset.
+  await page.getByRole("button", { name: workspacePattern("Machine Learning") })
+    .first().click({ timeout: 20_000 });
+  await page.getByRole("button", { name: /Compare$/i }).first()
+    .click({ timeout: 20_000 });
+  await page.getByLabel("choose the .joblib/.pkl model bundle file")
+    .setInputFiles(bundlePath);
+  await page.getByRole("button", { name: "Import", exact: true })
+    .click({ timeout: 180_000 });
+  await page.getByText(/task multiresponse-regression/i).waitFor({
+    state: "visible",
+    timeout: 180_000,
+  });
+
+  const importedRow = registry.locator('tr[aria-label^="trained model mresp-"]').first();
+  await importedRow.waitFor({ state: "visible", timeout: 60_000 });
+  const importedAria = await importedRow.getAttribute("aria-label");
+  const importedModelId = importedAria?.replace(/^trained model\s+/, "");
+  if (!importedModelId || importedModelId === originalModelId) {
+    throw new Error("The imported multi-response model did not appear as a distinct registry entry.");
+  }
+  await importedRow.click({ timeout: 30_000 });
+
+  const datasetSelect = page.getByLabel("the dataset");
+  await datasetSelect.waitFor({ state: "visible", timeout: 60_000 });
+  const datasetOption = datasetSelect.locator("option")
+    .filter({ hasText: datasetName }).first();
+  await datasetOption.waitFor({ state: "attached", timeout: 60_000 });
+  const datasetId = await datasetOption.getAttribute("value");
+  if (!datasetId) throw new Error("The uploaded reuse dataset has no registry id.");
+  await datasetSelect.selectOption(datasetId);
+  await page.getByRole("button", { name: "Predict", exact: true })
+    .click({ timeout: 180_000 });
+  const reuseResult = page.getByText(/24 rows × 3 targets predicted/i);
+  await reuseResult.waitFor({ state: "visible", timeout: 180_000 });
+
+  report.checks.installedMultiresponseModelReuse = {
+    original_model_id: originalModelId,
+    imported_model_id: importedModelId,
+    task: "multiresponse-regression",
+    artifact_path: bundlePath,
+    artifact_size_bytes: bundleStats.size,
+    artifact_sha256: bundleSha256,
+    native_save_dialog: saveEvidence,
+    dataset_id: datasetId,
+    dataset_file: datasetName,
+    prediction_summary: await reuseResult.textContent(),
+    prediction_route: "POST /api/v1/multiresponse/predict",
+    verified: true,
+  };
+  return report.checks.installedMultiresponseModelReuse;
+}
+
 async function main() {
   if (process.platform !== "win32") {
     throw new Error("This acceptance runner must execute on Windows.");
