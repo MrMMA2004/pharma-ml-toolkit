@@ -15,7 +15,7 @@ Short register of what is still open. Historical rounds live in
 - Cross-workflow comparison export: implemented as the G-7 `POST /api/v1/runs/compare` lane plus a Download JSON button in `RunLineage.tsx` (matrix §4.9, V).
 - Workflow replay route is backend-only by design (no UI caller).
 - Transporter prediction (data-blocked; policy in TRANSPORTER_ENDPOINT_POLICY.md).
-- External connectors: offline PubChem CSV mapper implemented (`pharmaml.connectors`); UI/cached import still pending.
+- External connectors: offline PubChem/ChEMBL import APIs and the Datasets Import UI are implemented on `feat/windows-offline-connectors-parity-2027-01-01`; hosted CI and installed-MSI acceptance remain pending.
 - Persisted workflow runs do not serve raw frames or fitted models.
 - Uploaded workflow assets now default to a durable folder under the
   user's home directory; `PHARMAML_STUDIO_DATA` still overrides it.
