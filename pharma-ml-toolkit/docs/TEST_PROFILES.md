@@ -138,12 +138,16 @@ For interrupted release publication, see
 
 The Windows docking integration job also uses the toolkit's `run_vina`,
 `run_vina_batch`, `write_gpf`, `write_dpf`, and `run_autodock4` on synthetic
-fixtures. It checks nonempty outputs, a finite reported score and generated
-maps where applicable; see the job result before claiming success. These
-fixtures are not a real receptor or ligand, and neither scientific validity
-nor input/engine reproducibility has been established. Vina batch captures
-console output as its log rather than relying on the unsupported Vina 1.2
-`--log` option. A two-file pose/log promotion is not crash-atomic. Resume's
+fixtures. The AutoDock4 case includes a valid `C`/`OA` receptor, verifies
+AutoGrid4 map generation and a finite binding-energy result, and separately
+confirms that a raw `O` atom type is refused before AutoGrid4 creates maps.
+This tests the reported failure class; it does not infer a chemically valid
+`OA`/`OS` assignment for an arbitrary receptor. Users must reprepare an
+incorrectly typed receptor from its original PDB through the Meeko preparation
+path. These fixtures are not a real receptor or ligand, and neither scientific
+validity nor input/engine reproducibility has been established. Vina batch
+captures console output as its log rather than relying on the unsupported Vina
+1.2 `--log` option. A two-file pose/log promotion is not crash-atomic. Resume's
 existing-file heuristic does not verify inputs or provenance: use a new output
 directory if the configuration, ligand, receptor, engine or seed changes.
 
