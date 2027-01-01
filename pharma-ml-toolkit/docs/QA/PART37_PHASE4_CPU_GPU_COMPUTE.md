@@ -90,3 +90,5 @@ The Phase 3 base branch now includes `feat/part37-phase3-topk-selected-features-
 
 
 The generated-evidence refresh job now checks out the pull-request merge revision instead of the head branch alone. This is required for stacked PRs: the Phase 4 head intentionally contains only the Phase 4 delta, while its base branch supplies the latest Phase 3 fixes. The verifier therefore measures the exact merged source tree that CI evaluates.
+
+The stacked Refresh workflow now retains the freshly generated architecture measurements and connection audit as a short-lived Actions artifact before enforcing the drift check. This allows the Phase 4 PR to consume the exact measurements from its merge tree when its inherited Phase 3 QA artifacts are stale.
