@@ -79,3 +79,24 @@ The selected-feature continuation connects the catalog to those existing paths w
 - The exact catalog IDs, engine-family mappings and effective declared controls are carried into the derived dataset's `derived.catalog_selection` provenance. The existing per-row reject accounting and source immutability contracts are preserved.
 
 The UI exposes the declared controls and estimate for the current selection, requires a registered dataset and SMILES column before fingerprint Apply, and clears the pinned catalog metadata when the user subsequently changes registration settings manually.
+
+
+## CI regression findings and corrective pass — 2027-01-01
+
+The first complete CI attempt on the pre-correction source head found three independent source defects, now corrected on this branch:
+
+1. `_feature_frames_body` in `src/pharmaml/api/routes/chemistry.py` was missing the closing signature parenthesis and return annotation. This made the chemistry route module unimportable and cascaded into API runtime-probe handshake failures, OpenAPI export failure and docstring-test collection errors. The adapter signature is now closed as `) -> dict:`.
+2. The `fp.fcfp` / `fp.fcfp_count` blocks in `src/pharmaml/chem/descriptor_catalog.py` contained a malformed duplicate field fragment. Both are now separate `CatalogEntry` records with explicit row-drop behavior and only their declared shared radius/chirality controls. The resulting feature-frame catalog has 20 entries and 19 explicit IDs in the source file (RDKit descriptor IDs remain runtime-generated).
+3. `DatasetsPage.tsx` indexed `entries[0]` without narrowing under strict TypeScript settings. The route is now guarded by an explicit `firstEntry === undefined` check and uses the narrowed value.
+
+### Remote verification observed on source head `f70cc321`
+
+- Python 3.10: lint and type-check completed successfully; the overall job completed successfully, including focused core tests and chart-export smoke.
+- Python 3.11: lint, type-check, focused core tests and chart-export smoke completed successfully.
+- Docking reconciliation frontend job: strict Studio TypeScript check and production frontend build completed successfully; the full component/service suite was still running at the time of this note.
+- API/QA regeneration job: live OpenAPI export, TypeScript declaration generation, architecture measurements and connection audit all completed successfully. The workflow committed the four generated files as `d10ee7ee`.
+- API surface tests, Windows Release and remaining CI matrix jobs were still running on `f70cc321` at the time of this note.
+
+The generated-artifact commit `d10ee7ee` is the current branch head at the time of this note. GitHub reported its five PR workflow runs as `action_required` with no jobs created (the commit was authored by `github-actions[bot]`); those statuses are not PASS. This corrective documentation commit is authored on the branch to re-trigger the required checks on a normal branch commit. Do not mark Phase 3 complete until the required checks finish green on the exact current head.
+
+No local tests are claimed. The canonical Skill router CLI remains unrun because there is no local repository checkout in this session.
