@@ -84,6 +84,13 @@ hiddenimports = [
     "win32timezone",
     # mordred's descriptor registry is discovered dynamically.
     *collect_submodules("mordred"),
+    # r785 heal (the frozen feature-matrix probe): mordred imports the
+    # stdlib distutils shim through setuptools' locator on Python 3.12
+    # (the stdlib module was removed); without the explicit entry the
+    # frozen bundle's mordred-3D family probe dies with
+    # ModuleNotFoundError: No module named 'distutils'.
+    "setuptools._distutils",
+    "distutils",
     # matplotlib figure-export backends the backend figure routes
     # serve (PNG/JPEG/TIFF via Agg+Pillow, SVG, PDF).  The Qt canvas
     # backend is deliberately NOT here — no Qt in the sidecar.
