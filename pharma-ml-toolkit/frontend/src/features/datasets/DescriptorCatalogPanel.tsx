@@ -313,7 +313,14 @@ export function DescriptorCatalogPanel({
                       : {};
                   const defaultValue = schema["default"];
                   const value = entry.params[name] ?? defaultValue;
-                  const controlLabel = fmt(catalogStrings.catalogControlLabelTemplate, name);
+                  const controlLabels: Record<string, string> = {
+                    radius: catalogStrings.catalogControlRadius,
+                    n_bits: catalogStrings.catalogControlNBits,
+                    counts: catalogStrings.catalogControlCounts,
+                    chirality: catalogStrings.catalogControlChirality,
+                    n_conformers: catalogStrings.catalogControlNConformers,
+                  };
+                  const controlLabel = controlLabels[name] ?? name;
                   if (typeof defaultValue === "boolean") {
                     return (
                       <label key={name} className="flex items-center gap-2 text-xs">
@@ -369,7 +376,9 @@ export function DescriptorCatalogPanel({
         <p className="text-xs text-muted-foreground" role="status">
           {showDatasetRequirement
             ? catalogStrings.fingerprintCatalogNeedsDataset
-            : catalogStrings.exactColumnNote}
+            : !sameRoute || (selectedRoute === "frames" && selectedEntries.length > 1)
+              ? catalogStrings.catalogMixedRoutesNote
+              : catalogStrings.exactColumnNote}
         </p>
       ) : null}
 
@@ -390,9 +399,11 @@ export function DescriptorCatalogPanel({
           }
         }}
       >
-        {selected.length > 0
-          ? fmt(catalogStrings.applyCountTemplate, String(selected.length))
-          : catalogStrings.applyIdleButton}
+        {selected.length === 0
+          ? catalogStrings.applyIdleButton
+          : isDescriptorSelection
+            ? fmt(catalogStrings.applyCountTemplate, String(selected.length))
+            : fmt(catalogStrings.applyCatalogCountTemplate, String(selected.length))}
       </Button>
     </section>
   );
