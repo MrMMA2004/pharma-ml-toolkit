@@ -1845,7 +1845,7 @@ export const en = {
     analyzeNoteTemplate: "The analyze lane runs as a managed job: the kNN distance domain over the fitted AD space (the full standardized features within the {0} method cap, else a leakage-safe PCA projection fitted on training rows only), and — with bootstrap uncertainty on — the n_models ensemble whose per-member fits drive the live progress; the model's own predictions keep the full feature matrix whatever its width. The figure toggle registers the real plot_applicability_domain artifact.",
     williamsHeader: "Leverage / Williams lane",
     williamsBadge: "regression models only",
-    williamsNotRegressionNote: "The backend refuses this lane honestly for a classification model — a classifier's labels have no residual scale to standardize (the route 422s). Train or select a regression model to arm it.",
+    williamsNotRegressionNote: "Williams leverage and residual bands require a scalar regression estimator with a tabular feature schema. Classification, multi-response and specialist models do not satisfy that contract; use the model's dedicated analysis workflow.",
     residualLimitLabel: "residual_limit (± band)",
     williamsButton: "Run the Williams analysis",
     williamsNoteTemplate: "The hat-matrix leverage of every training row against the warning cut-off h* = 3(p+1)/n, with the standardized-residual ±{0} band — over {1}. The figure toggle registers the real plot_williams artifact.",
