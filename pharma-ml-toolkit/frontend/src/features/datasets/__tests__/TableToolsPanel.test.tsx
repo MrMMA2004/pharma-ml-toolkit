@@ -95,12 +95,12 @@ describe("TableToolsPanel (desktop Table tools)", () => {
       return file;
     };
     const files = [
-      makeFolderFile("b.tsv", "id\\tvalue\\n2\\t20", "batch/b.tsv"),
-      makeFolderFile("a.csv", "id,value\\n1,10", "batch/a.csv"),
+      makeFolderFile("b.tsv", "id\tvalue\n2\t20", "batch/b.tsv"),
+      makeFolderFile("a.csv", "id,value\n1,10", "batch/a.csv"),
       makeFolderFile("notes.pdf", "not a table", "batch/notes.pdf"),
       makeFolderFile(
         "large.csv",
-        "id,value\\n3," + "x".repeat(1024 * 1024),
+        "id,value\n3," + "x".repeat(1024 * 1024),
         "batch/large.csv",
       ),
     ];
@@ -108,8 +108,8 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     fireEvent.change(folderInput, { target: { files } });
 
     await waitFor(() => {
-      expect(screen.getByLabelText(s.tableALabel)).toHaveValue("id,value\\n1,10");
-      expect(screen.getByLabelText(s.tableBLabel)).toHaveValue("id\\tvalue\\n2\\t20");
+      expect(screen.getByLabelText(s.tableALabel)).toHaveValue("id,value\n1,10");
+      expect(screen.getByLabelText(s.tableBLabel)).toHaveValue("id\tvalue\n2\t20");
       expect(screen.getByRole("alert")).toHaveTextContent(
         "1 non-CSV/TSV/TXT file(s) skipped.",
       );
