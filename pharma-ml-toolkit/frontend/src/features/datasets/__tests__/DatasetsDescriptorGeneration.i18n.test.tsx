@@ -947,7 +947,7 @@ describe("the r540 dictionaries (the data guards)", () => {
     expect(Object.keys(fa.datasetsDescriptorGeneration).sort()).toEqual(
       Object.keys(en.datasetsDescriptorGeneration).sort(),
     );
-    expect(Object.keys(en.datasetsDescriptorGeneration).length).toBe(54);
+    expect(Object.keys(en.datasetsDescriptorGeneration).length).toBe(65);
   });
 
   it("keeps the frozen English anchors and the Latin machine tokens inside the Persian", () => {
