@@ -97,6 +97,7 @@ const chemistryMocks = vi.hoisted(() => ({
   standardize: vi.fn(),
   registerFrames: vi.fn(),
   registerFeatureFrames: vi.fn(),
+  featureFramesEstimate: vi.fn(),
 }));
 const catalogMocks = vi.hoisted(() => ({ search: vi.fn(), estimate: vi.fn() }));
 vi.mock("@/services/chemistry/client", async (importOriginal) => {
@@ -112,6 +113,7 @@ vi.mock("@/services/chemistry/client", async (importOriginal) => {
       standardize: chemistryMocks.standardize,
       registerFrames: chemistryMocks.registerFrames,
       registerFeatureFrames: chemistryMocks.registerFeatureFrames,
+      featureFramesEstimate: chemistryMocks.featureFramesEstimate,
     },
     catalogApi: {
       search: catalogMocks.search,
@@ -294,6 +296,14 @@ beforeEach(() => {
   chemistryMocks.standardize.mockReset();
   chemistryMocks.registerFrames.mockReset();
   chemistryMocks.registerFeatureFrames.mockReset();
+  chemistryMocks.featureFramesEstimate.mockReset().mockResolvedValue({
+    families: {},
+    columns: 0,
+    nRows: 0,
+    itemsizeBytes: 4,
+    estimatedBytes: 0,
+    note: "test estimate",
+  });
   chemistryMocks.descriptors.mockReset();
   chemistryMocks.fingerprints.mockReset();
   catalogMocks.search.mockReset().mockResolvedValue(CATALOG);
