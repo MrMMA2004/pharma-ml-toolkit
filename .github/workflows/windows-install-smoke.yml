@@ -100,11 +100,10 @@ jobs:
       # ---- 0. resolve the smoke targets ----
       # The part14-era defaults (v1.2.240 / v1.2.231) went stale the moment
       # the next release shipped — the first r760 dispatch rode them into a
-      # v1.2.240 download failure. The tag now resolves dynamically: the
-      # dispatch/release-event tag when present, else the latest published
-      # release (and the release before it for the upgrade leg). Explicit
-      # inputs still win.
-      - name: "0. Resolve the smoke targets (dispatch input, release event, or the latest published release)"
+      # v1.2.240 download failure. Resolve the exact tag from a completed
+      # tag-push Windows Release; manual dispatch can still select a tag or
+      # fall back to the latest published release and its previous release.
+      - name: "0. Resolve the smoke targets (dispatch input, completed Windows Release tag, or latest)"
         id: resolve
         shell: pwsh
         env:
@@ -115,7 +114,7 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($tag)) {
             $tag = (gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
             if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($tag)) {
-              Write-Host "::error::no release tag resolved (dispatch input, release event, or the latest published release)"
+              Write-Host "::error::no release tag resolved (dispatch input, completed Windows Release, or latest published release)"
               exit 1
             }
           }
