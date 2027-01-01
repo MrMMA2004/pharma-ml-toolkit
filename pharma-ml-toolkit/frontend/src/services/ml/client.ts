@@ -5263,8 +5263,8 @@ export function parseTrainedModelView(
     model_id: modelId,
     name,
     task: asString(r["task"]) ?? "",
-    dataset_id: asString(r["dataset_id"]) ?? "",
-    target: asString(r["target"]) ?? "",
+    dataset_id: asString(r["dataset_id"]),
+    target: asString(r["target"]),
     features: Array.isArray(r["features"])
       ? (r["features"] as unknown[]).map((f) =>
           typeof f === "string" ? f : String(f),
