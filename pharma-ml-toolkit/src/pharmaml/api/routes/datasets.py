@@ -33,10 +33,10 @@ from pydantic import BaseModel, Field, StrictInt
 from pharmaml.chem.converters import prepare_pic50_dataset, sdf_to_table, smi_to_csv
 from pharmaml.chem.csv_standardize import detect_smiles_column
 from pharmaml.data import load_dataset, split_table
-from pharmaml.ml.feature_selection import top_k_report
 from pharmaml.data_profiling import profile_frame
 from pharmaml.data_quality import data_quality_report
 from pharmaml.exceptions import DataValidationError
+from pharmaml.ml.feature_selection import top_k_report
 from pharmaml.utils.io import safe_filename, write_table
 
 # part29 Phase H — the splits engine (the measured 342 ms sklearn chain
@@ -1291,7 +1291,7 @@ def project_selected_features(
         "source_dataset_sha256": source.sha256,
         "target": source.target,
         "task": source.task,
-        "n_rows": int(len(source.X)),
+        "n_rows": len(source.X),
     })
     try:
         expected_report_json = json.dumps(

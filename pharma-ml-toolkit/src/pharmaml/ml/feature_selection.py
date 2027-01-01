@@ -254,8 +254,8 @@ def _supervised_report(
         per_fold.append(
             {
                 "fold": fold_index,
-                "train_rows": int(len(train_idx)),
-                "validation_rows": int(len(validation_idx)),
+                "train_rows": len(train_idx),
+                "validation_rows": len(validation_idx),
                 "train_indices_sha256": train_digest,
                 "validation_indices_sha256": validation_digest,
                 "split_sha256": split_digest,

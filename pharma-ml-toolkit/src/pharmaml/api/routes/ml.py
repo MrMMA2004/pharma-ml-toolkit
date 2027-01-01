@@ -2717,7 +2717,7 @@ def _feature_selection_body(
     report["source_dataset_sha256"] = source_sha256
     report["target"] = target
     report["task"] = task
-    report["n_rows"] = int(len(dataset_X))
+    report["n_rows"] = len(dataset_X)
     return report
 
 
