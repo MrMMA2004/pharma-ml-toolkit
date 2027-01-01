@@ -195,9 +195,10 @@ class TestDlBlock:
             (
                 "cuda" if device["index"] == 0
                 else f"cuda:{device['index']}"
-            )
-            for device in usable
-        , None)
+                for device in usable
+            ),
+            None,
+        )
         assert dl["autoResolvesTo"] == (
             first_cuda if first_cuda is not None
             else ("cpu" if dl["cpuAvailable"] else None)
