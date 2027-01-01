@@ -590,8 +590,8 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
       mode: "job",
     });
 
-    // the catalog-applied lane: select + apply, switch the set, and
-    // the exact columns ride the next request
+    // Applying an exact catalog selection switches to the only
+    // descriptor engine that consumes stable rdkit.* column IDs.
     await userEvent.click(
       screen.getByLabelText(
         fmt(en.datasetsDescriptorGeneration.selectRowTemplate, "MolWt"),
@@ -602,10 +602,9 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
         name: fmt(en.datasetsDescriptorGeneration.applyCountTemplate, "1"),
       }),
     );
-    await userEvent.selectOptions(
+    expect(
       screen.getByLabelText(en.datasetsDescriptorGeneration.descriptorSetLabel),
-      "rdkit_all",
-    );
+    ).toHaveValue("rdkit_all");
     expect(
       screen.getByText(
         fmt(en.datasetsDescriptorGeneration.descriptorSetPreviewTemplate, "rdkit_all"),
@@ -624,6 +623,28 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
       columns: ["rdkit.MolWt"],
       mode: "job",
     });
+
+    // Manually switching engines must never silently drop the selected IDs.
+    await userEvent.selectOptions(
+      screen.getByLabelText(en.datasetsDescriptorGeneration.descriptorSetLabel),
+      "morgan",
+    );
+    expect(screen.getByText(en.datasetsDescriptorGeneration.exactColumnNote)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: en.datasetsDescriptorGeneration.computeDescriptorsButton,
+      }),
+    ).toBeDisabled();
+
+    await userEvent.selectOptions(
+      screen.getByLabelText(en.datasetsDescriptorGeneration.descriptorSetLabel),
+      "rdkit_all",
+    );
+    expect(
+      screen.getByRole("button", {
+        name: en.datasetsDescriptorGeneration.computeDescriptorsButton,
+      }),
+    ).toBeEnabled();
   });
 
   it("rides the busy label from the dictionary while the descriptors compute runs", async () => {
