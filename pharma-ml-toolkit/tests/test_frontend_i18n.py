@@ -10718,7 +10718,6 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
         "catalogStrings.catalogControlNConformers",
         "catalogStrings.fingerprintCatalogNeedsDataset",
         "catalogStrings.catalogMixedRoutesNote",
-        "catalogStrings.applyCatalogIdleButton",
         "catalogStrings.applyCatalogCountTemplate",
         "catalogStrings.applyIdleButton",
         "catalogStrings.applyCountTemplate",
@@ -10845,7 +10844,7 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
 
 def test_the_datasets_descriptor_generation_branch_is_bilingual() -> None:
     """Both dictionaries carry the ``datasetsDescriptorGeneration`` branch
-    with the identical flat key inventory (sixty-five keys — sixty-four
+    with the identical flat key inventory (sixty-four keys — sixty-three
     letter-keyed entries through the flat parser plus the one
     digit-keyed family option pinned raw); the English values are the
     stage's and the panel's pre-flight literals verbatim (the frozen
@@ -10856,9 +10855,9 @@ def test_the_datasets_descriptor_generation_branch_is_bilingual() -> None:
     fa_branch = _ts_branch(I18N / "fa.ts", "datasetsDescriptorGeneration")
 
     # the flat parser's letter-only key pattern drops the one
-    # digit-keyed family option (familyRdkit2dOption) — 64
+    # digit-keyed family option (familyRdkit2dOption) — 63
     # letter-keyed entries stand, identical in both locales
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 64
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 63
 
     # the digit-keyed family option the flat parser drops: the EN raw
     # line pinned verbatim; the FA line pinned with its RDKit token
