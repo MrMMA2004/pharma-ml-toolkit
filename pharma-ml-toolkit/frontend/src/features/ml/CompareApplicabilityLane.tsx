@@ -303,7 +303,7 @@ export function ApplicabilityDomainStage({
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={adAssembleBusy}
+                    disabled={adAssembleBusy || selectedTrained.dataset_id === null}
                     onClick={() => void handleAssembleXTest()}
                   >
                     {adAssembleBusy
@@ -323,9 +323,14 @@ export function ApplicabilityDomainStage({
                     {fmtN(adStrings.modelLineTemplate, [
                       selectedTrained.name,
                       String(selectedTrained.features.length),
-                      selectedTrained.dataset_id,
+                      selectedTrained.dataset_id ?? "—",
                     ])}
                   </span>
+                  {selectedTrained.dataset_id === null ? (
+                    <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                      {adStrings.unpairedModelNote}
+                    </p>
+                  ) : null}
                   {adAssembly !== null ? (
                     <span className="text-xs text-[var(--color-muted-foreground)]">
                       {fmtN(adStrings.assemblyLineTemplate, [
@@ -447,7 +452,9 @@ export function ApplicabilityDomainStage({
                   <Button
                     size="sm"
                     disabled={
-                      (adXTest === null && adDatasetXTest === null) || adBusy
+                      selectedTrained.dataset_id === null ||
+                      (adXTest === null && adDatasetXTest === null) ||
+                      adBusy
                     }
                     onClick={() => void handleAnalyze()}
                   >
@@ -485,6 +492,10 @@ export function ApplicabilityDomainStage({
                   {!isRegressionModel ? (
                     <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                       {adStrings.williamsNotRegressionNote}
+                    </p>
+                  ) : selectedTrained.dataset_id === null ? (
+                    <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
+                      {adStrings.williamsNoTrainingDatasetNote}
                     </p>
                   ) : (
                     <>
@@ -835,7 +846,9 @@ export function ApplicabilityDomainStage({
                       className="mt-1 block w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                     >
                       <option value="">{adStrings.driftNoModelOption}</option>
-                      {trainedModels.map((model: any) => (
+                      {trainedModels
+                        .filter((model: any) => model.dataset_id !== null)
+                        .map((model: any) => (
                         <option key={model.model_id} value={model.model_id}>
                           {fmtN(adStrings.datasetOptionTemplate, [
                             model.name,
@@ -844,6 +857,9 @@ export function ApplicabilityDomainStage({
                         </option>
                       ))}
                     </select>
+                    <span className="mt-1 block max-w-56 text-[11px] text-[var(--color-muted-foreground)]">
+                      {adStrings.driftImportedModelNote}
+                    </span>
                   </label>
                 ) : (
                   <label className="text-xs text-[var(--color-muted-foreground)]">
