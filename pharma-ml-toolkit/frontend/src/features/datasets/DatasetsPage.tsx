@@ -22,6 +22,7 @@ import { SimilarityPanel } from "./SimilarityPanel";
 import { ActiveLearningPanel } from "./ActiveLearningPanel";
 import { DatasetTableUtilitiesLane } from "./DatasetTableUtilitiesLane";
 import { MultitaskPanel } from "./MultitaskPanel";
+import { ConnectorsPanel } from "./ConnectorsPanel";
 import { TransferPanel } from "./TransferPanel";
 import { HeatmapMatrixExplorer } from "@/features/visualization/HeatmapMatrixExplorer";
 import { DatasetTableToolsPanel } from "./DatasetTableToolsPanel";
@@ -2256,6 +2257,14 @@ export function DatasetsPage({
             setUploadJobId(null);
           }}
         />
+        <div className="mt-4">
+          <ConnectorsPanel
+            onImported={(datasetId) => {
+              void refreshRegistry();
+              void selectDataset(datasetId);
+            }}
+          />
+        </div>
         </>
       )}
 
