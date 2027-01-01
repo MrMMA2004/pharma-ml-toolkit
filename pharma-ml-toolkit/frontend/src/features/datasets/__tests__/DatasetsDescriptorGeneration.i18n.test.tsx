@@ -549,7 +549,7 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: fmt(en.datasetsDescriptorGeneration.applyCountTemplate, "2"),
+        name: fmt(en.datasetsDescriptorGeneration.applyCatalogCountTemplate, "2"),
       }),
     ).toBeDisabled();
     // un-selecting it re-arms the lane
