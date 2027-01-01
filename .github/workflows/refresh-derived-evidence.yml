@@ -71,7 +71,7 @@ jobs:
 
       - name: Regenerate architecture measurements and the connection audit
         run: |
-          python tools/architecture_metrics.py docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
+          python tools/architecture_metrics.py --pretty docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
           python tools/connection_audit.py --report
           python tools/connection_audit.py --check
 
