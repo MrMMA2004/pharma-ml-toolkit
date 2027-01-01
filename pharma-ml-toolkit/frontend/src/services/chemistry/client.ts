@@ -56,6 +56,7 @@ type SarMmpRequestDto = components["schemas"]["SarMmpRequest"];
 type SarRgroupsRequestDto = components["schemas"]["SarRgroupsRequest"];
 type ScaffoldNetworkRequestDto = components["schemas"]["ScaffoldNetworkRequest"];
 type SimilarityScanRequestDto = components["schemas"]["SimilarityScanRequest"];
+type SimilarityMatrixRequestDto = components["schemas"]["SimilarityMatrixRequest"];
 type SimilarityBenchmarkRequestDto = components["schemas"]["SimilarityBenchmarkRequest"];
 
 /** The descriptor engine's own request cap (chemistry.py's max_length). */
@@ -597,6 +598,24 @@ export const chemistryApi = {
       request,
     )) as unknown;
     return parseScaffoldNetworkResult(raw);
+  },
+
+  /**
+   * Compute the real all-vs-all Tanimoto matrix for a registered dataset.
+   * The backend enforces a 64-row cap and returns matrix values, invalid rows,
+   * thresholded unordered pairs, and summary statistics.
+   */
+  async similarityMatrix(options: SimilarityMatrixOptions): Promise<SimilarityMatrixResult> {
+    const request: SimilarityMatrixRequestDto = {
+      dataset_id: options.datasetId,
+      smiles_column: options.smilesColumn,
+      threshold: options.threshold ?? 0.7,
+      fingerprint: options.fingerprint ?? "morgan",
+      n_bits: options.nBits ?? 2048,
+      radius: options.radius ?? 2,
+    };
+    const raw = (await api.post("/api/v1/chemistry/similarity/matrix", request)) as unknown;
+    return parseSimilarityMatrixResult(raw);
   },
 
   /**
@@ -1473,6 +1492,41 @@ export function parseScaffoldNetworkResult(
   };
 }
 
+/** Options for the bounded dataset-wide Tanimoto matrix route. */
+export interface SimilarityMatrixOptions {
+  readonly datasetId: string;
+  readonly smilesColumn: string;
+  readonly threshold?: number;
+  readonly fingerprint?: "rdkit" | "morgan";
+  readonly nBits?: number;
+  readonly radius?: number;
+}
+export interface SimilarityMatrixPairRow {
+  readonly rowAIndex: number;
+  readonly rowBIndex: number;
+  readonly smilesA: string;
+  readonly smilesB: string;
+  readonly similarity: number;
+}
+export interface SimilarityMatrixInvalidRow {
+  readonly rowIndex: number;
+  readonly input: string;
+  readonly reason: string;
+}
+export interface SimilarityMatrixResult {
+  readonly datasetId: string;
+  readonly smilesColumn: string;
+  readonly settings: { readonly threshold: number; readonly fingerprint: "rdkit" | "morgan"; readonly nBits: number; readonly radius: number };
+  readonly counts: { readonly nInputRows: number; readonly nValidMolecules: number; readonly nInvalidRows: number; readonly nPairs: number };
+  readonly sourceRowIndices: readonly number[];
+  readonly smiles: readonly string[];
+  readonly matrix: readonly (readonly number[])[];
+  readonly pairs: readonly SimilarityMatrixPairRow[];
+  readonly invalidRows: readonly SimilarityMatrixInvalidRow[];
+  readonly stats: { readonly min: number; readonly mean: number; readonly max: number };
+  readonly engine: string;
+}
+
 /** `POST /api/v1/chemistry/similarity/scan` options (part35 Phase 4). */
 export interface SimilarityScanOptions {
   readonly referenceSmiles: readonly string[];
@@ -1543,6 +1597,90 @@ export interface SimilarityBenchmarkResult {
 }
 
 /** Narrow an untrusted similarity-scan answer (part35 Phase 4). */
+export function parseSimilarityMatrixResult(raw: unknown): SimilarityMatrixResult {
+  const what = "chemistry/similarity/matrix";
+  const r = expectObject(raw, what);
+  const settings = expectObject(r["settings"], what + ": settings");
+  const counts = expectObject(r["counts"], what + ": counts");
+  const nInputRows = asFiniteNumber(counts["n_input_rows"]);
+  const nValidMolecules = asFiniteNumber(counts["n_valid_molecules"]);
+  const nInvalidRows = asFiniteNumber(counts["n_invalid_rows"]);
+  const nPairs = asFiniteNumber(counts["n_pairs"]);
+  if (!Number.isInteger(nInputRows) || nInputRows < 2 || nInputRows > 64 ||
+      !Number.isInteger(nValidMolecules) || nValidMolecules < 2 || nValidMolecules > nInputRows ||
+      !Number.isInteger(nInvalidRows) || nInvalidRows !== nInputRows - nValidMolecules ||
+      !Number.isInteger(nPairs) || nPairs < 0 || nPairs > (nValidMolecules * (nValidMolecules - 1)) / 2) {
+    throw new Error(what + ": invalid matrix workload counts");
+  }
+  const sourceRaw = r["source_row_indices"], smilesRaw = r["smiles"], matrixRaw = r["matrix"];
+  if (!Array.isArray(sourceRaw) || sourceRaw.length !== nValidMolecules ||
+      !Array.isArray(smilesRaw) || smilesRaw.length !== nValidMolecules ||
+      !Array.isArray(matrixRaw) || matrixRaw.length !== nValidMolecules) {
+    throw new Error(what + ": matrix labels or dimensions do not match the valid molecule count");
+  }
+  const sourceRowIndices = sourceRaw.map((value, index) => {
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value >= nInputRows) {
+      throw new Error(what + ": invalid source row index at " + index);
+    }
+    return value;
+  });
+  if (new Set(sourceRowIndices).size !== sourceRowIndices.length) throw new Error(what + ": source row indices must be unique");
+  const smiles = smilesRaw.map((value, index) => {
+    if (typeof value !== "string") throw new Error(what + ": invalid SMILES label at " + index);
+    return value;
+  });
+  const matrix = matrixRaw.map((rawRow, rowIndex) => {
+    if (!Array.isArray(rawRow) || rawRow.length !== nValidMolecules) throw new Error(what + ": matrix row " + rowIndex + " is not square");
+    return rawRow.map((value, columnIndex) => {
+      if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
+        throw new Error(what + ": invalid similarity at [" + rowIndex + ", " + columnIndex + "]");
+      }
+      return value;
+    });
+  });
+  const pairsRaw = r["pairs"];
+  if (!Array.isArray(pairsRaw) || pairsRaw.length !== nPairs) throw new Error(what + ": pair count does not match the reported count");
+  const pairs = pairsRaw.map((rawPair, index) => {
+    const pair = expectObject(rawPair, what + ": pair " + index);
+    const rowAIndex = asFiniteNumber(pair["row_a_index"]), rowBIndex = asFiniteNumber(pair["row_b_index"]);
+    const similarity = asFiniteNumber(pair["similarity"]);
+    if (!Number.isInteger(rowAIndex) || !Number.isInteger(rowBIndex) ||
+        !sourceRowIndices.includes(rowAIndex) || !sourceRowIndices.includes(rowBIndex) ||
+        rowAIndex >= rowBIndex || similarity < 0 || similarity > 1 ||
+        typeof pair["smiles_a"] !== "string" || typeof pair["smiles_b"] !== "string") {
+      throw new Error(what + ": invalid pair at " + index);
+    }
+    return { rowAIndex, rowBIndex, smilesA: pair["smiles_a"] as string, smilesB: pair["smiles_b"] as string, similarity };
+  });
+  const invalidRaw = r["invalid_rows"];
+  if (!Array.isArray(invalidRaw) || invalidRaw.length !== nInvalidRows) throw new Error(what + ": invalid-row count does not match the reported count");
+  const invalidRows = invalidRaw.map((rawRow, index) => {
+    const row = expectObject(rawRow, what + ": invalid row " + index), rowIndex = asFiniteNumber(row["row_index"]);
+    if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= nInputRows ||
+        sourceRowIndices.includes(rowIndex) || typeof row["reason"] !== "string") {
+      throw new Error(what + ": malformed invalid row at " + index);
+    }
+    return { rowIndex, input: typeof row["input"] === "string" ? row["input"] : String(row["input"] ?? ""), reason: row["reason"] as string };
+  });
+  const fingerprint = settings["fingerprint"], threshold = asFiniteNumber(settings["threshold"]);
+  const nBits = asFiniteNumber(settings["n_bits"]), radius = asFiniteNumber(settings["radius"]);
+  if ((fingerprint !== "rdkit" && fingerprint !== "morgan") || threshold < 0 || threshold > 1 ||
+      !Number.isInteger(nBits) || nBits <= 32 || nBits > 16384 ||
+      !Number.isInteger(radius) || radius < 0 || radius > 6 ||
+      typeof r["dataset_id"] !== "string" || typeof r["smiles_column"] !== "string" || typeof r["engine"] !== "string") {
+    throw new Error(what + ": invalid request settings or result identity");
+  }
+  const stats = expectObject(r["stats"], what + ": stats");
+  const min = asFiniteNumber(stats["min"]), mean = asFiniteNumber(stats["mean"]), max = asFiniteNumber(stats["max"]);
+  if (min < 0 || min > mean || mean > max || max > 1) throw new Error(what + ": invalid off-diagonal summary statistics");
+  return {
+    datasetId: r["dataset_id"], smilesColumn: r["smiles_column"],
+    settings: { threshold, fingerprint, nBits, radius },
+    counts: { nInputRows, nValidMolecules, nInvalidRows, nPairs },
+    sourceRowIndices, smiles, matrix, pairs, invalidRows, stats: { min, mean, max }, engine: r["engine"],
+  };
+}
+
 export function parseSimilarityBenchmarkResult(
   raw: unknown,
 ): SimilarityBenchmarkResult {
