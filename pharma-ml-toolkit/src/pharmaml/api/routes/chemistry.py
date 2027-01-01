@@ -664,6 +664,30 @@ def frames_register(req: FramesRegisterRequest, request: Request) -> dict:
         target, task = req.target, None
     else:
         target, task = record.target, record.task
+    catalog_options = None
+    if req.catalog_selection is not None:
+        try:
+            catalog_options = resolve_catalog_apply_selection(
+                req.catalog_selection, route="frames"
+            )
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if req.featurization != "fingerprints":
+            raise HTTPException(
+                status_code=422,
+                detail="catalog fingerprint entries require featurization='fingerprints'",
+            )
+        if (
+            req.kind != catalog_options["kind"]
+            or req.radius != catalog_options["radius"]
+            or req.n_bits != catalog_options["n_bits"]
+            or req.as_counts != catalog_options["as_counts"]
+            or req.include_chirality != catalog_options["include_chirality"]
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="fingerprint request does not match its catalog IDs and declared controls",
+            )
     manager: JobManager = request.app.state.job_manager
     configuration: dict = {
         "dataset_id": req.dataset_id,
@@ -671,6 +695,8 @@ def frames_register(req: FramesRegisterRequest, request: Request) -> dict:
         "featurization": req.featurization,
         "target": target,
     }
+    if catalog_options is not None:
+        configuration["catalog_selection"] = catalog_options["catalog_selection"]
     if req.featurization == "descriptors":
         configuration["descriptor_set"] = req.descriptor_set
     else:
@@ -700,6 +726,11 @@ def frames_register(req: FramesRegisterRequest, request: Request) -> dict:
                     target,
                     task,
                     store,
+                    catalog_selection=(
+                        catalog_options["catalog_selection"]
+                        if catalog_options is not None
+                        else None
+                    ),
                 ),
             }
         except DataValidationError as exc:
@@ -723,6 +754,11 @@ def frames_register(req: FramesRegisterRequest, request: Request) -> dict:
         target=target,
         task=task,
         store=store,
+        catalog_selection=(
+            catalog_options["catalog_selection"]
+            if catalog_options is not None
+            else None
+        ),
     )
     return {"mode": "job", "job": job.public()}
 
@@ -878,6 +914,26 @@ def feature_frames_register(req: FeatureFrameRegisterRequest, request: Request) 
         target, task = req.target, None
     else:
         target, task = record.target, record.task
+    catalog_options = None
+    if req.catalog_selection is not None:
+        try:
+            catalog_options = resolve_catalog_apply_selection(
+                req.catalog_selection, route="feature-frames"
+            )
+        except DataValidationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if (
+            req.families != catalog_options["families"]
+            or req.morgan_radius != catalog_options["radius"]
+            or req.morgan_bits != catalog_options["n_bits"]
+            or req.as_counts != catalog_options["as_counts"]
+            or req.include_chirality != catalog_options["include_chirality"]
+            or req.n_conformers != catalog_options["n_conformers"]
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="feature-frame request does not match its catalog IDs and declared controls",
+            )
     manager: JobManager = request.app.state.job_manager
     configuration: dict = {
         "dataset_id": req.dataset_id,
@@ -891,6 +947,8 @@ def feature_frames_register(req: FeatureFrameRegisterRequest, request: Request) 
         "n_jobs": req.n_jobs,
         "target": target,
     }
+    if catalog_options is not None:
+        configuration["catalog_selection"] = catalog_options["catalog_selection"]
     if req.mode == "sync":
         try:
             return {
@@ -910,6 +968,11 @@ def feature_frames_register(req: FeatureFrameRegisterRequest, request: Request) 
                     target,
                     task,
                     store,
+                    catalog_selection=(
+                        catalog_options["catalog_selection"]
+                        if catalog_options is not None
+                        else None
+                    ),
                 ),
             }
         except DataValidationError as exc:
@@ -933,6 +996,11 @@ def feature_frames_register(req: FeatureFrameRegisterRequest, request: Request) 
         target=target,
         task=task,
         store=store,
+        catalog_selection=(
+            catalog_options["catalog_selection"]
+            if catalog_options is not None
+            else None
+        ),
     )
     return {"mode": "job", "job": job.public()}
 
