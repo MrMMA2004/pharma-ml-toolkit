@@ -658,6 +658,28 @@ class TestEdgeGuards:
         )
         assert fast_classifier(device="auto")._resolve_device() == "cuda:1"
 
+    @pytest.mark.parametrize("requested", ["auto", "cuda", "cuda:0"])
+    def test_device_zero_is_pinned_explicitly_not_to_global_current_device(
+        self, monkeypatch: pytest.MonkeyPatch, requested: str
+    ) -> None:
+        import torch
+        import pharmaml.runtime.compute_devices as compute_devices
+
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+        monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+        monkeypatch.setattr(
+            compute_devices,
+            "probe_torch_cuda_device",
+            lambda _torch, index: {
+                "index": index,
+                "available": True,
+                "reason": "simulated per-device runtime probe",
+            },
+        )
+        model = fast_classifier(device=requested)
+        assert model._resolve_device() == "cuda:0"
+        assert model._device_probe_["index"] == 0
+
     def test_explicit_cuda_device_fails_instead_of_falling_back(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
