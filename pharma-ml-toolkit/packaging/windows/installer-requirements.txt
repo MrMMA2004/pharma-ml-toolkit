@@ -23,6 +23,9 @@
 # source contract, 3.12 is what the pinned stack was QA'd under).
 
 # ---- Core (required) ---------------------------------------------------
+# Mordred 1.2.0 imports distutils; Python 3.12 requires setuptools' shim.
+setuptools<81
+
 numpy==1.26.4
 pandas==2.3.3
 # r720: the marker pair mirrors requirements.txt line-for-line (the
