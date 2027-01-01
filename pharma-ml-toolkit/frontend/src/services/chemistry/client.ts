@@ -990,6 +990,8 @@ export interface CatalogEntryView {
   readonly engine_family: string | null;
   /** Existing registration route that can compute this stable ID. */
   readonly apply_route: "descriptors" | "frames" | "feature-frames" | null;
+  /** Quick DS-3 fingerprint engine kind, when apply_route is "frames". */
+  readonly compute_kind: "morgan" | "rdkit" | "atom_pair" | "avalon" | null;
 }
 
 export interface SelectedCatalogEntry extends CatalogEntryView {
@@ -1026,6 +1028,13 @@ function parseCatalogEntry(raw: unknown): CatalogEntryView {
       record["apply_route"] === "frames" ||
       record["apply_route"] === "feature-frames"
         ? record["apply_route"]
+        : null,
+    compute_kind:
+      record["compute_kind"] === "morgan" ||
+      record["compute_kind"] === "rdkit" ||
+      record["compute_kind"] === "atom_pair" ||
+      record["compute_kind"] === "avalon"
+        ? record["compute_kind"]
         : null,
   };
 }
@@ -1064,7 +1073,7 @@ export const catalogApi = {
   },
 
   async estimate(
-    selection: readonly string[],
+    selection: readonly (string | CatalogApplySelection)[],
     nRows: number,
   ): Promise<EstimateResponse> {
     const raw = (await api.post("/api/v1/chemistry/descriptor-estimate", {
