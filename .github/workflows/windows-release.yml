@@ -759,7 +759,7 @@ jobs:
             }
 
             Start-Sleep -Seconds 10
-            node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --host-exe $env:CANDIDATE_HOST_EXE --host-cwd $env:CANDIDATE_INSTALL_ROOT --host-pid-file $hostPidFile --soak-minutes 0 --sample-interval-seconds 5 --report $acceptanceReport
+            node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --host-exe $env:CANDIDATE_HOST_EXE --host-cwd $env:CANDIDATE_INSTALL_ROOT --host-pid-file $hostPidFile --soak-minutes 5 --sample-interval-seconds 5 --report $acceptanceReport
             $acceptanceExit = $LASTEXITCODE
           } finally {
             # The acceptance runner may have closed and restarted the installed
@@ -836,7 +836,7 @@ jobs:
           if (-not $gracefulClose) { throw "Installed host crashed or did not close gracefully" }
           if ($orphanCount -ne 0) { throw "Installed backend sidecar(s) remained after the host closed" }
           if (-not (Test-Path $acceptanceReport)) { throw "Installed WebView2 acceptance did not write its JSON evidence report" }
-          Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspaces, dataset import/inspect, plots, Top-K, nested-validation cancel/checkpoint/native host + sidecar restart/history recovery/resume, runtime environment card, declared provenance manifest, native manifest save/read-back + JSON comparison, RDKit descriptors/fingerprints, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; soak intentionally set to 0 minutes."
+          Write-Host "INSTALLED GUI ACCEPTANCE VERIFIED: ten workspaces, dataset import/inspect, plots, Top-K, nested-validation cancel/checkpoint/native host + sidecar restart/history recovery/resume, runtime environment card, declared provenance manifest, native manifest save/read-back + JSON comparison, RDKit descriptors/fingerprints, native save-dialog digest round-trip, PK/PD ODE, zero API/page errors; bounded 5-minute scientific/UI soak; the separate 45-minute Top-K soak remains a manual extended acceptance."
 
       - name: "23f. Uninstall candidate MSI and verify removal"
         if: always() && github.event_name == 'pull_request'
