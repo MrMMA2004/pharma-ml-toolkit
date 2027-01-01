@@ -20,24 +20,24 @@ vi.mock("@/components/charts/PlotlyFigure", () => ({
 const ANSWER = {
   dataset_id: "ds-1",
   smiles_column: "smiles",
-  settings: { threshold: 0.5, fingerprint: "morgan", n_bits: 2048, radius: 2 },
+  settings: { threshold: 0.7, fingerprint: "morgan", n_bits: 2048, radius: 2 },
   counts: { n_input_rows: 3, n_valid_molecules: 2, n_invalid_rows: 1, n_pairs: 1 },
   source_row_indices: [0, 2],
   smiles: ["CCO", "CCC"],
-  matrix: [[1, 0.5], [0.5, 1]],
+  matrix: [[1, 0.8], [0.8, 1]],
   pairs: [{
     row_a_index: 0,
     row_b_index: 2,
     smiles_a: "CCO",
     smiles_b: "CCC",
-    similarity: 0.5,
+    similarity: 0.8,
   }],
   invalid_rows: [{
     row_index: 1,
     input: "not-a-smiles",
     reason: "Blank or invalid SMILES rejected by RDKit.",
   }],
-  stats: { min: 0.5, mean: 0.5, max: 0.5 },
+  stats: { min: 0.8, mean: 0.8, max: 0.8 },
   engine: "pharmaml.chem.similarity.tanimoto_matrix",
 };
 
@@ -74,7 +74,7 @@ describe("SimilarityMatrixPanel", () => {
       radius: 2,
     });
     expect(screen.getByText("not-a-smiles")).toBeTruthy();
-    expect(screen.getByText("0.5000")).toBeTruthy();
+    expect(screen.getByText("0.8000")).toBeTruthy();
     expect(onResult).toHaveBeenLastCalledWith(expect.objectContaining({
       title: "Dataset-wide molecular similarity",
       rows: expect.arrayContaining([
@@ -82,14 +82,14 @@ describe("SimilarityMatrixPanel", () => {
           section: "similarity pair",
           source_row_a: 1,
           source_row_b: 3,
-          tanimoto_similarity: 0.5,
+          tanimoto_similarity: 0.8,
         }),
         expect.objectContaining({ section: "invalid SMILES row", source_row: 2 }),
       ]),
       figures: [expect.objectContaining({
         id: "dataset-tanimoto-similarity-matrix",
         plotly: expect.objectContaining({
-          data: [expect.objectContaining({ type: "heatmap", z: [[1, 0.5], [0.5, 1]] })],
+          data: [expect.objectContaining({ type: "heatmap", z: [[1, 0.8], [0.8, 1]] })],
         }),
       })],
     }));
@@ -106,6 +106,9 @@ describe("SimilarityMatrixPanel", () => {
     vi.mocked(api.post).mockRejectedValue(new Error("RDKit is not installed"));
     const onResult = vi.fn();
     render(<SimilarityMatrixPanel selected={DATASET} onResult={onResult} />);
+    await waitFor(() => {
+      expect((screen.getByLabelText("SMILES column") as HTMLSelectElement).value).toBe("smiles");
+    });
     fireEvent.click(screen.getByRole("button", { name: "Compute similarity matrix" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("RDKit is not installed");
     expect(onResult).toHaveBeenLastCalledWith(null);
