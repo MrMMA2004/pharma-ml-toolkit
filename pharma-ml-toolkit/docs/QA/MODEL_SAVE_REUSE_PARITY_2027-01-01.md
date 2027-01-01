@@ -33,7 +33,8 @@ This change completes the shared trained-model lifecycle for the installed Studi
 - The registry's Apply action dispatches scalar classification/regression models through `POST /api/v1/ml/predict`.
 - Models with task `multiresponse-regression` dispatch through `POST /api/v1/multiresponse/predict` and present a bounded first-row summary with target labels.
 - The selected dataset is always explicit; the original training dataset is not silently substituted.
-- Specialized graph, sequence-CNN, and autoencoder model families are not sent through the generic tabular predictor. The generic Apply button is disabled for unsupported task families and the UI points to their dedicated inference workflow.
+- Specialized GNN, D-MPNN, sequence-CNN, and autoencoder model families are not sent through the generic tabular predictor. The generic Apply button is disabled for unsupported task families and the UI points to their dedicated inference workflow.
+- Model-based AD and Williams require a scalar tabular classifier/regressor, its ordered feature schema, and its original registered training dataset. An imported bundle has no dataset pairing, so it cannot substitute a newly selected prediction batch as the training baseline; the UI disables these analyses with an explicit explanation. Data Drift similarly excludes imported models as model references; users can still choose the original registered dataset explicitly as a dataset reference.
 - Both English and Persian locale dictionaries have the same new UI keys; no Persian-only application strings were added.
 
 ### 5. Installed Windows acceptance
