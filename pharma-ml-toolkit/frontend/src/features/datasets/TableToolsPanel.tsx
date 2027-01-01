@@ -60,6 +60,19 @@ interface ToolResult {
   readonly json?: ResultJson;
 }
 
+const FOLDER_MERGE_MAX_FILES = 30;
+const FOLDER_MERGE_MAX_FILE_BYTES = 1024 * 1024;
+const DIRECTORY_INPUT_PROPS = { webkitdirectory: "" } as Record<string, string>;
+const MERGE_FILE_ACCEPT =
+  ".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain";
+
+function relativeFilePath(file: File): string {
+  return (
+    (file as File & { readonly webkitRelativePath?: string }).webkitRelativePath ??
+    ""
+  );
+}
+
 const SAMPLE_A = [
   "compound,smiles,IC50_nM,note",
   "aspirin,CC(=O)Oc1ccccc1C(=O)O,120,control",
@@ -234,16 +247,69 @@ export function TableToolsPanel() {
     }
   }
 
-  async function loadMergeFiles(files: FileList | null): Promise<void> {
-    const picked = Array.from(files ?? []);
-    if (picked.length === 0) return;
+  async function loadMergeFiles(
+    files: FileList | null,
+    fromFolder = false,
+  ): Promise<void> {
+    const candidates = Array.from(files ?? []);
+    if (candidates.length === 0) return;
+
+    const warnings: string[] = [];
+    let picked = candidates;
+    if (fromFolder) {
+      // Folder selection is recursive in WebView2. A stable relative-path
+      // order keeps Table A / B assignment reproducible across Windows runs.
+      picked = [...candidates].sort((a, b) =>
+        (relativeFilePath(a) || a.name).localeCompare(
+          relativeFilePath(b) || b.name,
+          "en",
+        ),
+      );
+
+      const supported = picked.filter((file) =>
+        /\\.(csv|tsv|txt)$/i.test(file.name),
+      );
+      const unsupportedCount = picked.length - supported.length;
+      if (unsupportedCount > 0) {
+        warnings.push(
+          `${unsupportedCount} non-CSV/TSV/TXT file(s) skipped.`,
+        );
+      }
+
+      const withinSize = supported.filter(
+        (file) => file.size <= FOLDER_MERGE_MAX_FILE_BYTES,
+      );
+      const oversizedCount = supported.length - withinSize.length;
+      if (oversizedCount > 0) {
+        warnings.push(
+          `${oversizedCount} file(s) larger than 1 MiB skipped.`,
+        );
+      }
+
+      picked = withinSize.slice(0, FOLDER_MERGE_MAX_FILES);
+      if (withinSize.length > FOLDER_MERGE_MAX_FILES) {
+        warnings.push(
+          `Only the first ${FOLDER_MERGE_MAX_FILES} files in relative-path order were loaded.`,
+        );
+      }
+      if (picked.length === 0) {
+        resetResult();
+        setError(
+          "No supported CSV, TSV, or TXT files within the 1 MiB limit were found in the selected folder.",
+        );
+        return;
+      }
+    }
+
     try {
       const texts = await Promise.all(picked.map((file) => file.text()));
+      resetResult();
       setTableAText(texts[0] ?? "");
       setTableBText(texts[1] ?? "");
       setExtraTables(texts.slice(2));
-      resetResult();
+      if (warnings.length > 0) setError(warnings.join(" "));
     } catch (caught: unknown) {
+      resetResult();
       setError(caught instanceof Error ? caught.message : String(caught));
     }
   }
@@ -564,19 +630,40 @@ export function TableToolsPanel() {
           </label>
         ) : null}
         {tool === "merge" ? (
-          <label className="text-xs text-[var(--color-muted-foreground)]">
-            {s.mergeFilesLabel}
-            <input
-              type="file"
-              multiple
-              accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
-              aria-label={s.mergeFilesLabel}
-              onChange={(event) => {
-                void loadMergeFiles(event.target.files);
-              }}
-              className="mt-1 block w-full text-xs"
-            />
-          </label>
+          <div className="grid gap-2 md:grid-cols-2">
+            <label className="text-xs text-[var(--color-muted-foreground)]">
+              {s.mergeFilesLabel}
+              <input
+                type="file"
+                multiple
+                accept={MERGE_FILE_ACCEPT}
+                aria-label={s.mergeFilesLabel}
+                onChange={(event) => {
+                  void loadMergeFiles(event.target.files);
+                  event.target.value = "";
+                }}
+                className="mt-1 block w-full text-xs"
+              />
+            </label>
+            <label className="text-xs text-[var(--color-muted-foreground)]">
+              Choose a folder of CSV/TSV/TXT files
+              <input
+                type="file"
+                multiple
+                accept={MERGE_FILE_ACCEPT}
+                aria-label="Choose a folder of CSV/TSV/TXT files"
+                {...DIRECTORY_INPUT_PROPS}
+                onChange={(event) => {
+                  void loadMergeFiles(event.target.files, true);
+                  event.target.value = "";
+                }}
+                className="mt-1 block w-full text-xs"
+              />
+              <span className="mt-1 block text-[11px]">
+                Includes nested folders; loads in relative-path order, up to 30 files and 1 MiB per file.
+              </span>
+            </label>
+          </div>
         ) : null}
       </div>
 

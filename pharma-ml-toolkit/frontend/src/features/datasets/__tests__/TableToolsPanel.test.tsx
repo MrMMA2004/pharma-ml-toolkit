@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TableToolsPanel } from "@/features/datasets/TableToolsPanel";
@@ -42,6 +42,43 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     run();
     expect(screen.getByRole("status").textContent).toBe(
       "2 table(s) merged · 5 rows · 4 columns · added columns: none",
+    );
+  });
+
+  it("loads nested CSV files from a folder in deterministic relative-path order", async () => {
+    render(<TableToolsPanel />);
+    pickTool("merge");
+
+    const folderInput = screen.getByLabelText(
+      "Choose a folder of CSV/TSV/TXT files",
+    ) as HTMLInputElement;
+    expect(folderInput).toHaveAttribute("webkitdirectory", "");
+
+    const nestedB = new File(["id,value\\n2,20"], "b.csv", {
+      type: "text/csv",
+    });
+    Object.defineProperty(nestedB, "webkitRelativePath", {
+      value: "batch/nested/b.csv",
+    });
+    const rootA = new File(["id,value\\n1,10"], "a.csv", {
+      type: "text/csv",
+    });
+    Object.defineProperty(rootA, "webkitRelativePath", {
+      value: "batch/a.csv",
+    });
+
+    fireEvent.change(folderInput, {
+      target: { files: [nestedB, rootA] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(s.tableALabel)).toHaveValue("id,value\\n1,10");
+      expect(screen.getByLabelText(s.tableBLabel)).toHaveValue("id,value\\n2,20");
+    });
+
+    run();
+    expect(screen.getByRole("status").textContent).toBe(
+      "2 table(s) merged · 2 rows · 2 columns · added columns: none",
     );
   });
 
