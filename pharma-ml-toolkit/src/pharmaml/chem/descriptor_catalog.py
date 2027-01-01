@@ -74,6 +74,10 @@ def _default_columns(entry: CatalogEntry, params: dict[str, Any]) -> int:
     # solvation descriptors are FIXED-WIDTH columns, not 1-per-family
     if entry.id in _FIXED_WIDTHS:
         return _FIXED_WIDTHS[entry.id]
+    if entry.id == "d3.mordred_3d":
+        from pharmaml.chem.features import mordred_3d_descriptor_names
+
+        return len(mordred_3d_descriptor_names())
     if entry.kind == "descriptor":
         return 1
     if entry.id == "maccs":
@@ -397,6 +401,25 @@ _FEATURE_FRAME_ENTRIES: list[CatalogEntry] = [
         controls={"n_conformers": {"min": 1, "max": 10, "default": 3}},
     ),
     CatalogEntry(
+        id="d3.mordred_3d",
+        kind="descriptor",
+        family="3d",
+        label="Mordred 3D descriptors (WHIM/RDF and related)",
+        description=(
+            "Mordred's installed 3D-only descriptor inventory (213 descriptors "
+            "on the packaged Mordred 1.2.0 stack), including WHIM/RDF families. "
+            "Each molecule is hydrogenated, embedded with the shared ETKDGv3 "
+            "seed-42 pipeline, optimized with MMFF94s/UFF fallback, and "
+            "evaluated on the actual lowest-energy conformer id. EXPENSIVE "
+            "per molecule; n_conformers controls the geometry search. "
+            "Missing/error descriptor values remain NaN."
+        ),
+        unit=None,
+        cost="expensive",
+        missing_behavior="nan",
+        controls={"n_conformers": {"min": 1, "max": 10, "default": 3}},
+    ),
+    CatalogEntry(
         id="solv.rism_kh",
         kind="descriptor",
         family="solvation",
@@ -438,6 +461,7 @@ ENGINE_FAMILIES: dict[str, str] = {
     "fp.estate": "estate",
     "fp.erg": "erg",
     "d3.shape_3d": "shape_3d",
+    "d3.mordred_3d": "mordred_3d",
     "solv.rism_kh": "rism",
 }
 

@@ -614,31 +614,18 @@ def compute_maccs(smiles: pd.Series | list[str]) -> tuple[np.ndarray, list[int]]
     return matrix, valid_idx
 
 
-def _shape_vector(mol_h: Any, n_conformers: int) -> np.ndarray:
-    """Embed, optimise and describe one hydrogenated molecule in 3D.
+def _prepare_3d_conformer(mol_h: Any, n_conformers: int) -> int:
+    """Embed and optimise conformers, returning the actual lowest-energy conformer id.
 
-    The ``xxx.ipynb`` cell 6 pipeline: ETKDGv3 embedding at the fixed
-    seed 42 with ``n_conformers`` conformers, MMFF94s relaxation (200
-    iterations) with the UFF fallback the notebook carries, then the
-    nine :data:`D3D_COLUMNS` shape descriptors read off the
-    lowest-energy successfully optimised conformer.  The molecule must
-    already carry explicit hydrogens (``Chem.AddHs``).
-
-    Raises
-    ------
-    ValueError
-        When no conformer embeds, or neither force field can optimise
-        any conformer to a finite energy -- the caller decides the
-        failure policy (``compute_3d_descriptors`` keeps a NaN row).
+    ETKDGv3 uses the fixed seed 42. MMFF94s is preferred; UFF is the
+    fallback when MMFF typing/optimisation fails. A conformer that hits
+    the iteration cap (flag 1) remains usable when its energy is finite.
+    The returned id comes from RDKit's ``conf_ids`` list, not from the
+    position in a filtered energy list. The molecule must carry hydrogens.
     """
-    from rdkit.Chem import rdDistGeom, rdForceFieldHelpers, rdMolDescriptors
+    from rdkit.Chem import rdDistGeom, rdForceFieldHelpers
 
-    # rdDistGeom/rdForceFieldHelpers instead of the AllChem facade: the
-    # AllChem re-export module is what rdkit-stubs leaves untyped (the
-    # rism module's own pin -- same embedding calls, same stubs).
     params = rdDistGeom.ETKDGv3()
-    # rdkit-stubs types randomSeed as EmbedParameters (a stub bug); the
-    # runtime attribute is the integer RNG seed (the rism module's pin).
     params.randomSeed = 42  # type: ignore[assignment]
     conf_ids = list(
         rdDistGeom.EmbedMultipleConfs(mol_h, numConfs=n_conformers, params=params)
@@ -650,10 +637,6 @@ def _shape_vector(mol_h: Any, n_conformers: int) -> np.ndarray:
         results = rdForceFieldHelpers.MMFFOptimizeMoleculeConfs(
             mol_h, maxIters=200, mmffVariant="MMFF94s"
         )
-        # Flag -1 means the MMFF typing failed for that conformer (RDKit
-        # reports it as (-1, -1.0)) -- the sanity failure that triggers
-        # the notebook's UFF fallback, here detected explicitly instead
-        # of through the exception path alone.
         mmff_failed = any(flag < 0 for flag, _energy in results)
     except Exception:  # noqa: BLE001 — RDKit raises a zoo per molecule
         mmff_failed = True
@@ -666,11 +649,6 @@ def _shape_vector(mol_h: Any, n_conformers: int) -> np.ndarray:
                 f"neither MMFF nor UFF could optimise the molecule ({type(exc).__name__})"
             ) from exc
 
-    # Successfully optimised conformers: flag 0 (converged) or 1 (hit the
-    # iteration cap but still carries a valid optimised geometry+energy);
-    # only -1 (typing failure) is unusable.  The notebook filtered to
-    # flag == 0 alone, which empties the list whenever every conformer
-    # hits the cap and silently NaNs an optimisable molecule.
     usable = [
         (position, float(energy))
         for position, (flag, energy) in enumerate(results)
@@ -679,12 +657,14 @@ def _shape_vector(mol_h: Any, n_conformers: int) -> np.ndarray:
     if not usable:
         raise ValueError("no conformer optimised with a finite energy")
     best_position = min(usable, key=lambda pair: pair[1])[0]
-    # conf_ids is aligned with the conformer-list order (a freshly
-    # hydrogenated molecule numbers its conformers 0..n-1), mirroring
-    # the notebook's GetConformer(id=argmin) access.
-    conf_id = conf_ids[best_position]
-    # The calculator order matches D3D_COLUMNS exactly (the notebook's
-    # own dict literal, spelled as direct calls so rdkit-stubs types it).
+    return int(conf_ids[best_position])
+
+
+def _shape_vector(mol_h: Any, n_conformers: int) -> np.ndarray:
+    """Compute the nine RDKit 3D shape descriptors on the selected conformer."""
+    from rdkit.Chem import rdMolDescriptors
+
+    conf_id = _prepare_3d_conformer(mol_h, n_conformers)
     return np.asarray(
         [
             rdMolDescriptors.CalcAsphericity(mol_h, confId=conf_id),
@@ -699,7 +679,6 @@ def _shape_vector(mol_h: Any, n_conformers: int) -> np.ndarray:
         ],
         dtype=float,
     )
-
 
 def compute_3d_descriptors(
     smiles: pd.Series | list[str],

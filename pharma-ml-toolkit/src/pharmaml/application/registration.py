@@ -40,8 +40,10 @@ algorithm.
 
 from __future__ import annotations
 
+import hashlib
 import tempfile
 from collections.abc import Sequence
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Literal, cast
 
@@ -454,6 +456,22 @@ def register_family_feature_frame(
         out_frame.to_csv(path, index=False)
         data = path.read_bytes()
         dataset = load_dataset(path, target=target, task=task)
+    mordred_3d_columns = [
+        name for name in feature_names if name.startswith("mordred3d_")
+    ]
+    mordred_3d_provenance: dict[str, object] = {}
+    if "mordred_3d" in report.families:
+        try:
+            mordred_version = version("mordred")
+        except PackageNotFoundError:
+            mordred_version = "unknown"
+        mordred_3d_provenance = {
+            "mordred_version": mordred_version,
+            "mordred_3d_columns": len(mordred_3d_columns),
+            "mordred_3d_columns_sha256": hashlib.sha256(
+                "\n".join(mordred_3d_columns).encode("utf-8")
+            ).hexdigest(),
+        }
     provenance = {
         "kind": "derived-feature-frame",
         "source_dataset_id": dataset_id,
@@ -469,6 +487,7 @@ def register_family_feature_frame(
         "n_features": len(feature_names),
         "n_dropped": len(rejects),
         "family_failures": {str(k): int(v) for k, v in report.family_failures.items()},
+        **mordred_3d_provenance,
         "target": target,
     }
     record = store.register(

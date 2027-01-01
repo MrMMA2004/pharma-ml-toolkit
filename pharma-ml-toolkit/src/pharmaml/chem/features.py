@@ -189,6 +189,7 @@ import pandas as pd
 
 from pharmaml.chem._feature_vocab import (
     _D3D_FAMILY_COLUMNS,
+    DEFAULT_FEATURE_FAMILIES,
     _FAMILY_BITS,
     ATOMPAIR_BITS,
     AVALON_BITS,
@@ -239,6 +240,7 @@ __all__ = [
     "FAMILY_PREFIXES",
     "FCFP_BITS",
     "FEATURE_FAMILIES",
+    "DEFAULT_FEATURE_FAMILIES",
     "LAYERED_BITS",
     "MACCS_BITS",
     "MORGAN_BITS",
@@ -253,6 +255,7 @@ __all__ = [
     "VarianceFilterResult",
     "compute_feature_frame",
     "descriptor_catalog",
+    "mordred_3d_descriptor_names",
     "family_estimate",
     "family_of_column",
     "filter_low_variance",
@@ -286,10 +289,9 @@ class FeatureReport:
     family_failures:
         (part27 Phase 9) Mapping family name -> the number of KEPT rows
         whose block for that family is entirely NaN -- the per-family
-        honest failure accounting (the 3D families' convergence/failure
-        counts: a ``shape_3d``/``rism`` molecule whose embedding
-        pipeline failed keeps its row as all-NaN instead of dropping
-        it, and this count makes that visible per family).  Zero for
+        honest failure accounting (the ``shape_3d``, ``mordred_3d`` and
+        ``rism`` families keep a failed 3D row as all-NaN instead of
+        dropping it, and this count makes that visible per family).  Zero for
         every family whose computers either compute finite values or
         raise (a raised molecule is a ``dropped`` row, never a silent
         NaN).
@@ -701,6 +703,120 @@ def _shape3d_computer(n_conformers: int = 3) -> Callable[[Any], np.ndarray]:
     return _shape_computer(n_conformers)
 
 
+_MORDRED_3D_NAMES_CACHE: tuple[str, ...] | None = None
+
+
+def mordred_3d_descriptor_names() -> tuple[str, ...]:
+    """Return Mordred's exact ordered 3D descriptor inventory.
+
+    This is intentionally separate from the 2D Mordred descriptor set:
+    ``Calculator(..., ignore_3D=True)`` remains unchanged. The names
+    are discovered from the installed package so estimates and model
+    provenance cannot rely on a stale, hard-coded descriptor width.
+    """
+    global _MORDRED_3D_NAMES_CACHE
+    if _MORDRED_3D_NAMES_CACHE is None:
+        try:
+            from mordred import Calculator, descriptors
+        except ImportError as exc:
+            from pharmaml.exceptions import DependencyError
+
+            raise DependencyError(
+                "Mordred is required for the mordred_3d feature family. "
+                "Install the chemistry extra or use the Windows Studio installer."
+            ) from exc
+        try:
+            all_descriptors = Calculator(descriptors, ignore_3D=False).descriptors
+            names = tuple(
+                str(descriptor)
+                for descriptor in all_descriptors
+                if bool(getattr(descriptor, "require_3D", False))
+            )
+        except Exception as exc:  # noqa: BLE001 — third-party descriptor registration
+            from pharmaml.exceptions import DependencyError
+
+            raise DependencyError(
+                f"Unable to inspect the installed Mordred 3D descriptor inventory: {exc}"
+            ) from exc
+        if not names or len(names) != len(set(names)):
+            from pharmaml.exceptions import DependencyError
+
+            raise DependencyError(
+                "The installed Mordred package returned an empty or non-unique "
+                "3D descriptor inventory; the mordred_3d family is unavailable."
+            )
+        _MORDRED_3D_NAMES_CACHE = names
+    return _MORDRED_3D_NAMES_CACHE
+
+
+def _mordred3d_computer(
+    n_conformers: int,
+) -> tuple[list[str], Callable[[Any], np.ndarray]]:
+    """Build a thread-local Mordred 3D calculator with NaN failure semantics.
+
+    Mordred calculators and descriptor instances retain mutable per-call
+    caches/context. Each Joblib worker therefore creates its own descriptor
+    instances and calculator; sharing only a thread-local Calculator object
+    would still race if it reused Descriptor instances from another worker.
+    """
+    import threading
+
+    from pharmaml.chem.descriptors import _prepare_3d_conformer
+
+    try:
+        from mordred import Calculator, descriptors
+    except ImportError as exc:
+        from pharmaml.exceptions import DependencyError
+
+        raise DependencyError(
+            "Mordred is required for the mordred_3d feature family. "
+            "Install the chemistry extra or use the Windows Studio installer."
+        ) from exc
+
+    names = list(mordred_3d_descriptor_names())
+    state = threading.local()
+
+    def calculator_for_thread():
+        calculator = getattr(state, "calculator", None)
+        if calculator is None:
+            # Create Descriptor instances in this thread; never reuse mutable
+            # descriptor contexts created by another worker.
+            all_descriptors = Calculator(descriptors, ignore_3D=False)
+            selected = tuple(
+                descriptor
+                for descriptor in all_descriptors.descriptors
+                if bool(getattr(descriptor, "require_3D", False))
+            )
+            calculator = Calculator(selected)
+            if tuple(str(item) for item in calculator.descriptors) != tuple(names):
+                raise RuntimeError(
+                    "Mordred 3D descriptor inventory changed during worker setup"
+                )
+            state.calculator = calculator
+        return calculator
+
+    # Resolve package/runtime issues before scheduling worker molecules.
+    calculator_for_thread()
+
+    def mordred3d_vector(mol: Any) -> np.ndarray:
+        calculator = calculator_for_thread()
+        try:
+            from rdkit import Chem
+
+            mol_h = Chem.AddHs(Chem.Mol(mol))
+            conf_id = _prepare_3d_conformer(mol_h, n_conformers)
+            result = calculator(mol_h, id=conf_id)
+            values = result.fill_missing().asdict()
+            return np.asarray([values[name] for name in names], dtype=float)
+        except Exception as exc:  # noqa: BLE001 — molecule-specific RDKit/Mordred failures
+            _LOG.debug(
+                "Mordred 3D computation failed (%s: %s)", type(exc).__name__, exc
+            )
+            return np.full(len(names), np.nan, dtype=float)
+
+    return names, mordred3d_vector
+
+
 def _morgan_scaffold_computer(
     morgan_vector: Callable[[Any], np.ndarray],
 ) -> Callable[[Any], np.ndarray]:
@@ -752,12 +868,19 @@ def _unpack_vector(payload: object) -> np.ndarray:
 
 
 def _batch_config_fingerprint(
-    families: Sequence[str], n_conformers: int, width: int
+    families: Sequence[str],
+    n_conformers: int,
+    width: int,
+    columns: Sequence[str] = (),
 ) -> str:
-    """SHA-256 over the batch's config: family set, conformer count, and
-    the resulting column width (a resume must land the same columns)."""
+    """SHA-256 over the family/config and exact ordered output-column contract."""
     blob = json.dumps(
-        {"families": list(families), "n_conformers": int(n_conformers), "width": int(width)},
+        {
+            "families": list(families),
+            "n_conformers": int(n_conformers),
+            "width": int(width),
+            "columns": list(columns),
+        },
         sort_keys=True,
         separators=(",", ":"),
     )
@@ -801,13 +924,10 @@ def descriptor_catalog() -> list[str]:
 
 
 #: The knobs each family's computer actually consumes (part27 Phase 9 --
-#: the family-aware control schema).  A family absent from this table
-#: consumes NONE of the request knobs -- it is fixed-width and
-#: fixed-mode by the engine's design.  ``morgan_bits`` rides only the
-#: five ``_RADIUS_FAMILIES`` (the width-driving set); ``as_counts``
-#: flips the count-flavoured families; ``n_conformers`` bounds the
-#: ETKDG embedding of ``shape_3d`` only; ``descriptors`` subsets the
-#: ``descriptors`` family.
+#: the family-aware control schema). A family absent from this table
+#: consumes NONE of the request knobs. ``n_conformers`` bounds the
+#: ETKDG embedding of ``shape_3d`` and ``mordred_3d``; ``descriptors`
+#: subsets the ``descriptors`` family.
 _FAMILY_CONTROLS: dict[str, tuple[str, ...]] = {
     "descriptors": ("descriptors",),
     "ecfp": ("morgan_radius", "morgan_bits", "as_counts", "include_chirality"),
@@ -819,12 +939,13 @@ _FAMILY_CONTROLS: dict[str, tuple[str, ...]] = {
     "fcfp": ("morgan_radius", "morgan_bits", "include_chirality"),
     "fcfp_count": ("morgan_radius", "include_chirality"),
     "shape_3d": ("n_conformers",),
+    "mordred_3d": ("n_conformers",),
 }
 
 #: The two families whose computer embeds 3D geometry per molecule
 #: (ETKDGv3 conformers + force-field relax) -- the honest cost class
 #: the estimate reports instead of a fabricated wall-clock number.
-_EXPENSIVE_FAMILIES: tuple[str, ...] = ("shape_3d", "rism")
+_EXPENSIVE_FAMILIES: tuple[str, ...] = ("shape_3d", "mordred_3d", "rism")
 
 
 def family_estimate(config: FeatureConfig, n_rows: int) -> dict[str, Any]:
@@ -898,8 +1019,8 @@ def family_estimate(config: FeatureConfig, n_rows: int) -> dict[str, Any]:
             "arithmetic estimate: columns x rows x itemsize (the output "
             "frame's own float64); actual peak memory includes transient "
             "copies during computation. No wall-clock estimate is made -- "
-            "shape_3d and rism carry the expensive_per_molecule cost "
-            "class (per-molecule 3D embedding)."
+            "shape_3d, mordred_3d and rism carry the expensive_per_molecule "
+            "cost class (per-molecule 3D embedding)."
         ),
     }
 
@@ -971,7 +1092,7 @@ class FeatureConfig:
     ValueError: morgan_bits must be an integer in (0, 65536], got 0
     """
 
-    families: tuple[str, ...] = FEATURE_FAMILIES
+    families: tuple[str, ...] = DEFAULT_FEATURE_FAMILIES
     descriptors: tuple[str, ...] | None = None
     morgan_radius: int = MORGAN_RADIUS
     morgan_bits: int = MORGAN_BITS
@@ -1060,7 +1181,7 @@ def _descriptor_names_cached() -> tuple[str, ...]:
 
 def compute_feature_frame(
     smiles: Sequence[str],
-    families: Iterable[str] = FEATURE_FAMILIES,
+    families: Iterable[str] = DEFAULT_FEATURE_FAMILIES,
     n_conformers: int = 3,
     n_jobs: int = 1,
     progress: Callable[..., Any] | None = None,
@@ -1078,14 +1199,14 @@ def compute_feature_frame(
         SMILES strings, one per molecule (a DataFrame column works
         directly).  A bare string is rejected -- wrap it in a list.
     families:
-        Iterable of family names (default: all of
-        :data:`FEATURE_FAMILIES`).  Unknown names raise; duplicates are
+        Iterable of family names (default: the historical set
+        :data:`DEFAULT_FEATURE_FAMILIES`; Mordred 3D is opt-in).  Unknown names raise; duplicates are
         ignored.  The output column order is the CANONICAL
         :data:`FEATURE_FAMILIES` order regardless of the request order.
         Ignored when ``config`` is given (the config carries its own).
     n_conformers:
-        ETKDG conformer count for the ``shape_3d`` family only (the
-        ``xxx.ipynb`` cell 6 default 3); every other family ignores it.
+        ETKDG conformer count for the opt-in ``shape_3d`` and
+        ``mordred_3d`` families (default 3); every other family ignores it.
         Ignored when ``config`` is given.
     n_jobs:
         Worker count for the per-molecule loop, joblib convention
@@ -1400,7 +1521,9 @@ def compute_feature_frame(
             )
             manager = None  # type: ignore[assignment]
             spec = None  # type: ignore[assignment]
-        config_fp = _batch_config_fingerprint(requested, int(n_conformers), len(columns))
+        config_fp = _batch_config_fingerprint(
+            requested, int(n_conformers), len(columns), columns
+        )
         dataset_fp = _batch_dataset_fingerprint(smiles_list)
         if manager is not None and checkpoint_resume:
             try:
@@ -1718,6 +1841,9 @@ def _family_plan(
         computers["erg"] = _erg_computer()
     if "shape_3d" in requested:
         computers["shape_3d"] = _shape3d_computer(n_conformers)
+    mordred3d_names: list[str] = []
+    if "mordred_3d" in requested:
+        mordred3d_names, computers["mordred_3d"] = _mordred3d_computer(n_conformers)
 
     if "rdkit_fingerprint" in requested:
         from rdkit import Chem
@@ -1753,6 +1879,9 @@ def _family_plan(
             names = list(_D3D_FAMILY_COLUMNS)
             width = len(names)
             columns.extend(names)
+        elif family == "mordred_3d":
+            width = len(mordred3d_names)
+            columns.extend(f"mordred3d_{name}" for name in mordred3d_names)
         elif config is not None and family in _RADIUS_FAMILIES:
             # (part8 Phase D) the overridden width drives the column
             # count; count mode keeps the SAME names (the vocabulary is

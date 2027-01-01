@@ -8,9 +8,8 @@ importable from both ``features`` (the compute hub, which re-exports the
 public names for its unchanged ``__all__``) and ``feature_select`` (the
 selection family) without any import cycle.
 """
-#: The twenty feature families, in canonical output order (the two 3D
-#: geometry descriptor families, ``shape_3d`` and ``rism``, close the
-#: frame -- ``rism`` last, the historical tail of the vocabulary).
+#: The twenty-one feature families, in canonical output order. The
+#: historical twenty-family default is retained; Mordred 3D is opt-in.
 FEATURE_FAMILIES: tuple[str, ...] = (
     "descriptors",
     "atompair_count",
@@ -31,7 +30,14 @@ FEATURE_FAMILIES: tuple[str, ...] = (
     "estate",
     "erg",
     "shape_3d",
+    "mordred_3d",
     "rism",
+)
+
+#: Default feature selection preserves the historical optional-dependency
+#: contract. Mordred 3D is opt-in, even though it is a first-class family.
+DEFAULT_FEATURE_FAMILIES: tuple[str, ...] = tuple(
+    family for family in FEATURE_FAMILIES if family != "mordred_3d"
 )
 
 #: Column-name prefix of every family (unique, no prefix is a prefix of
@@ -56,6 +62,7 @@ FAMILY_PREFIXES: dict[str, str] = {
     "estate": "estate_bit_",
     "erg": "erg_",
     "shape_3d": "d3d_",
+    "mordred_3d": "mordred3d_",
     "rism": "rism_",
 }
 
