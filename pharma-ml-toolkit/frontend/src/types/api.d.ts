@@ -9110,6 +9110,10 @@ export interface components {
              * @default false
              */
             as_counts: boolean;
+            /** Catalog Selection */
+            catalog_selection?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Column */
             column?: string | null;
             /** Dataset Id */
@@ -9348,6 +9352,10 @@ export interface components {
              * @default false
              */
             as_counts: boolean;
+            /** Catalog Selection */
+            catalog_selection?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Column */
             column?: string | null;
             /** Dataset Id */

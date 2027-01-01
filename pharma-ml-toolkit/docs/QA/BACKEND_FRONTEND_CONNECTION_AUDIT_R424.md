@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`dff90055` — the real app assembled in-memory, the committed contract
+`f70cc321` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -102,7 +102,7 @@ of feature/hook modules importing the client).
 | 131 | POST | `/api/v1/artifacts/figure` | `src/pharmaml/api/routes/artifacts.py:349` | `services/dl/client.ts:1155 dlApi()`<br>`services/docking/client.ts:1290 dockingApi()`<br>`services/generative/client.ts:1039 generativeApi()`<br>`services/generative/client.ts:1092 generativeApi()`<br>`services/pkpd/client.ts:912 pkpdApi()`<br>`services/pkpd/client.ts:961 pkpdApi()` | ✓ | ✓ | ✓ | 39 | **CONNECTED** |
 | 135 | POST | `/api/v1/artifacts/import-bundle` | `src/pharmaml/api/routes/artifacts.py:462` | `services/artifacts/client.ts:337 artifactsApi()` | ✓ | — | ✓ | 55 | **CONNECTED** |
 | 133 | POST | `/api/v1/artifacts/model` | `src/pharmaml/api/routes/artifacts.py:367` | `services/dl/client.ts:1182 dlApi()`<br>`services/ml/client.ts:3248 mlApi()`<br>`services/ml/client.ts:4161 mlApi()`<br>`services/ml/client.ts:4303 mlApi()` | ✓ | ✓ | ✓ | 81 | **CONNECTED** |
-| 132 | POST | `/api/v1/artifacts/table` | `src/pharmaml/api/routes/artifacts.py:358` | `features/datasets/DatasetsPage.tsx:1980 DatasetsPage()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
+| 132 | POST | `/api/v1/artifacts/table` | `src/pharmaml/api/routes/artifacts.py:358` | `features/datasets/DatasetsPage.tsx:2065 DatasetsPage()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
 | 137 | GET | `/api/v1/artifacts/workflow-summary` | `src/pharmaml/api/routes/artifacts.py:677` | `services/artifacts/client.ts:246 artifactsApi()` | ✓ | — | ✓ | 55 | **CONNECTED** |
 | 140 | DELETE | `/api/v1/artifacts/{artifact_id}` | `src/pharmaml/api/routes/artifacts.py:800` | `services/artifacts/client.ts:285 artifactsApi()` | ✓ | ✓ | ✓ | 55 | **CONNECTED** |
 | 138 | GET | `/api/v1/artifacts/{artifact_id}` | `src/pharmaml/api/routes/artifacts.py:689` | `services/artifacts/client.ts:277 artifactsApi()` | ✓ | ✓ | ✓ | 55 | **CONNECTED** |
@@ -111,21 +111,21 @@ of feature/hook modules importing the client).
 | 32 | POST | `/api/v1/biology/analyze` | `src/pharmaml/api/routes/biology.py:161` | `services/biology/client.ts:39 biologyApi()` | ✓ | — | ✓ | 1 | **CONNECTED** |
 | 2 | GET | `/api/v1/capabilities` | `src/pharmaml/api/routes/capabilities.py:23` | `services/capabilities/client.ts:175 capabilities()` | ✓ | ✓ | ✓ | 2 | **CONNECTED** |
 | 3 | GET | `/api/v1/capabilities/{capability_id}` | `src/pharmaml/api/routes/capabilities.py:48` | `services/capabilities/client.ts:239 capability()` | ✓ | ✓ | ✓ | 2 | **CONNECTED** |
-| 36 | GET | `/api/v1/chemistry/descriptor-catalog` | `src/pharmaml/api/routes/chemistry.py:476` | `services/chemistry/client.ts:1023 catalogApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 37 | POST | `/api/v1/chemistry/descriptor-estimate` | `src/pharmaml/api/routes/chemistry.py:491` | `services/chemistry/client.ts:1031 catalogApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 38 | POST | `/api/v1/chemistry/descriptors` | `src/pharmaml/api/routes/chemistry.py:498` | `services/chemistry/client.ts:330 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 43 | POST | `/api/v1/chemistry/feature-frames/estimate` | `src/pharmaml/api/routes/chemistry.py:968` | `services/chemistry/client.ts:505 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 42 | POST | `/api/v1/chemistry/feature-frames/register` | `src/pharmaml/api/routes/chemistry.py:831` | `services/chemistry/client.ts:466 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 39 | POST | `/api/v1/chemistry/fingerprints` | `src/pharmaml/api/routes/chemistry.py:525` | `services/chemistry/client.ts:357 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 41 | POST | `/api/v1/chemistry/frames/register` | `src/pharmaml/api/routes/chemistry.py:620` | `services/chemistry/client.ts:425 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 45 | POST | `/api/v1/chemistry/sa-score` | `src/pharmaml/api/routes/chemistry.py:1079` | `services/chemistry/client.ts:1109 saScoreApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 46 | POST | `/api/v1/chemistry/sar/mmp` | `src/pharmaml/api/routes/chemistry.py:1188` | `services/chemistry/client.ts:551 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 47 | POST | `/api/v1/chemistry/sar/rgroups` | `src/pharmaml/api/routes/chemistry.py:1245` | `services/chemistry/client.ts:574 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 48 | POST | `/api/v1/chemistry/scaffold-network` | `src/pharmaml/api/routes/chemistry.py:1318` | `services/chemistry/client.ts:595 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 50 | POST | `/api/v1/chemistry/similarity/benchmark` | `src/pharmaml/api/routes/chemistry.py:1550` | `services/chemistry/client.ts:651 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 49 | POST | `/api/v1/chemistry/similarity/scan` | `src/pharmaml/api/routes/chemistry.py:1435` | `services/chemistry/client.ts:631 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 40 | POST | `/api/v1/chemistry/standardize` | `src/pharmaml/api/routes/chemistry.py:558` | `services/chemistry/client.ts:387 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
-| 44 | POST | `/api/v1/chemistry/structure/svg` | `src/pharmaml/api/routes/chemistry.py:1027` | `services/chemistry/client.ts:528 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 36 | GET | `/api/v1/chemistry/descriptor-catalog` | `src/pharmaml/api/routes/chemistry.py:484` | `services/chemistry/client.ts:1071 catalogApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 37 | POST | `/api/v1/chemistry/descriptor-estimate` | `src/pharmaml/api/routes/chemistry.py:499` | `services/chemistry/client.ts:1079 catalogApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 38 | POST | `/api/v1/chemistry/descriptors` | `src/pharmaml/api/routes/chemistry.py:506` | `services/chemistry/client.ts:338 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 43 | POST | `/api/v1/chemistry/feature-frames/estimate` | `src/pharmaml/api/routes/chemistry.py:1050` | `services/chemistry/client.ts:519 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 42 | POST | `/api/v1/chemistry/feature-frames/register` | `src/pharmaml/api/routes/chemistry.py:881` | `services/chemistry/client.ts:480 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 39 | POST | `/api/v1/chemistry/fingerprints` | `src/pharmaml/api/routes/chemistry.py:533` | `services/chemistry/client.ts:365 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 41 | POST | `/api/v1/chemistry/frames/register` | `src/pharmaml/api/routes/chemistry.py:628` | `services/chemistry/client.ts:436 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 45 | POST | `/api/v1/chemistry/sa-score` | `src/pharmaml/api/routes/chemistry.py:1161` | `services/chemistry/client.ts:1157 saScoreApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 46 | POST | `/api/v1/chemistry/sar/mmp` | `src/pharmaml/api/routes/chemistry.py:1270` | `services/chemistry/client.ts:565 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 47 | POST | `/api/v1/chemistry/sar/rgroups` | `src/pharmaml/api/routes/chemistry.py:1327` | `services/chemistry/client.ts:588 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 48 | POST | `/api/v1/chemistry/scaffold-network` | `src/pharmaml/api/routes/chemistry.py:1400` | `services/chemistry/client.ts:609 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 50 | POST | `/api/v1/chemistry/similarity/benchmark` | `src/pharmaml/api/routes/chemistry.py:1632` | `services/chemistry/client.ts:665 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 49 | POST | `/api/v1/chemistry/similarity/scan` | `src/pharmaml/api/routes/chemistry.py:1517` | `services/chemistry/client.ts:645 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 40 | POST | `/api/v1/chemistry/standardize` | `src/pharmaml/api/routes/chemistry.py:566` | `services/chemistry/client.ts:395 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
+| 44 | POST | `/api/v1/chemistry/structure/svg` | `src/pharmaml/api/routes/chemistry.py:1109` | `services/chemistry/client.ts:542 chemistryApi()` | ✓ | ✓ | ✓ | 10 | **CONNECTED** |
 | 82 | GET | `/api/v1/cleaning` | `src/pharmaml/api/routes/cleaning.py:147` | `services/ml/dataCleaning.ts:282 cleaningApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 84 | POST | `/api/v1/cleaning/apply` | `src/pharmaml/api/routes/cleaning.py:166` | `services/ml/dataCleaning.ts:328 cleaningApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 86 | GET | `/api/v1/cleaning/derived` | `src/pharmaml/api/routes/cleaning.py:211` | `services/ml/dataCleaning.ts:358 cleaningApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
@@ -361,8 +361,8 @@ of feature/hook modules importing the client).
 | 227 | POST | `/api/v1/visualization/matrix` | `src/pharmaml/api/routes/visualization.py:1274` | `services/visualization/imageLab.ts:108 imageLabApi()` | ✓ | ✓ | ✓ | 2 | **CONNECTED** |
 | 225 | POST | `/api/v1/visualization/md-series` | `src/pharmaml/api/routes/visualization.py:982` | `services/md/client.ts:1131 mdApi()`<br>`services/visualization/client.ts:629 vizApi()` | ✓ | — | ✓ | 13 | **CONNECTED** |
 | 230 | POST | `/api/v1/visualization/report` | `src/pharmaml/api/routes/visualization.py:1652` | `services/visualization/client.ts:731 vizApi()` | ✓ | — | ✓ | 8 | **CONNECTED** |
-| 221 | POST | `/api/v1/visualization/stat` | `src/pharmaml/api/routes/visualization.py:557` | `features/datasets/DatasetsPage.tsx:1802 DatasetsPage()`<br>`services/visualization/client.ts:522 vizApi()` | ✓ | ✓ | ✓ | 11 | **CONNECTED** |
-| 229 | POST | `/api/v1/visualization/table` | `src/pharmaml/api/routes/visualization.py:1513` | `features/datasets/DatasetsPage.tsx:1523 DatasetsPage()`<br>`features/dl/DLPage.tsx:1987 DLPage()`<br>`features/ml/MLPage.tsx:3542 MLPage()`<br>`services/docking/client.ts:1384 dockingApi()`<br>`services/generative/client.ts:1125 generativeApi()`<br>`services/md/client.ts:1164 mdApi()`<br>`services/pkpd/client.ts:998 pkpdApi()`<br>`services/visualization/client.ts:698 vizApi()` | ✓ | ✓ | ✓ | 46 | **CONNECTED** |
+| 221 | POST | `/api/v1/visualization/stat` | `src/pharmaml/api/routes/visualization.py:557` | `features/datasets/DatasetsPage.tsx:1887 DatasetsPage()`<br>`services/visualization/client.ts:522 vizApi()` | ✓ | ✓ | ✓ | 11 | **CONNECTED** |
+| 229 | POST | `/api/v1/visualization/table` | `src/pharmaml/api/routes/visualization.py:1513` | `features/datasets/DatasetsPage.tsx:1527 DatasetsPage()`<br>`features/dl/DLPage.tsx:1987 DLPage()`<br>`features/ml/MLPage.tsx:3542 MLPage()`<br>`services/docking/client.ts:1384 dockingApi()`<br>`services/generative/client.ts:1125 generativeApi()`<br>`services/md/client.ts:1164 mdApi()`<br>`services/pkpd/client.ts:998 pkpdApi()`<br>`services/visualization/client.ts:698 vizApi()` | ✓ | ✓ | ✓ | 46 | **CONNECTED** |
 | 278 | POST | `/api/v1/workflow/assets` | `src/pharmaml/api/routes/workflow.py:386` | `services/ml/client.ts:4505 mlApi()` | ✓ | ✓ | ✓ | 70 | **CONNECTED** |
 | 288 | POST | `/api/v1/workflow/compare` | `src/pharmaml/api/routes/workflow.py:820` | `services/ml/client.ts:4472 mlApi()` | ✓ | — | ✓ | 70 | **CONNECTED** |
 | 277 | POST | `/api/v1/workflow/preflight` | `src/pharmaml/api/routes/workflow.py:371` | `services/ml/client.ts:4489 mlApi()` | ✓ | ✓ | ✓ | 70 | **CONNECTED** |
@@ -455,4 +455,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `dff90055` — round 424 (the 217th recorded run).
+Generated at HEAD `f70cc321` — round 424 (the 217th recorded run).

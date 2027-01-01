@@ -5937,6 +5937,23 @@
             "title": "As Counts",
             "type": "boolean"
           },
+          "catalog_selection": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Selection"
+          },
           "column": {
             "anyOf": [
               {
@@ -6433,6 +6450,23 @@
             "default": false,
             "title": "As Counts",
             "type": "boolean"
+          },
+          "catalog_selection": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Catalog Selection"
           },
           "column": {
             "anyOf": [
