@@ -50,6 +50,7 @@ class TestEstimateCoversEveryFamily:
             assert entry["cost"] in {"linear", "expensive_per_molecule"}
 
     def test_fixed_family_widths_mirror_the_vocabulary(self):
+        pytest.importorskip("mordred")
         est = _estimate(["maccs", "estate", "erg", "shape_3d", "mordred_3d", "rism"])
         fam = est["families"]
         assert fam["maccs"]["width"] == _FAMILY_BITS["maccs"] == 167
@@ -87,6 +88,7 @@ class TestControlSchemaGuards:
         )
 
     def test_n_conformers_belong_to_the_3d_geometry_families_only(self):
+        pytest.importorskip("mordred")
         est = _estimate(["shape_3d", "mordred_3d"])
         assert est["families"]["shape_3d"]["controls"] == ["n_conformers"]
         assert est["families"]["mordred_3d"]["controls"] == ["n_conformers"]

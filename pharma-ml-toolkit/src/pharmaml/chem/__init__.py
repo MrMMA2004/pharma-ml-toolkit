@@ -42,8 +42,14 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "FAMILY_PREFIXES": ("pharmaml.chem.features", "FAMILY_PREFIXES"),
     "FCFP_BITS": ("pharmaml.chem.features", "FCFP_BITS"),
     "FEATURE_FAMILIES": ("pharmaml.chem.features", "FEATURE_FAMILIES"),
-    "DEFAULT_FEATURE_FAMILIES": ("pharmaml.chem.features", "DEFAULT_FEATURE_FAMILIES"),
-    "mordred_3d_descriptor_names": ("pharmaml.chem.features", "mordred_3d_descriptor_names"),
+    "DEFAULT_FEATURE_FAMILIES": (
+        "pharmaml.chem.features",
+        "DEFAULT_FEATURE_FAMILIES",
+    ),
+    "mordred_3d_descriptor_names": (
+        "pharmaml.chem.features",
+        "mordred_3d_descriptor_names",
+    ),
     "FeatureReport": ("pharmaml.chem.features", "FeatureReport"),
     "FeatureSelection": ("pharmaml.chem.features", "FeatureSelection"),
     "GridSelections": ("pharmaml.chem.molgrid", "GridSelections"),

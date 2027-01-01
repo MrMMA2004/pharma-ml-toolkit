@@ -178,6 +178,10 @@ class TestModuleContract:
     """The published constants must match the binding API contract exactly."""
 
     def test_feature_families_canonical_order(self) -> None:
+        assert len(FEATURE_FAMILIES) == 21
+        assert len(DEFAULT_FEATURE_FAMILIES) == 20
+        assert "mordred_3d" in FEATURE_FAMILIES
+        assert "mordred_3d" not in DEFAULT_FEATURE_FAMILIES
         assert FEATURE_FAMILIES == (
             "descriptors",
             "atompair_count",
