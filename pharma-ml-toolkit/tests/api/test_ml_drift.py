@@ -162,6 +162,74 @@ def test_model_reference_lane_uses_the_training_dataset(client):
     assert stable and stable[0]["verdict"] == "stable"
 
 
+def test_imported_model_without_training_dataset_requires_explicit_dataset_reference(client):
+    a, b = _reference_pair()
+    reference = _upload(client, _frame_csv(a, b), "ref.csv")
+    rng = np.random.default_rng(26)
+    current = _upload(
+        client,
+        _frame_csv(rng.normal(2.5, 1.0, 400), rng.normal(5.0, 2.0, 400)),
+        "current.csv",
+    )
+
+    trained = client.post(
+        "/api/v1/ml/train",
+        headers=auth_headers(),
+        json={
+            "dataset_id": reference["dataset_id"],
+            "model": "random_forest",
+            "task": "regression",
+            "mode": "sync",
+        },
+    )
+    assert trained.status_code == 200, trained.text
+    original_model_id = trained.json()["model"]["model_id"]
+
+    exported = client.post(
+        "/api/v1/artifacts/model",
+        headers=auth_headers(),
+        json={"model_id": original_model_id, "filename": "drift-reference"},
+    )
+    assert exported.status_code == 200, exported.text
+    artifact = exported.json()["artifact"]
+    download = client.get(
+        f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+        headers=auth_headers(),
+    )
+    assert download.status_code == 200, download.text
+
+    imported = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={
+            "file": (
+                "drift-reference.joblib",
+                download.content,
+                "application/octet-stream",
+            )
+        },
+    )
+    assert imported.status_code == 200, imported.text
+    imported_model = imported.json()["model"]
+    assert imported_model["dataset_id"] is None
+
+    model_reference = _drift(
+        client,
+        model_id=imported_model["model_id"],
+        new_dataset_id=current["dataset_id"],
+    )
+    assert model_reference.status_code == 422
+    assert "carries no training dataset_id" in model_reference.json()["detail"]
+
+    explicit_dataset_reference = _drift_ok(
+        client,
+        dataset_id=reference["dataset_id"],
+        new_dataset_id=current["dataset_id"],
+    )
+    assert explicit_dataset_reference["reference"]["kind"] == "dataset"
+    assert explicit_dataset_reference["reference"]["dataset_id"] == reference["dataset_id"]
+
+
 def test_reference_is_exactly_one_source(client):
     """both/neither is the route's own 422, message verbatim."""
     r = _drift(client, model_id="m-1", dataset_id="d-1",
