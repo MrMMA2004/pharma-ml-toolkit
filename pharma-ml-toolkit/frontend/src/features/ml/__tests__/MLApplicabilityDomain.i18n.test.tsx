@@ -561,6 +561,34 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
     expect(williamsNote.textContent ?? "").toContain("plot_williams");
   });
 
+  it("keeps multi-response bundles out of the scalar estimator AD and Williams routes", async () => {
+    const multiresponseModel = {
+      ...TRAINED,
+      task: "multiresponse-regression",
+      target: null,
+      n_train_rows: 0,
+    };
+    mlMocks.trained.mockResolvedValue({ models: [multiresponseModel] });
+    mlMocks.trainedView.mockResolvedValue(multiresponseModel);
+    await openAdWithModel();
+
+    expect(
+      screen.getByText(en.mlApplicabilityDomain.adUnsupportedModelNote),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: en.mlApplicabilityDomain.assembleButton }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: en.mlApplicabilityDomain.analyzeButton }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(en.mlApplicabilityDomain.williamsNotRegressionNote),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: en.mlApplicabilityDomain.williamsButton }),
+    ).not.toBeInTheDocument();
+  });
+
   it("does not substitute a prediction batch for an imported model's missing training baseline", async () => {
     mlMocks.trained.mockResolvedValue({ models: [IMPORTED_TRAINED] });
     mlMocks.trainedView.mockResolvedValue(IMPORTED_TRAINED);
