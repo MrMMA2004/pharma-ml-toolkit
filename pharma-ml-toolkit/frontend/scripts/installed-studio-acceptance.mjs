@@ -535,6 +535,109 @@ async function runImportedStatPlotsSmoke(page, report) {
   };
 }
 
+async function runInstalledOfflineConnectorSmoke(page, report) {
+  const datasetsButton = page.getByRole("button", {
+    name: workspacePattern("Datasets"),
+  }).first();
+  await datasetsButton.click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^\\d+ · Import$/i }).first()
+    .click({ timeout: 15_000 });
+
+  const panel = page.locator(
+    'section[aria-label="External connectors (offline CSV)"]',
+  );
+  await panel.waitFor({ state: "visible", timeout: 30_000 });
+
+  const outputDirectory = process.env.RUNNER_TEMP ?? process.cwd();
+  const inputPath = path.join(outputDirectory, "pharmaml-installed-pubchem.csv");
+  const savedPath = path.join(outputDirectory, "pharmaml-installed-pubchem-mapped.csv");
+  await writeFile(
+    inputPath,
+    [
+      "SMILES,CID,IUPACName,MolecularWeight",
+      "CCO,702,ethanol,46.07",
+      "CCC,7843,propane,44.10",
+      "c1ccccc1,241,benzene,78.11",
+      ",999,missing-smiles,1",
+      "",
+    ].join("\\n"),
+    "utf8",
+  );
+
+  await panel.getByLabel("Source dump").selectOption("pubchem");
+  await panel.getByLabel("Local compound CSV file").setInputFiles(inputPath);
+  await panel.getByLabel("Target column (optional)").fill("molecular_weight");
+  await panel.getByLabel("Task").selectOption("regression");
+
+  const responsePromise = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/v1/connectors/pubchem/import") &&
+      response.request().method() === "POST",
+    { timeout: 120_000 },
+  );
+  await panel.getByRole("button", { name: "Map and cache CSV", exact: true })
+    .click({ timeout: 30_000 });
+  const response = await responsePromise;
+  if (!response.ok()) {
+    throw new Error("Installed PubChem connector returned HTTP " + response.status() + ".");
+  }
+  const payload = await response.json();
+  if (
+    payload.connector !== "pubchem-csv" ||
+    payload.rows_in !== 4 ||
+    payload.rows_out !== 3 ||
+    payload.rows_dropped_missing_smiles !== 1 ||
+    payload.dataset?.target !== "molecular_weight" ||
+    payload.dataset?.derived?.workflow !== "connectors"
+  ) {
+    throw new Error(
+      "Installed PubChem connector response failed its source, row-accounting or dataset-provenance contract: " +
+      JSON.stringify(payload),
+    );
+  }
+  await panel.getByRole("status").waitFor({ state: "visible", timeout: 30_000 });
+  await panel.getByText(payload.dataset.name + " (" + payload.dataset.dataset_id + ")", {
+    exact: false,
+  }).waitFor({ state: "visible", timeout: 30_000 });
+  await panel.getByRole("button", { name: "Select dataset", exact: true })
+    .click({ timeout: 30_000 });
+
+  const saveAutomation = startNativeSaveDialogAutomation(savedPath);
+  await panel.getByRole("button", { name: "Download mapped CSV", exact: true })
+    .click({ timeout: 30_000 });
+  const dialogEvidence = await saveAutomation.result;
+  const savedStats = await stat(savedPath);
+  const savedBytes = await readFile(savedPath);
+  const savedSha256 = createHash("sha256").update(savedBytes).digest("hex");
+  const csv = savedBytes.toString("utf8");
+  if (
+    savedStats.size <= 0 ||
+    savedStats.size !== savedBytes.length ||
+    savedSha256 !== payload.artifact?.sha256 ||
+    dialogEvidence.sha256 !== savedSha256 ||
+    !csv.startsWith("smiles,pubchem_cid,name,molecular_formula,molecular_weight")
+  ) {
+    throw new Error(
+      "Installed connector artifact failed the native Save dialog, canonical-column or SHA-256 read-back check.",
+    );
+  }
+  report.checks.installedOfflineConnectorImport = {
+    connector: payload.connector,
+    source_rows: payload.rows_in,
+    mapped_rows: payload.rows_out,
+    dropped_missing_smiles: payload.rows_dropped_missing_smiles,
+    dataset_id: payload.dataset.dataset_id,
+    target: payload.dataset.target,
+    artifact_id: payload.artifact.artifact_id,
+    artifact_sha256: payload.artifact.sha256,
+    saved_path: savedPath,
+    saved_size_bytes: savedStats.size,
+    read_back_sha256: savedSha256,
+    native_save_dialog: dialogEvidence,
+  };
+  return report.checks.installedOfflineConnectorImport;
+}
+
 async function runTopKSmoke(page, datasetId, datasetName) {
   const machineLearning = page.getByRole("button", {
     name: workspacePattern("Machine Learning"),
@@ -1018,7 +1121,7 @@ async function main() {
     report.checks.installedDatasetInspectAndPreview = true;
     report.checks.installedVisualizationAndDownloadSurfaces = true;
 
-    await runImportedStatPlotsSmoke(page, report);
+    await runInstalledOfflineConnectorSmoke(page, report);\n    await runImportedStatPlotsSmoke(page, report);
     const importedDataset = report.checks.installedImportedDatasetStatPlots;
     if (!importedDataset?.dataset_id) {
       throw new Error("The imported QSAR dataset id was not recorded for Top-K validation.");
