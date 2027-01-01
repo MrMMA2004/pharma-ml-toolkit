@@ -175,3 +175,4 @@ scratch/quarantine_datasets_table_only_r767/test_datasets_table_only.py
 scratch/quarantine_playground_r770/playground.py
 scratch/quarantine_playground_r770/test_playground.py
 scratch/quarantine_playground_r770/MANIFEST-sha256.txt
+.git-token
