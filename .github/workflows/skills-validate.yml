@@ -2,9 +2,9 @@ name: skills-validate
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/part37-phase3-topk-selected-features-2027-01-01]
   pull_request:
-    branches: [main]
+    branches: [main, feat/part37-phase3-topk-selected-features-2027-01-01]
   workflow_dispatch:
 
 permissions:

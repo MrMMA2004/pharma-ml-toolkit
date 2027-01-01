@@ -24,11 +24,11 @@ import json
 import tempfile
 from math import ceil
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import pandas as pd
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from pharmaml.chem.converters import prepare_pic50_dataset, sdf_to_table, smi_to_csv
 from pharmaml.chem.csv_standardize import detect_smiles_column
@@ -36,6 +36,7 @@ from pharmaml.data import load_dataset, split_table
 from pharmaml.data_profiling import profile_frame
 from pharmaml.data_quality import data_quality_report
 from pharmaml.exceptions import DataValidationError
+from pharmaml.ml.feature_selection import top_k_report
 from pharmaml.utils.io import safe_filename, write_table
 
 # part29 Phase H — the splits engine (the measured 342 ms sklearn chain
@@ -1198,9 +1199,10 @@ class DatasetFeatureProjectionRequest(BaseModel):
     selected_columns: list[str] = Field(min_length=1, max_length=5000)
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     method: Literal["f_classif", "mutual_info", "variance", "redundancy"]
-    k: int = Field(ge=1, le=5000)
-    cv: int | None = Field(default=None, ge=2, le=10)
-    random_state: int | None = None
+    k: StrictInt = Field(ge=1, le=5000)
+    cv: StrictInt | None = Field(default=None, ge=2, le=10)
+    random_state: StrictInt | None = Field(default=None, ge=0, le=2**32 - 1)
+    selection_report: dict[str, Any]
 
 
 @router.post("/{dataset_id}/select-features")
@@ -1269,7 +1271,79 @@ def project_selected_features(
             detail="Unsupervised feature-selection provenance must not claim CV folds.",
         )
 
-    ordered_columns = [*req.selected_columns, target]
+    # Never trust a browser-supplied selection summary. Recompute the full
+    # report from the exact registered source and compare canonical JSON
+    # before permitting an immutable projection to be registered.
+    try:
+        expected_report = top_k_report(
+            source.X,
+            source.y if req.method in {"f_classif", "mutual_info"} else None,
+            k=req.k,
+            method=req.method,
+            cv=req.cv if req.cv is not None else 5,
+            random_state=req.random_state,
+            task=source.task,
+        )
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    expected_report.update({
+        "dataset_id": dataset_id,
+        "source_dataset_sha256": source.sha256,
+        "target": source.target,
+        "task": source.task,
+        "n_rows": len(source.X),
+    })
+    try:
+        expected_report_json = json.dumps(
+            expected_report,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        supplied_report_json = json.dumps(
+            req.selection_report,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="The supplied Top-K report is not canonical JSON data.",
+        ) from exc
+    if supplied_report_json != expected_report_json:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "The supplied Top-K report does not match a fresh calculation "
+                "on the exact source dataset and requested parameters. Re-run selection."
+            ),
+        )
+    stable_columns = expected_report.get("selected_columns")
+    if not isinstance(stable_columns, list) or set(req.selected_columns) != set(stable_columns):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "selected_columns must be exactly the stable Top-K set emitted "
+                "by the verified report; order may be chosen explicitly."
+            ),
+        )
+
+    selection_report_sha256 = hashlib.sha256(
+        expected_report_json.encode("utf-8")
+    ).hexdigest()
+    # Keep source metadata/identifier columns in the derived frame, but
+    # exclude them from the model matrix. Numeric identifiers can otherwise
+    # be mistaken for candidate predictors after the CSV round-trip.
+    feature_column_set = set(source.X.columns)
+    metadata_columns = [
+        str(column)
+        for column in source.frame.columns
+        if column != target and column not in feature_column_set
+    ]
+    ordered_columns = [*req.selected_columns, *metadata_columns, target]
     projected = source.frame.loc[:, ordered_columns].copy()
     if projected.empty or len(projected) != len(source.frame):
         raise HTTPException(
@@ -1302,12 +1376,24 @@ def project_selected_features(
             csv_path,
             target=target,
             task=source.task,
+            drop_cols=metadata_columns,
         )
     if len(derived_dataset.frame) != len(source.frame):
         raise HTTPException(
             status_code=422,
             detail="The derived dataset loader changed the row count; the source was left untouched.",
         )
+
+    # Preserve the source's non-feature columns as metadata, not predictors.
+    derived_dataset.dropped_columns = list(metadata_columns)
+
+    # CSV transports cell values and column order, not the source table's
+    # index. Restore the exact row identifiers on every Dataset view so
+    # downstream ML/DL consumers retain the source alignment contract.
+    source_row_index = projected.index.copy()
+    derived_dataset.frame.index = source_row_index.copy()
+    derived_dataset.X.index = source_row_index.copy()
+    derived_dataset.y.index = source_row_index.copy()
     if list(derived_dataset.X.columns) != req.selected_columns:
         raise HTTPException(
             status_code=422,
@@ -1325,6 +1411,8 @@ def project_selected_features(
             ),
         )
 
+    source_provenance = source.derived if isinstance(source.derived, dict) else {}
+    derived_dataset_sha256 = hashlib.sha256(raw_bytes).hexdigest()
     provenance = {
         "workflow": "ml",
         "kind": "feature-selected",
@@ -1332,7 +1420,10 @@ def project_selected_features(
         "source_dataset_sha256": source.sha256,
         "source_row_count": len(source.frame),
         "source_row_order_sha256": row_order_digest,
+        "source_row_index_name": source.frame.index.name,
+        "source_row_index_dtype": str(source.frame.index.dtype),
         "projected_values_sha256": projected_values_sha256,
+        "derived_dataset_sha256": derived_dataset_sha256,
         "selected_columns": list(req.selected_columns),
         "target": target,
         "task": source.task,
@@ -1340,6 +1431,11 @@ def project_selected_features(
         "selection_k": req.k,
         "selection_cv": req.cv,
         "selection_random_state": req.random_state,
+        "selection_split_strategy": expected_report.get("split_strategy"),
+        "selection_split_fingerprint": expected_report.get("split_fingerprint"),
+        "selection_report_sha256": selection_report_sha256,
+        "selection_report": expected_report,
+        "feature_catalog_version": source_provenance.get("feature_catalog_version"),
         "row_order_preserved": True,
         "target_preserved": True,
         "missing_values_preserved": True,

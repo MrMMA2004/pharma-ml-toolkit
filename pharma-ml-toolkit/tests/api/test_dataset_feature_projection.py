@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
@@ -36,27 +37,58 @@ def upload_source(client: TestClient) -> tuple[str, dict]:
     return view["dataset_id"], view
 
 
+def _selection_report(
+    client: TestClient,
+    dataset_id: str,
+    *,
+    method: str,
+    k: int,
+    cv: int | None,
+    random_state: int | None = 42,
+) -> dict:
+    response = client.post(
+        "/api/v1/ml/feature-selection",
+        headers=auth_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "k": k,
+            "method": method,
+            "cv": cv,
+            "random_state": random_state,
+            "mode": "sync",
+        },
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["report"]
+
+
 class TestDatasetFeatureProjection:
     def test_apply_selected_features_registers_immutable_ordered_dataset(self, client: TestClient):
         source_id, source = upload_source(client)
+        report = _selection_report(
+            client, source_id, method="f_classif", k=2, cv=3, random_state=42
+        )
+        selected_columns = list(reversed(report["selected_columns"]))
+        assert len(selected_columns) == 2
         response = client.post(
             f"/api/v1/datasets/{source_id}/select-features",
             headers=auth_headers(),
             json={
-                "selected_columns": ["x2", "x1"],
+                "selected_columns": selected_columns,
                 "source_sha256": source["sha256"],
                 "method": "f_classif",
                 "k": 2,
                 "cv": 3,
                 "random_state": 42,
+                "selection_report": report,
             },
         )
         assert response.status_code == 200, response.text
         body = response.json()
         derived = body["dataset"]
         assert derived["dataset_id"] != source_id
-        assert derived["columns"] == ["x2", "x1", "y"]
-        assert derived["feature_names"] == ["x2", "x1"]
+        assert derived["columns"] == [*selected_columns, "y"]
+        assert derived["feature_names"] == selected_columns
         assert derived["target"] == "y"
         assert derived["task"] == "classification"
         assert derived["shape"][0] == source["shape"][0] == 24
@@ -66,6 +98,9 @@ class TestDatasetFeatureProjection:
         assert body["provenance"]["row_order_preserved"] is True
         assert body["provenance"]["target_preserved"] is True
         assert body["provenance"]["missing_values_preserved"] is True
+        assert body["provenance"]["selection_report"] == report
+        assert body["provenance"]["selection_report_sha256"]
+        assert body["provenance"]["selection_split_fingerprint"] == report["split_fingerprint"]
 
         source_after = client.get(
             f"/api/v1/datasets/{source_id}", headers=auth_headers()
@@ -86,6 +121,133 @@ class TestDatasetFeatureProjection:
         ]
         assert body["provenance"]["projected_values_sha256"]
 
+    def test_preserves_non_default_source_row_identifiers_and_hashes_derived_bytes(self, client: TestClient):
+        source_id, source = upload_source(client)
+        source_record = client.app.state.dataset_store.get(source_id)
+        assert source_record is not None
+        source_index = pd.Index(
+            [f"compound-{row * 7 + 11}" for row in range(len(source_record.frame))],
+            name="source_row_id",
+        )
+        source_record.frame.index = source_index.copy()
+        source_record.X.index = source_index.copy()
+        source_record.y.index = source_index.copy()
+
+        report = _selection_report(
+            client, source_id, method="variance", k=2, cv=None
+        )
+        response = client.post(
+            f"/api/v1/datasets/{source_id}/select-features",
+            headers=auth_headers(),
+            json={
+                "selected_columns": report["selected_columns"],
+                "source_sha256": source["sha256"],
+                "method": "variance",
+                "k": 2,
+                "cv": None,
+                "random_state": 42,
+                "selection_report": report,
+            },
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        derived_id = body["dataset"]["dataset_id"]
+        derived_record = client.app.state.dataset_store.get(derived_id)
+        assert derived_record is not None
+        assert derived_record.frame.index.equals(source_index)
+        assert derived_record.X.index.equals(source_index)
+        assert derived_record.y.index.equals(source_index)
+        assert body["provenance"]["source_row_index_name"] == "source_row_id"
+        assert body["provenance"]["source_row_index_dtype"] == str(source_index.dtype)
+        assert body["provenance"]["derived_dataset_sha256"] == derived_record.sha256
+        assert body["provenance"]["row_order_preserved"] is True
+
+    def test_preserves_source_identifier_and_smiles_columns_as_metadata(self, client: TestClient):
+        rows = ["compound_id,smiles,x1,x2,x3,y"]
+        for index in range(24):
+            rows.append(
+                f"cmp-{index},{'C' * (index + 1)},{index},{index * 2},{index % 3},{index % 2}"
+            )
+        response = client.post(
+            "/api/v1/datasets",
+            headers=auth_headers(),
+            files={
+                "file": (
+                    "metadata-source.csv",
+                    io.BytesIO(("\n".join(rows) + "\n").encode()),
+                    "text/csv",
+                )
+            },
+            data={"target": "y", "task": "classification", "mode": "sync"},
+        )
+        assert response.status_code == 200, response.text
+        source = response.json()["dataset"]
+        source_id = source["dataset_id"]
+        report = _selection_report(
+            client, source_id, method="variance", k=2, cv=None
+        )
+
+        projected = client.post(
+            f"/api/v1/datasets/{source_id}/select-features",
+            headers=auth_headers(),
+            json={
+                "selected_columns": report["selected_columns"],
+                "source_sha256": source["sha256"],
+                "method": "variance",
+                "k": 2,
+                "cv": None,
+                "random_state": 42,
+                "selection_report": report,
+            },
+        )
+        assert projected.status_code == 200, projected.text
+
+        derived_id = projected.json()["dataset"]["dataset_id"]
+        derived = client.app.state.dataset_store.get(derived_id)
+        original = client.app.state.dataset_store.get(source_id)
+        assert derived is not None and original is not None
+        assert derived.frame["compound_id"].tolist() == [
+            f"cmp-{index}" for index in range(24)
+        ]
+        assert derived.frame["smiles"].tolist() == [
+            "C" * (index + 1) for index in range(24)
+        ]
+        assert list(derived.X.columns) == report["selected_columns"]
+        assert derived.dropped_columns == ["compound_id", "smiles"]
+        assert list(original.frame.columns) == [
+            "compound_id", "smiles", "x1", "x2", "x3", "y"
+        ]
+
+    def test_rejects_tampered_selection_report_without_registering_projection(self, client: TestClient):
+        source_id, source = upload_source(client)
+        report = _selection_report(
+            client, source_id, method="f_classif", k=2, cv=3, random_state=42
+        )
+        # Keep the stable feature set intact, but forge a fold training score.
+        report["per_fold"][0]["scores"]["x1"] += 123.0
+        before = len(
+            client.get("/api/v1/datasets", headers=auth_headers()).json()["datasets"]
+        )
+        response = client.post(
+            f"/api/v1/datasets/{source_id}/select-features",
+            headers=auth_headers(),
+            json={
+                "selected_columns": report["selected_columns"],
+                "source_sha256": source["sha256"],
+                "method": "f_classif",
+                "k": 2,
+                "cv": 3,
+                "random_state": 42,
+                "selection_report": report,
+            },
+        )
+        assert response.status_code == 409
+        assert "does not match a fresh calculation" in response.json()["detail"]
+        after = len(
+            client.get("/api/v1/datasets", headers=auth_headers()).json()["datasets"]
+        )
+        assert after == before
+
     def test_preserves_missing_feature_cells_and_original_target(self, client: TestClient):
         rows = ["x1,x2,y", "1,,0", "2,4,1", "3,6,0"]
         response = client.post(
@@ -96,6 +258,9 @@ class TestDatasetFeatureProjection:
         )
         assert response.status_code == 200, response.text
         source = response.json()["dataset"]
+        report = _selection_report(
+            client, source["dataset_id"], method="variance", k=2, cv=None
+        )
         projected = client.post(
             f"/api/v1/datasets/{source['dataset_id']}/select-features",
             headers=auth_headers(),
@@ -105,6 +270,8 @@ class TestDatasetFeatureProjection:
                 "method": "variance",
                 "k": 2,
                 "cv": None,
+                "random_state": 42,
+                "selection_report": report,
             },
         )
         assert projected.status_code == 200, projected.text
@@ -122,7 +289,10 @@ class TestDatasetFeatureProjection:
         assert projected.json()["provenance"]["missing_values_preserved"] is True
 
     def test_rejects_stale_source_hash_without_registering(self, client: TestClient):
-        source_id, _ = upload_source(client)
+        source_id, source = upload_source(client)
+        report = _selection_report(
+            client, source_id, method="variance", k=1, cv=None
+        )
         before = len(client.get("/api/v1/datasets", headers=auth_headers()).json()["datasets"])
         response = client.post(
             f"/api/v1/datasets/{source_id}/select-features",
@@ -133,6 +303,8 @@ class TestDatasetFeatureProjection:
                 "method": "variance",
                 "k": 1,
                 "cv": None,
+                "random_state": 42,
+                "selection_report": report,
             },
         )
         assert response.status_code == 409
@@ -166,9 +338,18 @@ class TestDatasetFeatureProjection:
     )
     def test_rejects_invalid_projection_contract(self, client: TestClient, payload, detail):
         source_id, source = upload_source(client)
+        method = payload["method"]
+        report = _selection_report(
+            client,
+            source_id,
+            method=method,
+            k=2 if method == "variance" else 1,
+            cv=3 if method == "f_classif" else None,
+        )
         request = {
             **payload,
             "source_sha256": source["sha256"],
+            "selection_report": report,
         }
         response = client.post(
             f"/api/v1/datasets/{source_id}/select-features",

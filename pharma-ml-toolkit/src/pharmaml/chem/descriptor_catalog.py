@@ -64,6 +64,11 @@ class CatalogEntry:
             "cost": self.cost,
             "missing_behavior": self.missing_behavior,
             "controls": dict(self.controls),
+            # The catalog is the routing authority; clients must not
+            # maintain a second stable-ID -> engine-family lookup.
+            "engine_family": ENGINE_FAMILIES.get(self.id),
+            "apply_route": catalog_apply_route(self.id, self.kind),
+            "compute_kind": _QUICK_FINGERPRINT_KINDS.get(self.id),
         }
 
 
@@ -253,12 +258,16 @@ _FEATURE_FRAME_ENTRIES: list[CatalogEntry] = [
         description=(
             "The count flavour of the feature-invariant circular "
             "fingerprint (the playground's fcfp_count family) — one "
-            "uint32 per folded environment, fixed fold length 2048."
+            "uint32 per folded environment, fixed fold length 2048. "
+            "Radius and chirality use the shared Morgan-style controls."
         ),
         unit=None,
         cost="cheap",
         missing_behavior="row_dropped",
-        controls={},
+        controls={
+            "radius": {"min": 0, "max": 6, "default": 2},
+            "chirality": {"default": False},
+        },
     ),
     CatalogEntry(
         id="fp.topological_torsion",
@@ -584,28 +593,180 @@ def get_entry(entry_id: str) -> CatalogEntry:
 def _normalize_selection(
     selection: list[Any],
 ) -> list[tuple[CatalogEntry, dict[str, Any]]]:
-    """Accept plain id strings or ``{"id": ..., "params": {...}}``"""
+    """Accept plain ID strings or {"id": ..., "params": {...}} objects."""
     normalized: list[tuple[CatalogEntry, dict[str, Any]]] = []
     for item in selection:
         if isinstance(item, str):
-            normalized.append((get_entry(item), {}))
+            entry, params = get_entry(item), {}
         elif isinstance(item, dict) and "id" in item:
             entry = get_entry(str(item["id"]))
-            params = dict(item.get("params") or {})
-            unknown = sorted(set(params) - set(entry.controls))
-            if unknown:
+            raw_params = item.get("params") or {}
+            if not isinstance(raw_params, dict):
                 raise DataValidationError(
-                    f"control(s) {', '.join(unknown)} are not declared for "
-                    f"{entry.id!r} ({entry.family} family) -- declared "
-                    f"controls: {', '.join(sorted(entry.controls)) or 'none'}"
+                    f"params for {entry.id!r} must be an object"
                 )
-            normalized.append((entry, params))
+            params = dict(raw_params)
         else:
             raise DataValidationError(
-                f"selection entries must be catalog id strings or "
+                f"selection entries must be catalog ID strings or "
                 f"{{'id': ..., 'params': ...}} objects, got {item!r}"
             )
+
+        unknown = sorted(set(params) - set(entry.controls))
+        if unknown:
+            raise DataValidationError(
+                f"control(s) {', '.join(unknown)} are not declared for "
+                f"{entry.id!r} ({entry.family} family) -- declared "
+                f"controls: {', '.join(sorted(entry.controls)) or 'none'}"
+            )
+        for control, value in params.items():
+            schema = entry.controls[control]
+            default = schema.get("default")
+            if isinstance(default, bool):
+                if not isinstance(value, bool):
+                    raise DataValidationError(
+                        f"{control} for {entry.id!r} must be a boolean"
+                    )
+            elif "min" in schema or "max" in schema:
+                if isinstance(value, bool) or not isinstance(value, int):
+                    raise DataValidationError(
+                        f"{control} for {entry.id!r} must be an integer"
+                    )
+                if "min" in schema and value < schema["min"]:
+                    raise DataValidationError(
+                        f"{control} for {entry.id!r} must be >= {schema['min']}"
+                    )
+                if "max" in schema and value > schema["max"]:
+                    raise DataValidationError(
+                        f"{control} for {entry.id!r} must be <= {schema['max']}"
+                    )
+        normalized.append((entry, params))
     return normalized
+
+
+#: The quick DS-3 endpoint computes one of these four fingerprint kinds.
+_QUICK_FINGERPRINT_KINDS: dict[str, str] = {
+    "fp.morgan": "morgan",
+    "fp.rdkit": "rdkit",
+    "fp.atom_pair": "atom_pair",
+    "fp.avalon": "avalon",
+}
+
+
+def catalog_apply_route(entry_id: str, kind: str) -> str | None:
+    """Return the existing registration route for one stable catalog ID."""
+    if kind == "descriptor" and entry_id.startswith("rdkit."):
+        return "descriptors"
+    if kind == "fingerprint" and entry_id in _QUICK_FINGERPRINT_KINDS:
+        return "frames"
+    if entry_id in ENGINE_FAMILIES:
+        return "feature-frames"
+    return None
+
+
+def resolve_catalog_apply_selection(
+    selection: list[Any], *, route: str
+) -> dict[str, Any]:
+    """Resolve catalog IDs and declared controls to an existing engine.
+
+    Shared FeatureConfig knobs must agree across all selected families.
+    The quick DS-3 route accepts one catalog item because it computes one
+    fingerprint kind per derived dataset. Unsupported or mixed-route
+    selections fail before the source dataset is touched.
+    """
+    if route not in {"frames", "feature-frames"}:
+        raise DataValidationError(f"unsupported catalog apply route {route!r}")
+    if not selection:
+        raise DataValidationError("catalog selection is empty")
+    normalized = _normalize_selection(selection)
+    ids = [entry.id for entry, _ in normalized]
+    if len(ids) != len(set(ids)):
+        raise DataValidationError("catalog selection must not repeat an entry")
+    routes = [catalog_apply_route(entry.id, entry.kind) for entry, _ in normalized]
+    if any(item_route != route for item_route in routes):
+        raise DataValidationError(
+            f"catalog selection does not belong to the {route!r} registration route"
+        )
+
+    selection_record = [
+        {
+            "id": entry.id,
+            "engine_family": ENGINE_FAMILIES.get(entry.id),
+            "params": {
+                name: params.get(name, schema.get("default"))
+                for name, schema in entry.controls.items()
+            },
+        }
+        for entry, params in normalized
+    ]
+
+    if route == "frames":
+        if len(normalized) != 1:
+            raise DataValidationError(
+                "the quick fingerprint registration route accepts one catalog entry at a time"
+            )
+        entry, params = normalized[0]
+        effective = {
+            name: params.get(name, schema.get("default"))
+            for name, schema in entry.controls.items()
+        }
+        return {
+            "kind": _QUICK_FINGERPRINT_KINDS[entry.id],
+            "radius": effective.get("radius", 2),
+            "n_bits": effective.get("n_bits", 2048),
+            "as_counts": effective.get("counts", False),
+            "include_chirality": effective.get("chirality", False),
+            "families": [],
+            "catalog_selection": selection_record,
+        }
+
+    families: list[str] = []
+    merged: dict[str, Any] = {}
+    control_names = {
+        "radius": "morgan_radius",
+        "n_bits": "morgan_bits",
+        "counts": "as_counts",
+        "chirality": "include_chirality",
+        "n_conformers": "n_conformers",
+    }
+    defaults = {
+        "morgan_radius": 2,
+        "morgan_bits": 2048,
+        "as_counts": False,
+        "include_chirality": False,
+        "n_conformers": 3,
+    }
+    for entry, params in normalized:
+        engine_family = ENGINE_FAMILIES.get(entry.id)
+        if engine_family is None:
+            raise DataValidationError(
+                f"catalog entry {entry.id!r} has no feature-frame engine mapping"
+            )
+        if engine_family in families:
+            raise DataValidationError(
+                f"catalog selection maps more than once to engine family {engine_family!r}"
+            )
+        families.append(engine_family)
+        for control, schema in entry.controls.items():
+            engine_control = control_names[control]
+            value = params.get(control, schema.get("default"))
+            if engine_control in merged and merged[engine_control] != value:
+                raise DataValidationError(
+                    f"selected catalog entries request conflicting {control} values"
+                )
+            merged[engine_control] = value
+    defaults.update(merged)
+    return {
+        "kind": None,
+        "radius": defaults["morgan_radius"],
+        "n_bits": defaults["morgan_bits"],
+        "as_counts": defaults["as_counts"],
+        "include_chirality": defaults["include_chirality"],
+        "n_conformers": defaults["n_conformers"],
+        "families": families,
+        "catalog_selection": selection_record,
+    }
+
 
 
 def estimate_selection(

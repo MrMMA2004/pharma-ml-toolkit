@@ -68,8 +68,14 @@ export function FeatureSelectionLane({
   readonly onResult?: (payload: StageResultPayload | null) => void;
   readonly onDerivedDataset?: (dataset: DatasetView) => void;
 }) {
-  const [method, setMethod] = useState<MethodValue>("f_classif");
-  const [kText, setKText] = useState("5");
+  const [method, setMethod] = useState<MethodValue>(
+    selected?.task === "regression" ? "mutual_info" : "f_classif",
+  );
+  const [runMode, setRunMode] = useState<"job" | "sync">("job");
+  const [kText, setKText] = useState(() =>
+    String(Math.min(5, selected?.feature_names.length ?? 5)),
+  );
+  const [kTouched, setKTouched] = useState(false);
   const [cvText, setCvText] = useState("5");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +90,28 @@ export function FeatureSelectionLane({
   // job effect read the binding before initialization in isolated tests.
   const { t } = useTranslation();
   const featureSelectionStrings = t.mlFeatureSelection;
+  const supervised = method === "f_classif" || method === "mutual_info";
+
+  useEffect(() => {
+    if (selected === null || selected.target === null || selected.task === null) {
+      if (supervised) setMethod("variance");
+    } else if (selected.task === "regression" && method === "f_classif") {
+      setMethod("mutual_info");
+    }
+    // Only adjust the untouched default when a dataset is first selected or
+    // replaced. A user-entered k is never silently clamped.
+    if (selected !== null && !kTouched) {
+      setKText(String(Math.min(5, selected.feature_names.length)));
+    }
+  }, [
+    selected?.dataset_id,
+    selected?.feature_names.length,
+    selected?.task,
+    selected?.target,
+    method,
+    supervised,
+    kTouched,
+  ]);
 
   // (r778 heal — the part36 lane lifecycle restored onto the topk apply base,
   // the r777 union resolution) the job lane: the run may return a job ticket
@@ -117,18 +145,50 @@ export function FeatureSelectionLane({
       onResult(null);
       return;
     }
-    const rows: Record<string, unknown>[] = report.frequency.map((entry) => ({
-      feature: entry.feature,
-      folds_selected: entry.foldsSelected,
-      score: report.scores?.[entry.feature] ?? null,
-      method: report.method,
-      k: report.k,
-      cv: report.cv,
-      selected: report.selectedColumns.includes(entry.feature),
-      claims_predictive_relevance: report.claimsPredictiveRelevance,
-      selection_note: report.selectionNote,
-      fewer_than_k_reason: report.fewerThanKReason,
-    }));
+    const rows: Record<string, unknown>[] = [
+      {
+        section: "top-k summary",
+        dataset_id: report.datasetId,
+        source_dataset_sha256: report.sourceDatasetSha256,
+        target: report.target,
+        task: report.task,
+        n_rows: report.nRows,
+        method: report.method,
+        k: report.k,
+        cv: report.cv,
+        random_state: report.randomState,
+        split_strategy: report.splitStrategy,
+        split_fingerprint: report.splitFingerprint,
+        selected_columns: [...report.selectedColumns],
+        scores: report.scores,
+        score_spread: report.scoreSpread,
+        selection_note: report.selectionNote,
+        claims_predictive_relevance: report.claimsPredictiveRelevance,
+      },
+      ...report.perFold.map((fold) => ({
+        section: "top-k fold",
+        fold: fold.fold,
+        train_rows: fold.trainRows,
+        validation_rows: fold.validationRows,
+        train_indices_sha256: fold.trainIndicesSha256,
+        validation_indices_sha256: fold.validationIndicesSha256,
+        split_sha256: fold.splitSha256,
+        selected: [...fold.selected],
+        scores: fold.scores,
+      })),
+      ...report.frequency.map((entry) => ({
+        feature: entry.feature,
+        folds_selected: entry.foldsSelected,
+        score: report.scores?.[entry.feature] ?? null,
+        method: report.method,
+        k: report.k,
+        cv: report.cv,
+        selected: report.selectedColumns.includes(entry.feature),
+        claims_predictive_relevance: report.claimsPredictiveRelevance,
+        selection_note: report.selectionNote,
+        fewer_than_k_reason: report.fewerThanKReason,
+      })),
+    ];
     if (appliedDataset !== null) {
       rows.push({
         section: "applied feature selection",
@@ -202,8 +262,16 @@ export function FeatureSelectionLane({
       setError(featureSelectionStrings.kInvalid);
       return;
     }
-    const cv = Number(cvText.trim());
-    if (!Number.isInteger(cv) || cv < 2 || cv > 10) {
+    if (k > selected.feature_names.length) {
+      setError(featureSelectionStrings.kExceedsFeatureCount);
+      return;
+    }
+    if (supervised && (selected.target === null || selected.task === null)) {
+      setError(featureSelectionStrings.needSupervisedTarget);
+      return;
+    }
+    const cv = supervised ? Number(cvText.trim()) : null;
+    if (supervised && (cv === null || !Number.isInteger(cv) || cv < 2 || cv > 10)) {
       setError(featureSelectionStrings.cvInvalid);
       return;
     }
@@ -223,7 +291,7 @@ export function FeatureSelectionLane({
         k,
         method,
         cv,
-        mode: "sync",
+        mode: runMode,
       });
       if (response.mode === "sync") {
         setReport(response.report);
@@ -236,7 +304,7 @@ export function FeatureSelectionLane({
     } finally {
       setBusy(false);
     }
-  }, [selected, kText, cvText, method]);
+  }, [selected, kText, cvText, method, supervised, runMode, featureSelectionStrings]);
 
   const applySelection = useCallback(async () => {
     if (selected === null || report === null) {
@@ -274,6 +342,7 @@ export function FeatureSelectionLane({
         k: report.k,
         cv: report.cv,
         randomState: report.randomState,
+        selectionReport: report.wireReport,
       });
       setAppliedDataset(result.dataset);
       onDerivedDataset?.(result.dataset);
@@ -283,8 +352,6 @@ export function FeatureSelectionLane({
       setApplyBusy(false);
     }
   }, [selected, report, reportSourceSha256, onDerivedDataset]);
-
-  const supervised = method === "f_classif" || method === "mutual_info";
 
   return (
     <Card>
@@ -300,6 +367,18 @@ export function FeatureSelectionLane({
       <CardContent className="grid gap-4">
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-xs text-[var(--color-muted-foreground)]">
+            {featureSelectionStrings.runModeLabel}
+            <select
+              value={runMode}
+              onChange={(event) => setRunMode(event.target.value as "job" | "sync")}
+              className={`ml-2 ${SELECT_CLASS}`}
+              aria-label={featureSelectionStrings.runModeLabel}
+            >
+              <option value="job">{featureSelectionStrings.runModeJob}</option>
+              <option value="sync">{featureSelectionStrings.runModeSync}</option>
+            </select>
+          </label>
+          <label className="text-xs text-[var(--color-muted-foreground)]">
             {featureSelectionStrings.methodLabel}
             <select
               value={method}
@@ -307,10 +386,10 @@ export function FeatureSelectionLane({
               className={`ml-2 ${SELECT_CLASS}`}
               aria-label={featureSelectionStrings.selectionMethodAria}
             >
-              <option value="f_classif">
+              <option value="f_classif" disabled={selected?.task !== "classification" || selected?.target === null}>
                 {featureSelectionStrings.methodOptionFClassif}
               </option>
-              <option value="mutual_info">
+              <option value="mutual_info" disabled={selected?.task == null || selected?.target === null}>
                 {featureSelectionStrings.methodOptionMutualInfo}
               </option>
               <option value="variance">
@@ -325,7 +404,10 @@ export function FeatureSelectionLane({
             k
             <input
               value={kText}
-              onChange={(event) => setKText(event.target.value)}
+              onChange={(event) => {
+                  setKTouched(true);
+                  setKText(event.target.value);
+                }}
               className={`ml-2 ${INPUT_CLASS}`}
               aria-label={featureSelectionStrings.topKAria}
             />
@@ -445,9 +527,13 @@ export function FeatureSelectionLane({
                         {featureSelectionStrings.headerFeature}
                       </th>
                       <th scope="col" className="px-3 py-2 font-medium">
-                        {supervised
-                          ? featureSelectionStrings.headerFoldsSelected
-                          : featureSelectionStrings.headerVarianceScore}
+                        {featureSelectionStrings.headerMeanScore}
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        {featureSelectionStrings.headerScoreSpread}
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-medium">
+                        {featureSelectionStrings.headerFoldsSelected}
                       </th>
                       {supervised ? (
                         <th scope="col" className="px-3 py-2 font-medium">
@@ -461,9 +547,13 @@ export function FeatureSelectionLane({
                       <tr key={row.feature}>
                         <td className="px-3 py-1.5 font-mono">{row.feature}</td>
                         <td className="px-3 py-1.5 tabular-nums">
-                          {supervised
-                            ? `${row.foldsSelected}/${report.cv ?? "cv"}`
-                            : report.scores?.[row.feature]?.toFixed(4) ?? "—"}
+                          {report.scores?.[row.feature]?.toFixed(4) ?? "—"}
+                        </td>
+                        <td className="px-3 py-1.5 tabular-nums">
+                          {report.scoreSpread?.[row.feature]?.toFixed(4) ?? "—"}
+                        </td>
+                        <td className="px-3 py-1.5 tabular-nums">
+                          {supervised ? `${row.foldsSelected}/${report.cv ?? "cv"}` : row.foldsSelected}
                         </td>
                         {supervised ? (
                           <td className="px-3 py-1.5 font-mono text-[11px] text-[var(--color-muted-foreground)]">

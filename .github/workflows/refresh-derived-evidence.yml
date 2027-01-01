@@ -2,7 +2,7 @@ name: Refresh derived API and QA evidence
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/part37-phase3-topk-selected-features-2027-01-01]
     paths:
       - "pharma-ml-toolkit/src/pharmaml/api/routes/**"
       - "pharma-ml-toolkit/frontend/src/services/**"
@@ -22,21 +22,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  refresh-and-commit:
-    name: Regenerate and commit derived API/QA files
+  refresh-and-verify:
+    name: Regenerate and verify derived API/QA files
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
-      contents: write
+      contents: read
     defaults:
       run:
         working-directory: pharma-ml-toolkit
     steps:
-      - name: Checkout the exact PR source revision
+      - name: Checkout the PR merge revision (base plus source branch)
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
       - name: Set up Python
@@ -75,65 +74,16 @@ jobs:
           python tools/connection_audit.py --report
           python tools/connection_audit.py --check
 
-      - name: Commit only the generated, verified files to the PR head
-        shell: bash
-        env:
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          current_sha="$(git rev-parse HEAD)"
-          if [[ "$current_sha" != "$PR_HEAD_SHA" ]]; then
-            echo "::error::The checked-out source revision does not match the PR event payload."
-            exit 1
-          fi
-
-          generated_paths=(
-            contracts/openapi.json
-            frontend/src/types/api.d.ts
+      - name: Retain generated QA evidence for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-qa-evidence-${{ github.event.pull_request.number }}-${{ github.run_id }}
+          path: |
             docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
             docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md
-          )
-          git add "${generated_paths[@]}"
+          if-no-files-found: error
+          retention-days: 7
 
-          if git diff --cached --quiet; then
-            echo "Generated API and QA evidence is already current."
-            exit 0
-          fi
-
-          # The Studio frontend CI lane can generate and publish the exact
-          # same outputs concurrently. Never overwrite a newer branch tip:
-          # continue only when the generated files already byte-match it.
-          git fetch --no-tags origin "refs/heads/$PR_BRANCH"
-          remote_sha="$(git rev-parse FETCH_HEAD)"
-          if [[ "$remote_sha" != "$PR_HEAD_SHA" ]]; then
-            remote_matches=true
-            for file in "${generated_paths[@]}"; do
-              if [[ "$file" == "docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md" ]]; then
-                # Studio frontend may run on a synthetic PR merge ref, while
-                # this workflow checks out the PR head. The report embeds that
-                # source SHA in two provenance labels; normalize only those
-                # volatile labels, then compare the remaining report exactly.
-                if ! diff -u \
-                  <(git show "$remote_sha:pharma-ml-toolkit/$file" | sed -E 's/HEAD `[0-9a-f]{8}`/HEAD `REVISION`/g') \
-                  <(sed -E 's/HEAD `[0-9a-f]{8}`/HEAD `REVISION`/g' "$file"); then
-                  remote_matches=false
-                  break
-                fi
-              elif ! git show "$remote_sha:pharma-ml-toolkit/$file" | cmp -s - "$file"; then
-                remote_matches=false
-                break
-              fi
-            done
-            if [[ "$remote_matches" == true ]]; then
-              echo "PR branch advanced to $remote_sha; all generated API/QA files already match. Skipping the redundant commit."
-              exit 0
-            fi
-            echo "::error::PR branch advanced to $remote_sha and generated outputs differ; refusing to overwrite newer work."
-            exit 1
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(ci): refresh generated API contract and QA evidence"
-          git push origin "HEAD:refs/heads/$PR_BRANCH"
+      - name: Verify generated API and QA evidence against the committed PR head
+        run: python tools/verify_derived_evidence.py

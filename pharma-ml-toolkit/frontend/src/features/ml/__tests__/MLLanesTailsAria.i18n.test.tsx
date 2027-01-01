@@ -397,6 +397,7 @@ describe("the ML page's five small-lane ARIA tails under the live locale (r588)"
 
     // the frequency table's aria renders with the report: the click
     // drive sends the machine request vocabulary (f_classif, k, cv)
+    await userEvent.selectOptions(screen.getByLabelText("Execution mode"), "sync");
     await userEvent.click(
       screen.getByRole("button", { name: en.mlFeatureSelection.runButton }),
     );
@@ -406,7 +407,7 @@ describe("the ML page's five small-lane ARIA tails under the live locale (r588)"
     await waitFor(() => {
       expect(mlMocks.featureSelection.mock.calls[0]?.[0]).toMatchObject({
         datasetId: "ds-tails",
-        k: 5,
+        k: 3,
         method: "f_classif",
         cv: 5,
         mode: "sync",

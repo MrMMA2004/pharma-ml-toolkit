@@ -52,6 +52,7 @@ import { SimilarityBenchmarkPanel } from "@/features/datasets/SimilarityBenchmar
 import {
   chemistryApi,
   CHEMISTRY_MAX_SMILES,
+  type CatalogApplySelection,
   type DescriptorFrame,
   FEATURE_FRAME_FAMILIES,
   type FeatureFrameEstimate,
@@ -60,6 +61,7 @@ import {
   type FingerprintMatrix,
   type FramesFeaturization,
   type FramesRegisterReport,
+  type SelectedCatalogEntry,
   type StandardizeOp,
   type StandardizeRejectedRow,
   type StandardizeReport,
@@ -723,6 +725,8 @@ export function DatasetsPage({
   // the R433 feature-frame mode (the playground's 20 families over
   // the same derived-registration lane)
   const [regFeaturization, setRegFeaturization] = useState<RegisterFeaturization>("descriptors");
+  const [catalogFingerprintSelection, setCatalogFingerprintSelection] =
+    useState<readonly CatalogApplySelection[] | null>(null);
   const [ffFamilies, setFfFamilies] = useState<readonly FeatureFrameFamily[]>(["ecfp"]);
   // The 3D shape family exposes the backend ETKDG conformer count (1–10).
   const [ffConformerText, setFfConformerText] = useState("3");
@@ -1567,6 +1571,85 @@ export function DatasetsPage({
     }
   }, [computedExportArtifact]);
 
+  // Apply a stable catalog selection to the existing DS-3 registration lane.
+  // Route and engine family are supplied by the backend catalog, not
+  // reconstructed from a duplicate frontend ID map.
+  const applyCatalogFeatures = useCallback(
+    (entries: readonly SelectedCatalogEntry[]) => {
+      const firstEntry = entries[0];
+      if (firstEntry === undefined) return;
+      const route = firstEntry.apply_route;
+      const params = entries.map((entry) => entry.params);
+      // The backend merges shared FeatureConfig controls across selected
+      // families. Mirror that merge here: the first selected family may
+      // not declare a control that a later selected family does declare.
+      const numberValue = (name: string, fallback: number) => {
+        const value = params
+          .map((entry) => entry[name])
+          .find((item): item is number => typeof item === "number");
+        return value ?? fallback;
+      };
+      const booleanValue = (name: string, fallback: boolean) => {
+        const value = params
+          .map((entry) => entry[name])
+          .find((item): item is boolean => typeof item === "boolean");
+        return value ?? fallback;
+      };
+
+      setCatalogColumns(null);
+      setCatalogFingerprintSelection(
+        entries.map(({ id, params: selectedParams }) => ({
+          id,
+          params: selectedParams,
+        })),
+      );
+      setRegError(null);
+      setRegReport(null);
+      setFfReport(null);
+      setRegJobId(null);
+
+      if (route === "frames") {
+        if (firstEntry.compute_kind === null) {
+          setCatalogFingerprintSelection(null);
+          setRegError("The catalog entry has no quick fingerprint engine mapping.");
+          return;
+        }
+        setRegFeaturization("fingerprints");
+        setFpKind(firstEntry.compute_kind);
+        setRadius(numberValue("radius", 2));
+        setNBits(numberValue("n_bits", 2048));
+        setAsCounts(booleanValue("counts", false));
+        setIncludeChirality(booleanValue("chirality", false));
+        return;
+      }
+
+      if (route === "feature-frames") {
+        const families = entries
+          .map((entry) => entry.engine_family)
+          .filter((family): family is FeatureFrameFamily =>
+            family !== null && FEATURE_FRAME_FAMILIES.includes(family as FeatureFrameFamily),
+          );
+        if (families.length !== entries.length) {
+          setCatalogFingerprintSelection(null);
+          setRegError("One or more catalog entries have no feature-frame engine mapping.");
+          return;
+        }
+        setRegFeaturization("feature-frame");
+        setFfFamilies(families);
+        setRadius(numberValue("radius", 2));
+        setNBits(numberValue("n_bits", 2048));
+        setAsCounts(booleanValue("counts", false));
+        setIncludeChirality(booleanValue("chirality", false));
+        setFfConformerText(String(numberValue("n_conformers", 3)));
+        return;
+      }
+
+      setCatalogFingerprintSelection(null);
+      setRegError("Only fingerprint catalog entries can be applied to the registration lane.");
+    },
+    [],
+  );
+
   // stage 5 (DS-3): the register verb — the engine re-reads the
   // source column server-side (row-aligned), so the column pick (not
   // the pulled display lane) arms the button. R433: the feature-frame
@@ -1598,6 +1681,7 @@ export function DatasetsPage({
           includeChirality,
           nConformers: ffNeedsConformers ? ffConformerCount : 3,
           nJobs: 1,
+          catalogSelection: catalogFingerprintSelection ?? undefined,
           target: null,
           mode: "job",
         });
@@ -1615,6 +1699,7 @@ export function DatasetsPage({
         nBits,
         asCounts,
         includeChirality: fpKind === "morgan" ? includeChirality : false,
+        catalogSelection: catalogFingerprintSelection ?? undefined,
         target: null,
         mode: "job",
       });
@@ -1626,7 +1711,7 @@ export function DatasetsPage({
     } finally {
       setRegBusy(false);
     }
-  }, [selectedId, smilesColumn, regFeaturization, ffFamilies, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, ffConformerText, ffConformerCount, ffConformerCountValid, ffNeedsConformers, regBusy]);
+  }, [selectedId, smilesColumn, regFeaturization, ffFamilies, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, ffConformerText, ffConformerCount, ffConformerCountValid, ffNeedsConformers, regBusy, catalogFingerprintSelection]);
 
   // part27 Phase 9 — the pre-run estimate for the feature-frame card:
   // the engine's own plan answers the per-family widths, the control
@@ -3053,7 +3138,17 @@ export function DatasetsPage({
                     </select>
                   </label>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <Button size="sm" disabled={descriptorBusy || (smilesSource === "direct" && directOverCap)} onClick={() => void handleDescriptors()}>
+                    <Button
+                      size="sm"
+                      disabled={
+                        descriptorBusy ||
+                        (smilesSource === "direct" && directOverCap) ||
+                        (catalogColumns !== null &&
+                          catalogColumns.length > 0 &&
+                          descriptorSet !== "rdkit_all")
+                      }
+                      onClick={() => void handleDescriptors()}
+                    >
                       {descriptorBusy ? descriptorStrings.submittingLabel : descriptorStrings.computeDescriptorsButton}
                     </Button>
                     {/* part23 §2.1 — the configuration preview: the exact
@@ -3062,12 +3157,23 @@ export function DatasetsPage({
                       {fmt(descriptorStrings.descriptorSetPreviewTemplate, descriptorSet)}
                     </span>
                   </div>
+                  {catalogColumns !== null && catalogColumns.length > 0 && descriptorSet !== "rdkit_all" ? (
+                    <p className="mt-2 text-xs text-[var(--color-muted-foreground)]" role="status">
+                      {descriptorStrings.exactColumnNote}
+                    </p>
+                  ) : null}
                   <div className="mt-3">
                     <DescriptorCatalogPanel
                       nRows={
                         smilesSource === "column" ? smiles.length : directCount
                       }
-                      onApplyColumns={(ids) => setCatalogColumns(ids)}
+                      onApplyColumns={(ids) => {
+                        setCatalogFingerprintSelection(null);
+                        setDescriptorSet("rdkit_all");
+                        setCatalogColumns([...ids]);
+                      }}
+                      onApplyCatalogFeatures={applyCatalogFeatures}
+                      catalogApplyReady={selectedId !== null && smilesColumn !== ""}
                     />
                     {catalogColumns !== null ? (
                       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]" role="status">
@@ -3222,7 +3328,10 @@ export function DatasetsPage({
                       kind
                       <select
                         value={fpKind}
-                        onChange={(event) => setFpKind(event.target.value as typeof fpKind)}
+                        onChange={(event) => {
+                          setCatalogFingerprintSelection(null);
+                          setFpKind(event.target.value as typeof fpKind);
+                        }}
                         className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                       >
                         <option value="morgan">Morgan</option>
@@ -3244,6 +3353,7 @@ export function DatasetsPage({
                       value={radius}
                       onChange={(value) => {
                         if (value !== null) {
+                          setCatalogFingerprintSelection(null);
                           setRadius(value);
                         }
                       }}
@@ -3259,6 +3369,7 @@ export function DatasetsPage({
                       value={nBits}
                       onChange={(value) => {
                         if (value !== null) {
+                          setCatalogFingerprintSelection(null);
                           setNBits(value);
                         }
                       }}
@@ -3272,7 +3383,10 @@ export function DatasetsPage({
                       <input
                         type="checkbox"
                         checked={asCounts}
-                        onChange={(event) => setAsCounts(event.target.checked)}
+                        onChange={(event) => {
+                          setCatalogFingerprintSelection(null);
+                          setAsCounts(event.target.checked);
+                        }}
                         className="h-4 w-4 rounded border-[var(--color-border)]"
                       />
                       count representation
@@ -3282,7 +3396,10 @@ export function DatasetsPage({
                         <input
                           type="checkbox"
                           checked={includeChirality}
-                          onChange={(event) => setIncludeChirality(event.target.checked)}
+                          onChange={(event) => {
+                            setCatalogFingerprintSelection(null);
+                            setIncludeChirality(event.target.checked);
+                          }}
                           className="h-4 w-4 rounded border-[var(--color-border)]"
                         />
                         include chirality
@@ -3441,7 +3558,10 @@ export function DatasetsPage({
                   featurization
                   <select
                     value={regFeaturization}
-                    onChange={(event) => setRegFeaturization(event.target.value as RegisterFeaturization)}
+                    onChange={(event) => {
+                      setCatalogFingerprintSelection(null);
+                      setRegFeaturization(event.target.value as RegisterFeaturization);
+                    }}
                     className="mt-1 w-56 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                   >
                     <option value="descriptors">descriptors (the set picked above)</option>
@@ -3477,6 +3597,7 @@ export function DatasetsPage({
                             type="checkbox"
                             checked={checked}
                             onChange={() => {
+                              setCatalogFingerprintSelection(null);
                               setFfFamilies((current) =>
                                 current.includes(family)
                                   ? current.filter((f) => f !== family)
@@ -3502,7 +3623,10 @@ export function DatasetsPage({
                           step={1}
                           inputMode="numeric"
                           value={ffConformerText}
-                          onChange={(event) => setFfConformerText(event.target.value)}
+                          onChange={(event) => {
+                            setCatalogFingerprintSelection(null);
+                            setFfConformerText(event.target.value);
+                          }}
                           className="mt-1 w-full rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1.5 text-xs"
                         />
                       </label>
@@ -3556,6 +3680,11 @@ export function DatasetsPage({
                     </p>
                   ) : null}
                 </div>
+              ) : null}
+              {catalogFingerprintSelection !== null ? (
+                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]" role="status">
+                  {descriptorStrings.catalogSelectionReadyNote}
+                </p>
               ) : null}
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                 The engine re-reads the source column server-side (row-aligned)

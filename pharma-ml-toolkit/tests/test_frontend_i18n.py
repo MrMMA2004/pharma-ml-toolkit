@@ -9577,8 +9577,9 @@ def test_the_ml_feature_selection_lane_consumes_the_dictionary() -> None:
         "featureSelectionStrings.selectedInFullFrame",
         "featureSelectionStrings.noColumnSurvived",
         "featureSelectionStrings.headerFeature",
+        "featureSelectionStrings.headerMeanScore",
+        "featureSelectionStrings.headerScoreSpread",
         "featureSelectionStrings.headerFoldsSelected",
-        "featureSelectionStrings.headerVarianceScore",
         "featureSelectionStrings.headerPerFoldSets",
         "featureSelectionStrings.neverSelected",
         "featureSelectionStrings.noPredictiveRelevance",
@@ -9631,10 +9632,10 @@ def test_the_ml_feature_selection_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlFeatureSelection")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlFeatureSelection")
 
-    # r781 re-true: 28 -> 34 — the r777 feature-selection job lifecycle
-    # union added the six job-mode strings to BOTH dictionaries in
-    # lockstep; the branch inventories still match each other.
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 34
+    # r781 re-true: 28 -> 34 — the r777 job lifecycle added six keys;
+    # the Top-K report contract then added the task-safe guards and
+    # score-spread headers to BOTH dictionaries in lockstep.
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 41
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &rsquo; renders the apostrophe)
@@ -9717,7 +9718,8 @@ def test_the_ml_feature_selection_ride_is_pinned() -> None:
         "en.mlFeatureSelection.kInvalid",
         "en.mlFeatureSelection.selectingLabel",
         "fa.mlFeatureSelection.title",
-        "fa.mlFeatureSelection.headerVarianceScore",
+        "fa.mlFeatureSelection.headerMeanScore",
+        "fa.mlFeatureSelection.headerScoreSpread",
         "Object.keys(fa.mlFeatureSelection)",
         "getByText(\"f_classif\")",
         "— method · k 2 · cv 5",
@@ -10651,7 +10653,7 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
     )
 
     # the lookup render sites — one per key of the branch, the page's
-    # twenty-three
+    # twenty-four
     for pin in (
         "descriptorStrings.smilesSourceLabel",
         "descriptorStrings.sourceOptionColumn",
@@ -10672,6 +10674,7 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
         "descriptorStrings.submittingLabel",
         "descriptorStrings.descriptorSetPreviewTemplate",
         "descriptorStrings.catalogAppliedTemplate",
+        "descriptorStrings.catalogSelectionReadyNote",
         "descriptorStrings.clearButton",
         "descriptorStrings.fingerprintsTitle",
         "descriptorStrings.fingerprintsNote",
@@ -10679,7 +10682,7 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
     ):
         assert pin in src, f"the lane lookup left the page: {pin}"
 
-    # the lookup render sites — the delegated panel's twenty-seven (the
+    # the lookup render sites — the delegated panel's thirty-six (the
     # same branch's other half)
     for pin in (
         "catalogStrings.panelAria",
@@ -10707,6 +10710,15 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
         "catalogStrings.undocumentedUnit",
         "catalogStrings.estimateTemplate",
         "catalogStrings.exactColumnNote",
+        "catalogStrings.catalogControlsTitle",
+        "catalogStrings.catalogControlRadius",
+        "catalogStrings.catalogControlNBits",
+        "catalogStrings.catalogControlCounts",
+        "catalogStrings.catalogControlChirality",
+        "catalogStrings.catalogControlNConformers",
+        "catalogStrings.fingerprintCatalogNeedsDataset",
+        "catalogStrings.catalogMixedRoutesNote",
+        "catalogStrings.applyCatalogCountTemplate",
         "catalogStrings.applyIdleButton",
         "catalogStrings.applyCountTemplate",
     ):
@@ -10832,7 +10844,7 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
 
 def test_the_datasets_descriptor_generation_branch_is_bilingual() -> None:
     """Both dictionaries carry the ``datasetsDescriptorGeneration`` branch
-    with the identical flat key inventory (fifty keys — forty-nine
+    with the identical flat key inventory (sixty-four keys — sixty-three
     letter-keyed entries through the flat parser plus the one
     digit-keyed family option pinned raw); the English values are the
     stage's and the panel's pre-flight literals verbatim (the frozen
@@ -10843,9 +10855,9 @@ def test_the_datasets_descriptor_generation_branch_is_bilingual() -> None:
     fa_branch = _ts_branch(I18N / "fa.ts", "datasetsDescriptorGeneration")
 
     # the flat parser's letter-only key pattern drops the one
-    # digit-keyed family option (familyRdkit2dOption) — 49
+    # digit-keyed family option (familyRdkit2dOption) — 63
     # letter-keyed entries stand, identical in both locales
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 53
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 63
 
     # the digit-keyed family option the flat parser drops: the EN raw
     # line pinned verbatim; the FA line pinned with its RDKit token
@@ -25557,11 +25569,9 @@ def test_the_ml_lanes_tails_aria_branch_is_bilingual() -> None:
     assert (
         sorted(_ts_branch(I18N / "en.ts", "mlFeatureSelection"))
         == sorted(fa_feature_selection)
-        # r781 re-true: 28 -> 34 — the r777 feature-selection job
-        # lifecycle union added the six job-mode strings (the job run,
-        # the cancellation, the busy state) to BOTH dictionaries in
-        # lockstep; the branch inventories still match each other.
-        and len(fa_feature_selection) == 34
+        # the job lifecycle plus task-safe request guards and
+        # score-spread headers are present in both locale dictionaries.
+        and len(fa_feature_selection) == 41
     )
     assert (
         sorted(_ts_branch(I18N / "en.ts", "mlAlgorithmCatalog"))

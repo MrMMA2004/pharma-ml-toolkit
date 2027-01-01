@@ -45,9 +45,13 @@ import { type JobView, parseJobView } from "@/services/jobs/types";
 type DescriptorsRequest = components["schemas"]["DescriptorsRequest"];
 type FingerprintsRequest = components["schemas"]["FingerprintsRequest"];
 type StandardizeRequestDto = components["schemas"]["StandardizeRequest"];
-type FramesRegisterRequestDto = components["schemas"]["FramesRegisterRequest"];
+type FramesRegisterRequestDto = components["schemas"]["FramesRegisterRequest"] & {
+  catalog_selection?: readonly CatalogApplySelection[];
+};
 type FeatureFrameRegisterRequestDto =
-  components["schemas"]["FeatureFrameRegisterRequest"];
+  components["schemas"]["FeatureFrameRegisterRequest"] & {
+    catalog_selection?: readonly CatalogApplySelection[];
+  };
 type FeatureFrameEstimateRequestDto =
   components["schemas"]["FeatureFrameEstimateRequest"];
 type StructureSvgRequestDto = components["schemas"]["StructureSvgRequest"];
@@ -240,6 +244,8 @@ export interface FeatureFrameRegisterOptions {
   readonly includeChirality: boolean;
   readonly nConformers: number;
   readonly nJobs: number;
+  /** Stable catalog IDs and validated control values (when applied from the catalog). */
+  readonly catalogSelection?: readonly CatalogApplySelection[];
   /** The target column carried into the derived dataset; `null` inherits. */
   readonly target: string | null;
   readonly mode?: "job" | "sync";
@@ -307,6 +313,8 @@ export interface FramesRegisterOptions {
    * backend honours it for morgan and 422s the other kinds.
    */
   readonly includeChirality: boolean;
+  /** Stable catalog IDs and validated control values (when applied from the catalog). */
+  readonly catalogSelection?: readonly CatalogApplySelection[];
   /**
    * The target column carried into the derived dataset; `null`
    * inherits the source record's own target.
@@ -419,6 +427,9 @@ export const chemistryApi = {
       n_bits: options.nBits,
       as_counts: options.asCounts,
       include_chirality: options.includeChirality,
+      ...(options.catalogSelection
+        ? { catalog_selection: [...options.catalogSelection] }
+        : {}),
       target: options.target,
       mode: options.mode ?? "job",
     };
@@ -460,6 +471,9 @@ export const chemistryApi = {
       include_chirality: options.includeChirality,
       n_conformers: options.nConformers,
       n_jobs: options.nJobs,
+      ...(options.catalogSelection
+        ? { catalog_selection: [...options.catalogSelection] }
+        : {}),
       target: options.target,
       mode: options.mode ?? "job",
     };
@@ -955,6 +969,15 @@ export function parseFeatureFrameReport(
 // ---------------------------------------------------------------------------
 
 /** One catalog entry (the stable-ID selection contract). */
+export type CatalogControlValue = number | boolean;
+
+export interface CatalogApplySelection {
+  /** Matches the generated OpenAPI additional-properties object schema. */
+  readonly [key: string]: unknown;
+  readonly id: string;
+  readonly params: Readonly<Record<string, CatalogControlValue>>;
+}
+
 export interface CatalogEntryView {
   readonly id: string;
   readonly kind: "descriptor" | "fingerprint";
@@ -965,6 +988,16 @@ export interface CatalogEntryView {
   readonly cost: "cheap" | "moderate" | "expensive";
   readonly missing_behavior: string;
   readonly controls: Readonly<Record<string, unknown>>;
+  /** Backend-owned mapping to pharmaml.chem.features.FEATURE_FAMILIES. */
+  readonly engine_family: string | null;
+  /** Existing registration route that can compute this stable ID. */
+  readonly apply_route: "descriptors" | "frames" | "feature-frames" | null;
+  /** Quick DS-3 fingerprint engine kind, when apply_route is "frames". */
+  readonly compute_kind: "morgan" | "rdkit" | "atom_pair" | "avalon" | null;
+}
+
+export interface SelectedCatalogEntry extends CatalogEntryView {
+  readonly params: Readonly<Record<string, CatalogControlValue>>;
 }
 
 /** `GET /api/v1/chemistry/descriptor-catalog`'s answer. */
@@ -988,6 +1021,23 @@ function parseCatalogEntry(raw: unknown): CatalogEntryView {
         : "moderate",
     missing_behavior: String(record["missing_behavior"]),
     controls: (record["controls"] as Record<string, unknown>) ?? {},
+    engine_family:
+      typeof record["engine_family"] === "string"
+        ? record["engine_family"]
+        : null,
+    apply_route:
+      record["apply_route"] === "descriptors" ||
+      record["apply_route"] === "frames" ||
+      record["apply_route"] === "feature-frames"
+        ? record["apply_route"]
+        : null,
+    compute_kind:
+      record["compute_kind"] === "morgan" ||
+      record["compute_kind"] === "rdkit" ||
+      record["compute_kind"] === "atom_pair" ||
+      record["compute_kind"] === "avalon"
+        ? record["compute_kind"]
+        : null,
   };
 }
 
@@ -1025,7 +1075,7 @@ export const catalogApi = {
   },
 
   async estimate(
-    selection: readonly string[],
+    selection: readonly (string | CatalogApplySelection)[],
     nRows: number,
   ): Promise<EstimateResponse> {
     const raw = (await api.post("/api/v1/chemistry/descriptor-estimate", {

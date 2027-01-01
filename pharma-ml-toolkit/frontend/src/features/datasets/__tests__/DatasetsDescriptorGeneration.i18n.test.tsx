@@ -97,6 +97,7 @@ const chemistryMocks = vi.hoisted(() => ({
   standardize: vi.fn(),
   registerFrames: vi.fn(),
   registerFeatureFrames: vi.fn(),
+  featureFramesEstimate: vi.fn(),
 }));
 const catalogMocks = vi.hoisted(() => ({ search: vi.fn(), estimate: vi.fn() }));
 vi.mock("@/services/chemistry/client", async (importOriginal) => {
@@ -112,6 +113,7 @@ vi.mock("@/services/chemistry/client", async (importOriginal) => {
       standardize: chemistryMocks.standardize,
       registerFrames: chemistryMocks.registerFrames,
       registerFeatureFrames: chemistryMocks.registerFeatureFrames,
+      featureFramesEstimate: chemistryMocks.featureFramesEstimate,
     },
     catalogApi: {
       search: catalogMocks.search,
@@ -210,6 +212,9 @@ const MOLWT = {
   cost: "cheap",
   missing_behavior: "row_dropped",
   controls: {},
+  engine_family: null,
+  apply_route: "descriptors",
+  compute_kind: null,
 };
 
 const MORGAN_FP = {
@@ -221,7 +226,49 @@ const MORGAN_FP = {
   unit: null,
   cost: "cheap",
   missing_behavior: "row_dropped",
-  controls: { radius: { default: 2 } },
+  controls: {
+    radius: { min: 0, max: 6, default: 2 },
+    n_bits: { min: 33, max: 16384, default: 2048 },
+    counts: { default: false },
+    chirality: { default: false },
+  },
+  engine_family: "ecfp",
+  apply_route: "frames",
+  compute_kind: "morgan",
+};
+
+const FCFP_FP = {
+  id: "fp.fcfp",
+  kind: "fingerprint",
+  family: "fingerprint",
+  label: "FCFP",
+  description: "Feature-invariant circular fingerprint.",
+  unit: null,
+  cost: "cheap",
+  missing_behavior: "row_dropped",
+  controls: {
+    radius: { min: 0, max: 6, default: 2 },
+    n_bits: { min: 33, max: 16384, default: 2048 },
+    chirality: { default: false },
+  },
+  engine_family: "fcfp",
+  apply_route: "feature-frames",
+  compute_kind: null,
+};
+
+const PATTERN_FP = {
+  id: "fp.pattern",
+  kind: "fingerprint",
+  family: "fingerprint",
+  label: "Pattern",
+  description: "Substructure screening fingerprint.",
+  unit: null,
+  cost: "moderate",
+  missing_behavior: "row_dropped",
+  controls: {},
+  engine_family: "pattern",
+  apply_route: "feature-frames",
+  compute_kind: null,
 };
 
 const CATALOG = { total: 2, entries: [MOLWT, MORGAN_FP] };
@@ -249,6 +296,14 @@ beforeEach(() => {
   chemistryMocks.standardize.mockReset();
   chemistryMocks.registerFrames.mockReset();
   chemistryMocks.registerFeatureFrames.mockReset();
+  chemistryMocks.featureFramesEstimate.mockReset().mockResolvedValue({
+    families: {},
+    columns: 0,
+    nRows: 0,
+    itemsizeBytes: 4,
+    estimatedBytes: 0,
+    note: "test estimate",
+  });
   chemistryMocks.descriptors.mockReset();
   chemistryMocks.fingerprints.mockReset();
   catalogMocks.search.mockReset().mockResolvedValue(CATALOG);
@@ -502,7 +557,10 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
     // the estimate request carries the machine selection and the
     // lane's own row count (two direct lines)
     await waitFor(() => {
-      expect(catalogMocks.estimate).toHaveBeenCalledWith(["rdkit.MolWt"], 2);
+      expect(catalogMocks.estimate).toHaveBeenCalledWith(
+        [{ id: "rdkit.MolWt", params: {} }],
+        2,
+      );
     });
     // the estimate line rides the template with the machine memory format
     expect(
@@ -531,11 +589,11 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
       ),
     );
     expect(
-      screen.getByText(en.datasetsDescriptorGeneration.exactColumnNote),
+      screen.getByText(en.datasetsDescriptorGeneration.catalogMixedRoutesNote),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: fmt(en.datasetsDescriptorGeneration.applyCountTemplate, "2"),
+        name: fmt(en.datasetsDescriptorGeneration.applyCatalogCountTemplate, "2"),
       }),
     ).toBeDisabled();
     // un-selecting it re-arms the lane
@@ -545,7 +603,7 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
       ),
     );
     expect(
-      screen.queryByText(en.datasetsDescriptorGeneration.exactColumnNote),
+      screen.queryByText(en.datasetsDescriptorGeneration.catalogMixedRoutesNote),
     ).not.toBeInTheDocument();
 
     // the Apply pair rides the dictionary; the applied status + clear
@@ -590,8 +648,8 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
       mode: "job",
     });
 
-    // the catalog-applied lane: select + apply, switch the set, and
-    // the exact columns ride the next request
+    // Applying an exact catalog selection switches to the only
+    // descriptor engine that consumes stable rdkit.* column IDs.
     await userEvent.click(
       screen.getByLabelText(
         fmt(en.datasetsDescriptorGeneration.selectRowTemplate, "MolWt"),
@@ -602,10 +660,9 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
         name: fmt(en.datasetsDescriptorGeneration.applyCountTemplate, "1"),
       }),
     );
-    await userEvent.selectOptions(
+    expect(
       screen.getByLabelText(en.datasetsDescriptorGeneration.descriptorSetLabel),
-      "rdkit_all",
-    );
+    ).toHaveValue("rdkit_all");
     expect(
       screen.getByText(
         fmt(en.datasetsDescriptorGeneration.descriptorSetPreviewTemplate, "rdkit_all"),
@@ -624,6 +681,28 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
       columns: ["rdkit.MolWt"],
       mode: "job",
     });
+
+    // Manually switching engines must never silently drop the selected IDs.
+    await userEvent.selectOptions(
+      screen.getByLabelText(en.datasetsDescriptorGeneration.descriptorSetLabel),
+      "morgan",
+    );
+    expect(screen.getByText(en.datasetsDescriptorGeneration.exactColumnNote)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: en.datasetsDescriptorGeneration.computeDescriptorsButton,
+      }),
+    ).toBeDisabled();
+
+    await userEvent.selectOptions(
+      screen.getByLabelText(en.datasetsDescriptorGeneration.descriptorSetLabel),
+      "rdkit_all",
+    );
+    expect(
+      screen.getByRole("button", {
+        name: en.datasetsDescriptorGeneration.computeDescriptorsButton,
+      }),
+    ).toBeEnabled();
   });
 
   it("rides the busy label from the dictionary while the descriptors compute runs", async () => {
@@ -690,6 +769,150 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
       expect(chemistryMocks.descriptors).toHaveBeenCalledWith(
         ["CCO", "CCC", "c1ccccc1"],
         { descriptorSet: "morgan", mode: "job" },
+      );
+    });
+  });
+
+  it("applies a catalog Morgan fingerprint through the existing derived-dataset registration lane", async () => {
+    datasetsMocks.column.mockResolvedValue(COLUMN);
+    chemistryMocks.registerFrames.mockResolvedValue({
+      mode: "job",
+      job: { job_id: "job-catalog-fingerprint" },
+    });
+    await selectTheDataset();
+    await gotoStage("Descriptor / Fingerprint Generation");
+
+    await userEvent.selectOptions(
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesColumnLabel),
+      "smiles",
+    );
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsDescriptorGeneration.pullButton,
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText("3/128 values (object)")).toBeInTheDocument();
+    });
+
+    await userEvent.click(
+      screen.getByLabelText(
+        fmt(en.datasetsDescriptorGeneration.selectRowTemplate, MORGAN_FP.label),
+      ),
+    );
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: fmt(en.datasetsDescriptorGeneration.applyCatalogCountTemplate, "1"),
+      }),
+    );
+
+    // The stable ID selected in the catalog must drive the existing
+    // register lane; it is not recomputed or guessed by the page.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Register as derived dataset" }),
+    );
+    await waitFor(() => {
+      expect(chemistryMocks.registerFrames).toHaveBeenCalledWith(
+        "ds-1",
+        expect.objectContaining({
+          column: "smiles",
+          featurization: "fingerprints",
+          kind: "morgan",
+          radius: 2,
+          nBits: 2048,
+          asCounts: false,
+          includeChirality: false,
+          catalogSelection: [
+            {
+              id: "fp.morgan",
+              params: {
+                radius: 2,
+                n_bits: 2048,
+                counts: false,
+                chirality: false,
+              },
+            },
+          ],
+          target: null,
+          mode: "job",
+        }),
+      );
+    });
+  });
+
+  it("applies multiple family catalog entries through the 20-family derived registration path", async () => {
+    catalogMocks.search.mockResolvedValue({
+      total: 2,
+      entries: [PATTERN_FP, FCFP_FP],
+    });
+    datasetsMocks.column.mockResolvedValue(COLUMN);
+    chemistryMocks.registerFeatureFrames.mockResolvedValue({
+      mode: "job",
+      job: { job_id: "job-catalog-feature-frames" },
+    });
+    await selectTheDataset();
+    await gotoStage("Descriptor / Fingerprint Generation");
+
+    await userEvent.selectOptions(
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesColumnLabel),
+      "smiles",
+    );
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsDescriptorGeneration.pullButton,
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText("3/128 values (object)")).toBeInTheDocument();
+    });
+
+    // Pattern declares no Morgan controls; FCFP is deliberately second.
+    // Its radius must still flow into the shared FeatureConfig.
+    await userEvent.click(
+      screen.getByLabelText(
+        fmt(en.datasetsDescriptorGeneration.selectRowTemplate, PATTERN_FP.label),
+      ),
+    );
+    await userEvent.click(
+      screen.getByLabelText(
+        fmt(en.datasetsDescriptorGeneration.selectRowTemplate, FCFP_FP.label),
+      ),
+    );
+    const radius = await screen.findByLabelText(
+      en.datasetsDescriptorGeneration.catalogControlRadius,
+    );
+    fireEvent.change(radius, { target: { value: "3" } });
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: fmt(en.datasetsDescriptorGeneration.applyCatalogCountTemplate, "2"),
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Register as derived dataset" }),
+    );
+
+    await waitFor(() => {
+      expect(chemistryMocks.registerFeatureFrames).toHaveBeenCalledWith(
+        "ds-1",
+        expect.objectContaining({
+          column: "smiles",
+          families: ["pattern", "fcfp"],
+          morganRadius: 3,
+          morganBits: 2048,
+          asCounts: false,
+          includeChirality: false,
+          nConformers: 3,
+          nJobs: 1,
+          catalogSelection: [
+            { id: "fp.pattern", params: {} },
+            {
+              id: "fp.fcfp",
+              params: { radius: 3, n_bits: 2048, chirality: false },
+            },
+          ],
+          target: null,
+          mode: "job",
+        }),
       );
     });
   });
@@ -908,11 +1131,11 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
 });
 
 describe("the r540 dictionaries (the data guards)", () => {
-  it("carries the identical fifty-four-key inventory in both locales", () => {
+  it("carries the identical sixty-four-key inventory in both locales", () => {
     expect(Object.keys(fa.datasetsDescriptorGeneration).sort()).toEqual(
       Object.keys(en.datasetsDescriptorGeneration).sort(),
     );
-    expect(Object.keys(en.datasetsDescriptorGeneration).length).toBe(54);
+    expect(Object.keys(en.datasetsDescriptorGeneration).length).toBe(64);
   });
 
   it("keeps the frozen English anchors and the Latin machine tokens inside the Persian", () => {

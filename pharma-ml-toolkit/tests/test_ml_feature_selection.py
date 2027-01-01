@@ -135,6 +135,64 @@ class TestLeakageProbe:
         assert fold_winners != {ranking[0]}
 
 
+class TestTaskAwareFoldProtocol:
+    def test_classification_uses_stratified_folds_and_keeps_all_feature_scores(self):
+        rng = np.random.default_rng(42)
+        y = pd.Series([0, 1] * 30, name="activity")
+        signal = y.to_numpy(dtype=float) + rng.normal(0, 0.05, len(y))
+        X = pd.DataFrame({
+            "signal": signal,
+            "noise_a": rng.normal(size=len(y)),
+            "noise_b": rng.normal(size=len(y)),
+        })
+        report = top_k_report(
+            X, y, k=1, method="f_classif", cv=5,
+            random_state=42, task="classification",
+        )
+
+        assert report["task"] == "classification"
+        assert report["split_strategy"] == "StratifiedKFold"
+        assert report["scores"].keys() == set(X.columns)
+        assert report["score_spread"].keys() == set(X.columns)
+        assert len(report["per_fold"]) == 5
+        for fold in report["per_fold"]:
+            assert fold["train_rows"] == 48
+            assert fold["validation_rows"] == 12
+            assert set(fold["scores"]) == set(X.columns)
+            assert len(fold["train_indices_sha256"]) == 64
+            assert len(fold["validation_indices_sha256"]) == 64
+            assert len(fold["split_sha256"]) == 64
+            assert "train_indices" not in fold
+            assert "validation_indices" not in fold
+
+    def test_regression_uses_kfold_and_rejects_classification_only_score(self):
+        rng = np.random.default_rng(8)
+        X = pd.DataFrame(rng.normal(size=(60, 4)), columns=list("abcd"))
+        y = pd.Series(X["a"].to_numpy() * 2 + rng.normal(0, 0.1, 60))
+        report = top_k_report(
+            X, y, k=2, method="mutual_info", cv=4,
+            random_state=4, task="regression",
+        )
+        assert report["task"] == "regression"
+        assert report["split_strategy"] == "KFold"
+        assert len(report["per_fold"]) == 4
+        with pytest.raises(DataValidationError, match="classification task"):
+            top_k_report(
+                X, y, k=2, method="f_classif", cv=4,
+                task="regression",
+            )
+
+    def test_stratified_folds_reject_a_class_smaller_than_cv(self):
+        rng = np.random.default_rng(2)
+        X = pd.DataFrame(rng.normal(size=(20, 3)), columns=list("abc"))
+        y = pd.Series([0] * 17 + [1] * 3)
+        with pytest.raises(DataValidationError, match="each class.*at least cv"):
+            top_k_report(
+                X, y, k=1, method="f_classif", cv=4,
+                task="classification",
+            )
+
+
 class TestUnsupervisedLane:
     def test_variance_without_target(self):
         X = _frame(rows=30, seed=3)

@@ -8480,6 +8480,10 @@ export interface components {
             random_state?: number | null;
             /** Selected Columns */
             selected_columns: string[];
+            /** Selection Report */
+            selection_report: {
+                [key: string]: unknown;
+            };
             /** Source Sha256 */
             source_sha256: string;
         };
@@ -9289,6 +9293,10 @@ export interface components {
              * @default false
              */
             as_counts: boolean;
+            /** Catalog Selection */
+            catalog_selection?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Column */
             column?: string | null;
             /** Dataset Id */
@@ -9376,7 +9384,7 @@ export interface components {
              * Cv
              * @default 5
              */
-            cv: number;
+            cv: number | null;
             /** Dataset Id */
             dataset_id: string;
             /** K */
@@ -9392,8 +9400,11 @@ export interface components {
              * @enum {string}
              */
             mode: "job" | "sync";
-            /** Random State */
-            random_state?: number | null;
+            /**
+             * Random State
+             * @default 42
+             */
+            random_state: number | null;
         };
         /** FigureRequest */
         FigureRequest: {
@@ -9524,6 +9535,10 @@ export interface components {
              * @default false
              */
             as_counts: boolean;
+            /** Catalog Selection */
+            catalog_selection?: {
+                [key: string]: unknown;
+            }[] | null;
             /** Column */
             column?: string | null;
             /** Dataset Id */

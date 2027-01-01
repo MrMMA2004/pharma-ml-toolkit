@@ -26,6 +26,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { parseTopKReport } from "@/services/ml/client";
 
 const featureSelectionMock = vi.hoisted(() => vi.fn());
 const projectFeaturesMock = vi.hoisted(() => vi.fn());
@@ -88,6 +89,8 @@ const DATASET = {
   sha256: "a".repeat(64),
   target: "activity",
   task: "classification",
+  feature_names: ["molwt", "logp", "tpsa"],
+  shape: [40, 4] as [number, number],
 } as unknown as DatasetView;
 
 const DERIVED_DATASET = {
@@ -100,45 +103,30 @@ const DERIVED_DATASET = {
   feature_names: ["molwt", "logp"],
 } as unknown as DatasetView;
 
-const SUPERVISED_REPORT = {
-  method: "f_classif",
-  k: 2,
-  cv: 5,
-  randomState: null,
-  featureIds: ["molwt", "logp", "tpsa"],
-  engineVersion: "1.2.291",
-  datasetId: "ds-20250601-0001",
-  perFold: [
-    {
-      fold: 0,
-      selected: ["molwt", "logp"],
-      scores: { molwt: 12.1, logp: 8.2, tpsa: 1.1 },
-    },
-  ],
-  frequency: [
-    { feature: "molwt", foldsSelected: 5 },
-    { feature: "logp", foldsSelected: 5 },
-    { feature: "tpsa", foldsSelected: 0 },
-  ],
-  selectedColumns: ["molwt", "logp"],
-  claimsPredictiveRelevance: true,
-  selectionNote:
-    "supervised scores are fit inside each CV fold (never on the full dataset); selected_columns lists the features chosen in EVERY fold",
-  scores: null,
-  fewerThanKReason: null,
-};
-
 const SUPERVISED_REPORT_RAW = {
   method: "f_classif",
   k: 2,
   cv: 5,
-  random_state: null,
+  random_state: 42,
   feature_ids: ["molwt", "logp", "tpsa"],
   engine_version: "1.2.291",
   dataset_id: "ds-20250601-0001",
-  per_fold: [
-    { fold: 0, selected: ["molwt", "logp"], scores: { molwt: 12.1, logp: 8.2, tpsa: 1.1 } },
-  ],
+  task: "classification",
+  target: "activity",
+  n_rows: 40,
+  source_dataset_sha256: "a".repeat(64),
+  split_strategy: "StratifiedKFold",
+  split_fingerprint: "f".repeat(64),
+  per_fold: Array.from({ length: 5 }, (_, fold) => ({
+    fold,
+    train_rows: 32,
+    validation_rows: 8,
+    train_indices_sha256: "b".repeat(63) + String(fold),
+    validation_indices_sha256: "c".repeat(63) + String(fold),
+    split_sha256: "d".repeat(63) + String(fold),
+    selected: ["molwt", "logp"],
+    scores: { molwt: 12.1 + fold / 10, logp: 8.2 + fold / 10, tpsa: 1.1 },
+  })),
   frequency: [
     { feature: "molwt", folds_selected: 5 },
     { feature: "logp", folds_selected: 5 },
@@ -146,10 +134,41 @@ const SUPERVISED_REPORT_RAW = {
   ],
   selected_columns: ["molwt", "logp"],
   claims_predictive_relevance: true,
-  selection_note: "supervised scores are fit inside each CV fold (never on the full dataset); selected_columns lists the features chosen in EVERY fold",
-  scores: null,
+  selection_note: "supervised scores are fit on each CV training fold only",
+  scores: { molwt: 12.3, logp: 8.4, tpsa: 1.1 },
+  score_spread: { molwt: 0.14, logp: 0.14, tpsa: 0 },
   fewer_than_k_reason: null,
 };
+const SUPERVISED_REPORT = parseTopKReport(SUPERVISED_REPORT_RAW, "supervised fixture");
+
+const UNSUPERVISED_REPORT_RAW = {
+  method: "redundancy",
+  k: 3,
+  cv: null,
+  random_state: 42,
+  feature_ids: ["a", "b", "c"],
+  engine_version: "1.2.291",
+  dataset_id: "ds-20250601-0001",
+  task: "classification",
+  target: "activity",
+  n_rows: 40,
+  source_dataset_sha256: "a".repeat(64),
+  split_strategy: null,
+  split_fingerprint: null,
+  per_fold: [],
+  frequency: [
+    { feature: "a", folds_selected: 1 },
+    { feature: "b", folds_selected: 1 },
+    { feature: "c", folds_selected: 0 },
+  ],
+  selected_columns: ["a", "b"],
+  claims_predictive_relevance: false,
+  selection_note: "unsupervised variance-ranked greedy correlation pruning — no predictive relevance",
+  scores: { a: 3.2, b: 1.1, c: 0.3 },
+  score_spread: null,
+  fewer_than_k_reason: "redundancy pruning returned 2 < k=3: correlated copies",
+};
+const UNSUPERVISED_REPORT = parseTopKReport(UNSUPERVISED_REPORT_RAW, "unsupervised fixture");
 
 const JOB = {
   job_id: "job-top-k",
@@ -164,28 +183,6 @@ const JOB = {
   configuration: { dataset_id: "ds-20250601-0001" },
   cancellation: "none",
   error: null,
-};
-
-const UNSUPERVISED_REPORT = {
-  method: "redundancy",
-  k: 3,
-  cv: null,
-  randomState: null,
-  featureIds: ["a", "b", "c"],
-  engineVersion: "1.2.291",
-  datasetId: "ds-20250601-0001",
-  perFold: [],
-  frequency: [
-    { feature: "a", foldsSelected: 0 },
-    { feature: "b", foldsSelected: 0 },
-  ],
-  selectedColumns: ["a", "b"],
-  claimsPredictiveRelevance: false,
-  selectionNote:
-    "unsupervised variance-ranked greedy correlation pruning (|r| >= 0.95 counts as a copy) — NO predictive relevance is claimed",
-  scores: { a: 3.2, b: 1.1 },
-  fewerThanKReason:
-    "redundancy pruning returned 2 < k=3: the remaining candidates are correlated copies of selected features (an honest count, not an error)",
 };
 
 beforeEach(() => {
@@ -205,11 +202,12 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
       report: SUPERVISED_REPORT,
     });
     render(<FeatureSelectionLane selected={DATASET} />);
+    await userEvent.selectOptions(screen.getByLabelText("Execution mode"), "sync");
 
     await userEvent.clear(screen.getByLabelText("The top-k bound"));
     await userEvent.type(screen.getByLabelText("The top-k bound"), "2");
     await userEvent.click(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     );
 
     await waitFor(() => {
@@ -228,8 +226,14 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     expect(screen.getAllByText("molwt").length).toBeGreaterThanOrEqual(2);
     // both every-fold columns carry the 5/5 frequency
     expect(screen.getAllByText("5/5").length).toBe(2);
+    expect(screen.getByText("12.3000")).toBeInTheDocument();
+    expect(screen.getAllByText("0.1400")).toHaveLength(2);
+    expect(SUPERVISED_REPORT.task).toBe("classification");
+    expect(SUPERVISED_REPORT.splitStrategy).toBe("StratifiedKFold");
+    expect(SUPERVISED_REPORT.perFold[0]?.trainIndicesSha256).toHaveLength(64);
+    expect(SUPERVISED_REPORT.wireReport["source_dataset_sha256"]).toBe("a".repeat(64));
     expect(
-      screen.getByText(/fit inside each CV fold/),
+      screen.getByText(/select INSIDE each CV fold/),
     ).toBeInTheDocument();
   });
 
@@ -237,8 +241,8 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     featureSelectionMock.mockResolvedValue({ mode: "job", job: JOB });
     trackerState.state = "COMPLETED";
     render(<FeatureSelectionLane selected={DATASET} />);
-    await userEvent.click(screen.getByRole("button", { name: "Run the selection (sync)" }));
-    await waitFor(() => expect(featureSelectionMock).toHaveBeenCalledWith(expect.objectContaining({ mode: "sync" })));
+    await userEvent.click(screen.getByRole("button", { name: "Run selection" }));
+    await waitFor(() => expect(featureSelectionMock).toHaveBeenCalledWith(expect.objectContaining({ mode: "job" })));
     await waitFor(() => expect(jobsResultMock).toHaveBeenCalledWith(JOB.job_id));
     await waitFor(() => expect(screen.getByText(/2 column\(s\) selected in every fold/)).toBeInTheDocument());
     expect(screen.getAllByText("molwt").length).toBeGreaterThanOrEqual(2);
@@ -248,7 +252,7 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     featureSelectionMock.mockResolvedValue({ mode: "job", job: JOB });
     trackerState.state = "RUNNING";
     render(<FeatureSelectionLane selected={DATASET} />);
-    await userEvent.click(screen.getByRole("button", { name: "Run the selection (sync)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Run selection" }));
     expect(await screen.findByRole("progressbar", { name: "Feature-selection progress" })).toHaveAttribute("aria-valuenow", "42");
     await userEvent.click(screen.getByRole("button", { name: "Cancel job" }));
     await waitFor(() => expect(cancelJobMock).toHaveBeenCalledOnce());
@@ -280,10 +284,11 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
       />,
     );
 
+    await userEvent.selectOptions(screen.getByLabelText("Execution mode"), "sync");
     await userEvent.clear(screen.getByLabelText("The top-k bound"));
     await userEvent.type(screen.getByLabelText("The top-k bound"), "2");
     await userEvent.click(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     );
     await screen.findByText(/2 column\(s\) selected in every fold/);
     await userEvent.click(
@@ -298,7 +303,8 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
         method: "f_classif",
         k: 2,
         cv: 5,
-        randomState: null,
+        randomState: 42,
+        selectionReport: SUPERVISED_REPORT_RAW,
       });
     });
     expect(onDerivedDataset).toHaveBeenCalledWith(DERIVED_DATASET);
@@ -328,13 +334,14 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
       screen.getByLabelText("The selection method"),
       "redundancy",
     );
+    await userEvent.selectOptions(screen.getByLabelText("Execution mode"), "sync");
     await userEvent.click(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     );
 
     await waitFor(() => {
       expect(featureSelectionMock).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "redundancy", k: 5 }),
+        expect.objectContaining({ method: "redundancy", k: 3, cv: null, mode: "sync" }),
       );
     });
     await waitFor(() => {
@@ -349,12 +356,23 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     await userEvent.clear(screen.getByLabelText("The top-k bound"));
     await userEvent.type(screen.getByLabelText("The top-k bound"), "0");
     await userEvent.click(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     );
 
     expect(featureSelectionMock).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(
       /k must be a positive integer/,
+    );
+  });
+
+  it("rejects k above the available feature count without submitting", async () => {
+    render(<FeatureSelectionLane selected={DATASET} />);
+    await userEvent.clear(screen.getByLabelText("The top-k bound"));
+    await userEvent.type(screen.getByLabelText("The top-k bound"), "4");
+    await userEvent.click(screen.getByRole("button", { name: "Run selection" }));
+    expect(featureSelectionMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /cannot exceed the number of available feature columns/,
     );
   });
 
@@ -364,7 +382,7 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
       screen.getByText(/Select a dataset first/, { selector: "p" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     ).toBeDisabled();
   });
 
@@ -377,7 +395,7 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     render(<FeatureSelectionLane selected={DATASET} />);
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Run the selection (sync)" }),
+      screen.getByRole("button", { name: "Run selection" }),
     );
 
     await waitFor(() => {
