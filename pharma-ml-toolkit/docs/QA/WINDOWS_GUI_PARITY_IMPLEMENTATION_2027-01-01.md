@@ -15,11 +15,11 @@ The review covered those GUI entry/source references, the Web Playground compone
 The following are already represented by active desktop pages or services and should not be re-implemented as duplicate panels:
 
 - **Datasets:** registered dataset import/preview, validation, cleaning and standardization, descriptor/fingerprint generation, exact descriptor catalog selection, split/leakage review, table reshape/merge utilities, and stage-level result/export handling.
-- **ML/DL:** core supervised/unsupervised/semi-supervised workflow surfaces, advanced validation and uncertainty panels, experiment provenance/manifests, and deep-learning workflows. Some expanded features are still on separate unmerged branches or pull requests and are not considered part of `main`.
+- **ML/DL:** supervised/unsupervised/semi-supervised workflows, nested and conformal validation, applicability-domain analysis, feature selection (using fold-aware Top-K rather than the legacy flat ranking), hyperparameter tuning, stacking/ensembles, training history, experiment provenance, and the shared Model Registry with bundle import/export and reuse. These surfaces are confirmed in the current `main` baseline.
 - **PK/PD:** the existing quick-calculator area includes IV infusion, therapeutic drug monitoring, and renal-dose calculations; existing PK/PD APIs and panels remain the source of truth.
 - **Docking:** pocket extraction, campaign file utilities, and staged handling of docking inputs/results already exist in the supported frontend.
 - **Molecular dynamics:** the supported workflow already has GROMACS study imports and batch summaries for the accepted input surface, including `.xvg` and `.ndx` handling.
-- **Generative/cheminformatics:** active desktop panels cover score transforms, molecular similarity scanning, scaffold analytics and other chemistry operations. These were not duplicated in this change.
+- **Generative/cheminformatics:** the active desktop includes SELFIES representation/robustness, feature-space GAN and diffusion lanes, GA/RL/MCTS optimization, scaffold analytics, score transforms, and the corresponding visualization/inspection routes. Chemistry includes the twenty-family Feature Factory (including 3D shape and RISM-KH families), MACCS, Mordred 2D, and the modern fold-aware Top-K selection. These were not duplicated in this change.
 
 The parity matrix and recent workflow migrations are useful evidence, but a capability-level match does not prove every old control, default, or edge case is identical. Exact parameter-level parity remains a separate QA task.
 
@@ -94,20 +94,28 @@ The `upload/` tree includes a mixture of readable Python scripts, prompt/design 
 
 No uploaded executable, archive, or bundled docking binary was added to the Windows installer by this parity change. Such assets require separate license, provenance, architecture, security and packaging checks before redistribution.
 
-## Not included / follow-up audit items
+## Parity evidence and remaining follow-up
 
-The following were deliberately not represented as shipped desktop functionality merely because related PRs or source components exist:
+The repository's existing parity records are part of this review, not ignored background material:
 
-- SELFIES codec/structure conversion parity and expanded offline ChEMBL/PubChem connectors.
-- Mordred 3D feature generation and the related feature-factory controls.
-- Top-K feature-selection action/selection UX and expanded hyperparameter optimization.
-- Per-device CPU/GPU execution and model save/reuse/import workflows.
-- Full, metric-by-metric equivalence between the uploaded GROMACS analysis script and every desktop MD result panel.
-- A complete parameter-by-parameter comparison of every archived PySide widget and every Web Playground card.
-- Binary/archive extraction and visual review of all PDF/notebook attachments in `upload/`.
+- `docs/QA/WIN_GUI_PARITY_REVIEW_2026-12-29.md` records the already-migrated Table Tools, Image Lab/ROI heatmap, multi-file merge, dry-run campaign file planner, DOCX export and multi-ligand MD summary/figures. It also maps Applicability Domain, GROMACS, Vina batch, deep learning, SELFIES/GAN/diffusion/RL/MCTS, validation, and model-bundle workflows to the Windows GUI.
+- `docs/QA/R433_PLAYGROUND_PARITY_MATRIX.md` records all 20 Feature Factory families and the safer fold-aware Top-K implementation. The old flat target-ranking behavior is intentionally superseded because it can leak information across validation folds.
+- `docs/QA/R440_PLAYGROUND_STUDIO_PARITY_MATRIX.md` records 82 comparison rows: 78 already present, three superseded by safer methods, one Tk-specific chrome item not applicable, and zero missing-but-valid capabilities. It explicitly limits that conclusion to capability/connection-level parity, not exhaustive per-control parameter parity.
+- `docs/QA/WINDOWS_GUI_VISUALIZATION_MIGRATION_2026-12-31.md` documents consolidation of visualization output into workflow-owned stage results and downloads.
 
-These are separate workstreams; some are represented by open PRs rather than code merged into `main`. They should be reviewed against the current branch state before implementation to prevent duplicate work.
+### What this implementation adds beyond those capability-level audits
 
+The Tanimoto and Pose RMSD changes above close two narrower parameter/output parity differences that a capability-level matrix can miss: the selected-dataset all-vs-all matrix and the detailed pose-evaluation metrics/cluster report.
+
+### Remaining product/QA work
+
+- Complete the parameter-by-parameter audit for every active Playground card and all 62 Studio capability-registry entries. R440's 78/82 result must not be interpreted as proof that every option, default, figure, or edge case is identical.
+- The old Tkinter Playground offered whole-session export/import, per-tab reset, and "copy inputs as JSON". The current desktop settings store persists application preferences and the backend persists run/artifact state, but this review did not verify an equivalent, versioned, cross-workflow input-session contract. A robust implementation needs explicit per-workflow serialization schemas and migration/version rules; a reflective scrape of React state would be unsafe and brittle. Treat this as a separate cross-cutting UX project.
+- The archived Tkinter-only presentation controls (global font scaling, Matplotlib toolbar/crosshair, zebra/sort chrome) should not be ported literally. The modern desktop uses its own design system, chart controls and table components; revisit only concrete accessibility or interaction regressions.
+- Complete the binary/archive and embedded-PDF/notebook inspection of `upload/` before any such asset or dependency is considered for installer packaging.
+- Run local backend/frontend test suites, regenerate contracts from the canonical FastAPI OpenAPI document, and complete a Windows EXE/MSI + WebView2 smoke test.
+
+The earlier shortlist of SELFIES, Mordred, RISM, Top-K, MCTS, and model persistence is **not** a list of missing Windows functionality: the current source and parity matrices confirm those surfaces are already represented in `main`.
 ## Validation status
 
 This change adds backend tests and frontend component/parser tests for both the bounded Tanimoto matrix and the Docking pose-evaluation diagnostics, updates the OpenAPI contract and TypeScript types, and keeps all product UI text English-only. The repository was not available as a local checkout in this execution environment, so local `pytest`, `vitest`, TypeScript build, and Windows installer smoke tests were not executed here. CI results must be checked on the pull request before merge. The packaged WebView2/Tauri installer still requires a Windows runner or device for end-to-end validation.
