@@ -51,6 +51,7 @@ import { SimilarityBenchmarkPanel } from "@/features/datasets/SimilarityBenchmar
 import {
   chemistryApi,
   CHEMISTRY_MAX_SMILES,
+  type CatalogApplySelection,
   type DescriptorFrame,
   FEATURE_FRAME_FAMILIES,
   type FeatureFrameEstimate,
@@ -59,6 +60,7 @@ import {
   type FingerprintMatrix,
   type FramesFeaturization,
   type FramesRegisterReport,
+  type SelectedCatalogEntry,
   type StandardizeOp,
   type StandardizeRejectedRow,
   type StandardizeReport,
@@ -722,6 +724,8 @@ export function DatasetsPage({
   // the R433 feature-frame mode (the playground's 20 families over
   // the same derived-registration lane)
   const [regFeaturization, setRegFeaturization] = useState<RegisterFeaturization>("descriptors");
+  const [catalogFingerprintSelection, setCatalogFingerprintSelection] =
+    useState<readonly CatalogApplySelection[] | null>(null);
   const [ffFamilies, setFfFamilies] = useState<readonly FeatureFrameFamily[]>(["ecfp"]);
   // The 3D shape family exposes the backend ETKDG conformer count (1–10).
   const [ffConformerText, setFfConformerText] = useState("3");
@@ -1566,6 +1570,74 @@ export function DatasetsPage({
     }
   }, [computedExportArtifact]);
 
+  // Apply a stable catalog selection to the existing DS-3 registration lane.
+  // Route and engine family are supplied by the backend catalog, not
+  // reconstructed from a duplicate frontend ID map.
+  const applyCatalogFeatures = useCallback(
+    (entries: readonly SelectedCatalogEntry[]) => {
+      if (entries.length === 0) return;
+      const route = entries[0].apply_route;
+      const params = entries.map((entry) => entry.params);
+      const firstParams = params[0] ?? {};
+      const numberValue = (name: string, fallback: number) =>
+        typeof firstParams[name] === "number" ? firstParams[name] as number : fallback;
+      const booleanValue = (name: string, fallback: boolean) =>
+        typeof firstParams[name] === "boolean" ? firstParams[name] as boolean : fallback;
+
+      setCatalogFingerprintSelection(
+        entries.map(({ id, params: selectedParams }) => ({
+          id,
+          params: selectedParams,
+        })),
+      );
+      setRegError(null);
+      setRegReport(null);
+      setFfReport(null);
+      setRegJobId(null);
+
+      if (route === "frames") {
+        const entry = entries[0];
+        if (entry.compute_kind === null) {
+          setCatalogFingerprintSelection(null);
+          setRegError("The catalog entry has no quick fingerprint engine mapping.");
+          return;
+        }
+        setRegFeaturization("fingerprints");
+        setFpKind(entry.compute_kind);
+        setRadius(numberValue("radius", 2));
+        setNBits(numberValue("n_bits", 2048));
+        setAsCounts(booleanValue("counts", false));
+        setIncludeChirality(booleanValue("chirality", false));
+        return;
+      }
+
+      if (route === "feature-frames") {
+        const families = entries
+          .map((entry) => entry.engine_family)
+          .filter((family): family is FeatureFrameFamily =>
+            family !== null && FEATURE_FRAME_FAMILIES.includes(family as FeatureFrameFamily),
+          );
+        if (families.length !== entries.length) {
+          setCatalogFingerprintSelection(null);
+          setRegError("One or more catalog entries have no feature-frame engine mapping.");
+          return;
+        }
+        setRegFeaturization("feature-frame");
+        setFfFamilies(families);
+        setRadius(numberValue("radius", 2));
+        setNBits(numberValue("n_bits", 2048));
+        setAsCounts(booleanValue("counts", false));
+        setIncludeChirality(booleanValue("chirality", false));
+        setFfConformerText(String(numberValue("n_conformers", 3)));
+        return;
+      }
+
+      setCatalogFingerprintSelection(null);
+      setRegError("Only fingerprint catalog entries can be applied to the registration lane.");
+    },
+    [],
+  );
+
   // stage 5 (DS-3): the register verb — the engine re-reads the
   // source column server-side (row-aligned), so the column pick (not
   // the pulled display lane) arms the button. R433: the feature-frame
@@ -1597,6 +1669,7 @@ export function DatasetsPage({
           includeChirality,
           nConformers: ffNeedsConformers ? ffConformerCount : 3,
           nJobs: 1,
+          catalogSelection: catalogFingerprintSelection ?? undefined,
           target: null,
           mode: "job",
         });
@@ -1614,6 +1687,7 @@ export function DatasetsPage({
         nBits,
         asCounts,
         includeChirality: fpKind === "morgan" ? includeChirality : false,
+        catalogSelection: catalogFingerprintSelection ?? undefined,
         target: null,
         mode: "job",
       });
@@ -1625,7 +1699,7 @@ export function DatasetsPage({
     } finally {
       setRegBusy(false);
     }
-  }, [selectedId, smilesColumn, regFeaturization, ffFamilies, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, ffConformerText, ffConformerCount, ffConformerCountValid, ffNeedsConformers, regBusy]);
+  }, [selectedId, smilesColumn, regFeaturization, ffFamilies, descriptorSet, fpKind, radius, nBits, asCounts, includeChirality, ffConformerText, ffConformerCount, ffConformerCountValid, ffNeedsConformers, regBusy, catalogFingerprintSelection]);
 
   // part27 Phase 9 — the pre-run estimate for the feature-frame card:
   // the engine's own plan answers the per-family widths, the control
@@ -3077,6 +3151,8 @@ export function DatasetsPage({
                         setDescriptorSet("rdkit_all");
                         setCatalogColumns([...ids]);
                       }}
+                      onApplyCatalogFeatures={applyCatalogFeatures}
+                      catalogApplyReady={selectedId !== null && smilesColumn !== ""}
                     />
                     {catalogColumns !== null ? (
                       <p className="mt-2 text-xs text-[var(--color-muted-foreground)]" role="status">
@@ -3565,6 +3641,11 @@ export function DatasetsPage({
                     </p>
                   ) : null}
                 </div>
+              ) : null}
+              {catalogFingerprintSelection !== null ? (
+                <p className="mt-2 text-xs text-[var(--color-muted-foreground)]" role="status">
+                  {descriptorStrings.catalogSelectionReadyNote}
+                </p>
               ) : null}
               <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                 The engine re-reads the source column server-side (row-aligned)
