@@ -10653,7 +10653,7 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
     )
 
     # the lookup render sites — one per key of the branch, the page's
-    # twenty-three
+    # twenty-four
     for pin in (
         "descriptorStrings.smilesSourceLabel",
         "descriptorStrings.sourceOptionColumn",
@@ -10674,6 +10674,7 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
         "descriptorStrings.submittingLabel",
         "descriptorStrings.descriptorSetPreviewTemplate",
         "descriptorStrings.catalogAppliedTemplate",
+        "descriptorStrings.catalogSelectionReadyNote",
         "descriptorStrings.clearButton",
         "descriptorStrings.fingerprintsTitle",
         "descriptorStrings.fingerprintsNote",
@@ -10681,7 +10682,7 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
     ):
         assert pin in src, f"the lane lookup left the page: {pin}"
 
-    # the lookup render sites — the delegated panel's twenty-seven (the
+    # the lookup render sites — the delegated panel's thirty-seven (the
     # same branch's other half)
     for pin in (
         "catalogStrings.panelAria",
