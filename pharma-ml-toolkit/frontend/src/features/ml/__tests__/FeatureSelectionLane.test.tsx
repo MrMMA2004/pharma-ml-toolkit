@@ -233,7 +233,7 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
     expect(SUPERVISED_REPORT.perFold[0]?.trainIndicesSha256).toHaveLength(64);
     expect(SUPERVISED_REPORT.wireReport["source_dataset_sha256"]).toBe("a".repeat(64));
     expect(
-      screen.getByText(/fit inside each CV fold/),
+      screen.getByText(/select INSIDE each CV fold/),
     ).toBeInTheDocument();
   });
 
@@ -341,7 +341,7 @@ describe("the FeatureSelectionLane (the leakage-safe Top-K lane)", () => {
 
     await waitFor(() => {
       expect(featureSelectionMock).toHaveBeenCalledWith(
-        expect.objectContaining({ method: "redundancy", k: 5, cv: null, mode: "sync" }),
+        expect.objectContaining({ method: "redundancy", k: 3, cv: null, mode: "sync" }),
       );
     });
     await waitFor(() => {
