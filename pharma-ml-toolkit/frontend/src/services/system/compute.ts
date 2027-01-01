@@ -95,7 +95,7 @@ export interface DlDeviceEntry {
   readonly computeCapability: string | null;
   readonly vramBytes: number | null;
   readonly freeVramBytes: number | null;
-  readonly supportedPrecisions: readonly string[];
+  readonly testedPrecisions: readonly string[];
 }
 
 /** The DL family's measured device block (engine: torch). */
@@ -211,9 +211,9 @@ function parseDlBlock(raw: unknown, what: string): DlComputeBlock {
         entry["freeVramBytes"] === null
           ? null
           : requireNumber(entry, "freeVramBytes", `${what}: dl.devices entry`),
-      supportedPrecisions: requireStringArray(
+      testedPrecisions: requireStringArray(
         entry,
-        "supportedPrecisions",
+        "testedPrecisions",
         `${what}: dl.devices entry`,
       ),
     });
