@@ -1575,8 +1575,9 @@ export function DatasetsPage({
   // reconstructed from a duplicate frontend ID map.
   const applyCatalogFeatures = useCallback(
     (entries: readonly SelectedCatalogEntry[]) => {
-      if (entries.length === 0) return;
-      const route = entries[0].apply_route;
+      const firstEntry = entries[0];
+      if (firstEntry === undefined) return;
+      const route = firstEntry.apply_route;
       const params = entries.map((entry) => entry.params);
       // The backend merges shared FeatureConfig controls across selected
       // families. Mirror that merge here: the first selected family may
@@ -1607,14 +1608,13 @@ export function DatasetsPage({
       setRegJobId(null);
 
       if (route === "frames") {
-        const entry = entries[0];
-        if (entry.compute_kind === null) {
+        if (firstEntry.compute_kind === null) {
           setCatalogFingerprintSelection(null);
           setRegError("The catalog entry has no quick fingerprint engine mapping.");
           return;
         }
         setRegFeaturization("fingerprints");
-        setFpKind(entry.compute_kind);
+        setFpKind(firstEntry.compute_kind);
         setRadius(numberValue("radius", 2));
         setNBits(numberValue("n_bits", 2048));
         setAsCounts(booleanValue("counts", false));
