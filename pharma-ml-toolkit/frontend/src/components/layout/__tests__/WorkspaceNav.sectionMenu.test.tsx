@@ -1,6 +1,6 @@
 /**
- * part33 Phase 5 — the tab-anchored workflow section menu and the
- * non-scrolling, wrapping workspace navigation.
+ * part33 Phase 5 + Part 3 design update — the row-anchored workflow
+ * section menu, responsive desktop sidebar and compact wrapped nav.
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -58,7 +58,7 @@ beforeEach(() => {
   document.documentElement.removeAttribute("dir");
 });
 
-describe("part33 Phase 5 — tab-anchored section menu", () => {
+describe("workspace navigation — responsive rail and section menu", () => {
   it("the active workspace tab owns the menu trigger; inactive tabs do not", () => {
     render(<SectionMenuHarness />);
     const activeTab = screen.getByRole("button", { name: "Visualization" });
@@ -70,7 +70,7 @@ describe("part33 Phase 5 — tab-anchored section menu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("click opens the menu anchored to the active tab with Overview + stages in registry order", async () => {
+  it("opens the section menu beside the active desktop row with Overview + stages in registry order", async () => {
     const user = userEvent.setup();
     render(<SectionMenuHarness />);
     const activeTab = screen.getByRole("button", { name: "Visualization" });
@@ -153,13 +153,20 @@ describe("part33 Phase 5 — tab-anchored section menu", () => {
     ).not.toHaveAttribute("aria-current");
   });
 
-  it("workspace names wrap instead of horizontally scrolling", () => {
+  it("uses a vertical icon rail at desktop widths and keeps a wrapped compact nav", () => {
     render(<SectionMenuHarness />);
     const nav = screen.getByRole("navigation", { name: "Workspaces" });
     const strip = nav.firstElementChild as HTMLElement;
+    expect(nav.className).toMatch(/\blg:w-60\b/);
+    expect(nav.className).toMatch(/\blg:border-e\b/);
     expect(strip.className).toMatch(/\bflex-wrap\b/);
+    expect(strip.className).toMatch(/\blg:flex-col\b/);
     expect(strip.className).not.toMatch(/overflow-x-auto/);
-    for (const button of within(nav).getAllByRole("button")) {
+    const buttons = within(nav).getAllByRole("button");
+    expect(buttons).toHaveLength(10);
+    for (const button of buttons) {
+      expect(button.className).toMatch(/\blg:w-full\b/);
+      expect(button.querySelector("svg[aria-hidden='true']")).not.toBeNull();
       expect(button.className).not.toMatch(/\bshrink-0\b/);
     }
     // no horizontal scroll affordance/arrow controls exist in the nav
