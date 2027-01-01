@@ -401,12 +401,33 @@ export interface ContactsResponse {
   readonly plif: readonly PlifRow[];
 }
 
-/** `POST /pose-rmsd` — the symmetry-aware RMSD answer. */
+/** Full DiffDock-style diagnostics returned by `pose_evaluation_report`. */
+export interface PoseEvaluationSummary {
+  readonly rmsd_mean: number;
+  readonly rmsd_median: number;
+  readonly rmsd_below_2_fraction: number;
+  readonly rmsd_below_5_fraction: number;
+  readonly rmsd_p25: number;
+  readonly rmsd_p75: number;
+  readonly best_rmsd: number;
+  readonly centroid_mean: number;
+  readonly centroid_below_2_fraction: number;
+  readonly min_intra_distance_min: number;
+  readonly self_clash_fraction: number;
+  /** Zero-based pose indices, as emitted by the scientific engine. */
+  readonly clusters: readonly (readonly number[])[];
+  readonly cluster_threshold: number;
+  readonly summary: string;
+}
+
+/** `POST /pose-rmsd` — per-pose RMSD plus complete evaluation diagnostics. */
 export interface PoseRmsdResponse {
   readonly smiles: string;
   readonly n_atoms: number;
   readonly n_poses: number;
   readonly rmsd: readonly number[];
+  /** Null for single-atom ligands (the clash metric needs two atoms). */
+  readonly evaluation: PoseEvaluationSummary | null;
 }
 
 /**
@@ -653,6 +674,7 @@ export interface PoseRmsdOptions {
   readonly smiles: string;
   readonly coordsRef: readonly (readonly number[])[];
   readonly poses: readonly (readonly (readonly number[])[])[];
+  readonly clusterThreshold?: number;
 }
 
 export interface PocketExtractionOptions {
@@ -1089,6 +1111,7 @@ export const dockingApi = {
       smiles: options.smiles,
       coords_ref: options.coordsRef.map((row) => [...row]),
       poses: options.poses.map((pose) => pose.map((row) => [...row])),
+      cluster_threshold: options.clusterThreshold ?? 2.0,
     };
     const raw = (await api.post(
       "/api/v1/docking/pose-rmsd",
@@ -1945,16 +1968,102 @@ export function parsePoseRmsdResponse(
 ): PoseRmsdResponse {
   const r = expectObject(raw, what);
   const smiles = r["smiles"];
-  const rmsd = r["rmsd"];
-  if (typeof smiles !== "string" || !Array.isArray(rmsd)) {
+  const rmsdRaw = r["rmsd"];
+  const finite = (value: unknown, field: string): number => {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new Error(`${what}: ${field} must be a finite number`);
+    }
+    return value;
+  };
+  if (typeof smiles !== "string" || !Array.isArray(rmsdRaw)) {
     throw new Error(`${what}: smiles/rmsd are not the route's shape`);
   }
-  return {
-    smiles,
-    n_atoms: asNumber(r["n_atoms"]) ?? 0,
-    n_poses: asNumber(r["n_poses"]) ?? 0,
-    rmsd: rmsd.map((v) => asNumber(v) ?? 0),
-  };
+  const nAtoms = finite(r["n_atoms"], "n_atoms");
+  const nPoses = finite(r["n_poses"], "n_poses");
+  if (!Number.isInteger(nAtoms) || nAtoms < 1 ||
+      !Number.isInteger(nPoses) || nPoses < 1 || rmsdRaw.length !== nPoses) {
+    throw new Error(`${what}: atom/pose counts do not match the RMSD vector`);
+  }
+  const rmsd = rmsdRaw.map((value, index) => {
+    const result = finite(value, `rmsd[${index}]`);
+    if (result < 0) throw new Error(`${what}: rmsd[${index}] cannot be negative`);
+    return result;
+  });
+  const evaluationRaw = r["evaluation"];
+  let evaluation: PoseEvaluationSummary | null = null;
+  if (evaluationRaw !== null) {
+    const e = expectObject(evaluationRaw, `${what}: evaluation`);
+    const fraction = (key: string): number => {
+      const value = finite(e[key], `evaluation.${key}`);
+      if (value < 0 || value > 1) {
+        throw new Error(`${what}: evaluation.${key} must be in [0, 1]`);
+      }
+      return value;
+    };
+    const nonNegative = (key: string): number => {
+      const value = finite(e[key], `evaluation.${key}`);
+      if (value < 0) throw new Error(`${what}: evaluation.${key} cannot be negative`);
+      return value;
+    };
+    const mean = nonNegative("rmsd_mean");
+    const median = nonNegative("rmsd_median");
+    const p25 = nonNegative("rmsd_p25");
+    const p75 = nonNegative("rmsd_p75");
+    const best = nonNegative("best_rmsd");
+    const clustersRaw = e["clusters"];
+    const threshold = finite(e["cluster_threshold"], "evaluation.cluster_threshold");
+    if (threshold <= 0 || threshold > 15 || typeof e["summary"] !== "string" ||
+        !Array.isArray(clustersRaw)) {
+      throw new Error(`${what}: malformed evaluation threshold, summary or clusters`);
+    }
+    const clusters = clustersRaw.map((rawCluster, clusterIndex) => {
+      if (!Array.isArray(rawCluster) || rawCluster.length === 0) {
+        throw new Error(`${what}: evaluation.clusters[${clusterIndex}] must be non-empty`);
+      }
+      const members = rawCluster.map((member, memberIndex) => {
+        const index = finite(member, `evaluation.clusters[${clusterIndex}][${memberIndex}]`);
+        if (!Number.isInteger(index) || index < 0 || index >= nPoses) {
+          throw new Error(`${what}: evaluation cluster contains an invalid pose index`);
+        }
+        return index;
+      });
+      if (new Set(members).size !== members.length) {
+        throw new Error(`${what}: an evaluation cluster contains duplicate pose indices`);
+      }
+      return members;
+    });
+    const flattened = clusters.flat();
+    if (flattened.length !== nPoses || new Set(flattened).size !== nPoses) {
+      throw new Error(`${what}: clusters must partition all pose indices exactly once`);
+    }
+    if (best > mean + 1e-8 || mean < p25 - 1e-8 || mean > p75 + 1e-8 ||
+        median < best - 1e-8) {
+      throw new Error(`${what}: inconsistent RMSD summary statistics`);
+    }
+    evaluation = {
+      rmsd_mean: mean,
+      rmsd_median: median,
+      rmsd_below_2_fraction: fraction("rmsd_below_2_fraction"),
+      rmsd_below_5_fraction: fraction("rmsd_below_5_fraction"),
+      rmsd_p25: p25,
+      rmsd_p75: p75,
+      best_rmsd: best,
+      centroid_mean: nonNegative("centroid_mean"),
+      centroid_below_2_fraction: fraction("centroid_below_2_fraction"),
+      min_intra_distance_min: nonNegative("min_intra_distance_min"),
+      self_clash_fraction: fraction("self_clash_fraction"),
+      clusters,
+      cluster_threshold: threshold,
+      summary: e["summary"],
+    };
+  }
+  if (nAtoms === 1 && evaluation !== null) {
+    throw new Error(`${what}: single-atom RMSD must not include a clash-based evaluation report`);
+  }
+  if (nAtoms >= 2 && evaluation === null) {
+    throw new Error(`${what}: multi-atom RMSD must include its evaluation report`);
+  }
+  return { smiles, n_atoms: nAtoms, n_poses: nPoses, rmsd, evaluation };
 }
 
 /**
