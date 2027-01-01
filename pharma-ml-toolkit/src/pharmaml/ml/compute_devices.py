@@ -7,7 +7,11 @@ Optional precision probes are empirical and never inferred from GPU names.
 """
 from __future__ import annotations
 
+import logging
 from typing import Any
+
+
+_LOG = logging.getLogger(__name__)
 
 
 def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
@@ -44,7 +48,8 @@ def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
     if name is None:
         try:
             name = str(torch_module.cuda.get_device_name(index))
-        except Exception:  # noqa: BLE001 - remain an honest null
+        except Exception as exc:  # noqa: BLE001 - remain an honest null
+            _LOG.debug("CUDA device-name fallback unavailable for %s: %s", device, type(exc).__name__)
             name = None
 
     try:
@@ -55,8 +60,8 @@ def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
                 free_memory = free_candidate
             if total_memory is None and isinstance(total_candidate, int) and total_candidate > 0:
                 total_memory = total_candidate
-    except Exception:  # noqa: BLE001 - memory telemetry is optional
-        pass
+    except Exception as exc:  # noqa: BLE001 - memory telemetry is optional
+        _LOG.debug("CUDA memory telemetry unavailable for %s: %s", device, type(exc).__name__)
 
     left = right = result = None
     try:
@@ -100,7 +105,8 @@ def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
             total = float(result.float().sum().item())
             if abs(total - 5.0) <= 1e-2:
                 precisions.append(precision_name)
-        except Exception:  # noqa: BLE001 - precision support is independently optional
+        except Exception as exc:  # noqa: BLE001 - precision support is independently optional
+            _LOG.debug("CUDA %s probe unavailable for %s: %s", precision_name, device, type(exc).__name__)
             continue
         finally:
             del result, right, left
