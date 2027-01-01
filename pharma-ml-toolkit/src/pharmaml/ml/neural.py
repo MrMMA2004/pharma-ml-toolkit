@@ -634,7 +634,18 @@ class _BaseDeepEstimator(BaseEstimator):
 
         from pharmaml.runtime.compute_devices import probe_torch_cuda_device
 
+        def cpu_runtime_available() -> bool:
+            try:
+                tensor = torch.tensor([1.0, 2.0]) + torch.tensor([1.0, 1.0])
+                return abs(float(tensor.sum().item()) - 5.0) <= 1e-6
+            except Exception:  # noqa: BLE001 - CPU execution is measured too
+                return False
+
         if self.device == "cpu":
+            if not cpu_runtime_available():
+                raise ModelError(
+                    "device='cpu' requested but the tiny CPU tensor operation failed"
+                )
             return "cpu"
 
         if self.device == "auto":
@@ -648,7 +659,12 @@ class _BaseDeepEstimator(BaseEstimator):
                     probe = probe_torch_cuda_device(torch, index)
                     if probe["available"]:
                         return "cuda" if index == 0 else f"cuda:{index}"
-            return "cpu"
+            if cpu_runtime_available():
+                return "cpu"
+            raise ModelError(
+                "device='auto' requested but neither a CUDA device nor the "
+                "CPU tensor runtime passed its execution probe"
+            )
 
         index = 0 if self.device == "cuda" else int(self.device.split(":", 1)[1])
         try:
