@@ -33,10 +33,9 @@ jobs:
       run:
         working-directory: pharma-ml-toolkit
     steps:
-      - name: Checkout the exact PR source revision
+      - name: Checkout the PR merge revision (base plus source branch)
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
       - name: Set up Python
