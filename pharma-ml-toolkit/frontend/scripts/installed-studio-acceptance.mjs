@@ -540,7 +540,7 @@ async function runInstalledOfflineConnectorSmoke(page, report) {
     name: workspacePattern("Datasets"),
   }).first();
   await datasetsButton.click({ timeout: 15_000 });
-  await page.getByRole("button", { name: /^\\d+ · Import$/i }).first()
+  await page.getByRole("button", { name: /^\d+ · Import$/i }).first()
     .click({ timeout: 15_000 });
 
   const panel = page.locator(
@@ -554,13 +554,13 @@ async function runInstalledOfflineConnectorSmoke(page, report) {
   await writeFile(
     inputPath,
     [
-      "SMILES,CID,IUPACName,MolecularWeight",
-      "CCO,702,ethanol,46.07",
-      "CCC,7843,propane,44.10",
-      "c1ccccc1,241,benzene,78.11",
-      ",999,missing-smiles,1",
+      "SMILES,CID,IUPACName,MolecularFormula,MolecularWeight",
+      "CCO,702,ethanol,C2H6O,46.07",
+      "CCC,7843,propane,C3H8,44.10",
+      "c1ccccc1,241,benzene,C6H6,78.11",
+      ",999,missing-smiles,CH4,1",
       "",
-    ].join("\\n"),
+    ].join("\n"),
     "utf8",
   );
 
@@ -1121,7 +1121,8 @@ async function main() {
     report.checks.installedDatasetInspectAndPreview = true;
     report.checks.installedVisualizationAndDownloadSurfaces = true;
 
-    await runInstalledOfflineConnectorSmoke(page, report);\n    await runImportedStatPlotsSmoke(page, report);
+    await runInstalledOfflineConnectorSmoke(page, report);
+    await runImportedStatPlotsSmoke(page, report);
     const importedDataset = report.checks.installedImportedDatasetStatPlots;
     if (!importedDataset?.dataset_id) {
       throw new Error("The imported QSAR dataset id was not recorded for Top-K validation.");
