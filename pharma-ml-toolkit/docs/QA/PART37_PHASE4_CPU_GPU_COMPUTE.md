@@ -24,18 +24,18 @@ Added `pharmaml.runtime.compute_devices.probe_torch_cuda_device`. For each CUDA 
 - attempts device properties and total VRAM;
 - records free VRAM when `torch.cuda.mem_get_info` is available;
 - performs a tiny FP32 allocation, addition, explicit synchronization and result check on that exact `cuda:<index>`;
-- independently probes FP16 and BF16 elementwise operations;
+- independently tests FP16 and BF16 elementwise operations (the field is evidence from a small operation, not a blanket claim that every model/optimizer supports that dtype);
 - reports an unavailable device with a typed `cuda-execution-failed` result when the FP32 operation fails;
 - sanitizes native/provider exceptions to their class name rather than exposing machine paths or raw provider payloads;
 - drops temporary tensor references and does not flush the process-wide CUDA allocator.
 
-The API now offers `cuda` for verified index 0 and `cuda:<index>` for other individually verified devices. `cudaAvailable` means at least one per-device FP32 execution probe passed; it no longer mirrors only `torch.cuda.is_available()`. A visible but unusable CUDA stack receives no selectable CUDA token.
+The API offers `cuda` for verified index 0 and `cuda:<index>` for other individually verified devices. The estimator resolves these aliases to a pinned `cuda:<index>` device string, never the process-global bare `cuda` current-device alias. `cudaAvailable` means at least one per-device FP32 execution probe passed; it no longer mirrors only `torch.cuda.is_available()`. A visible but unusable CUDA stack receives no selectable CUDA token.
 
 ### 2.2 DL execution path
 
-The tabular PyTorch estimators now accept measured `cuda:<index>` tokens. `auto` chooses the first CUDA device that passes the actual runtime probe, otherwise it chooses CPU only after a CPU tensor operation passes. Explicit CUDA requests fail with an actionable `ModelError` when the selected index is absent or its runtime probe fails; they never fall back silently.
+The tabular PyTorch estimators now accept measured `cuda:<index>` tokens. `auto` chooses the first CUDA device that passes the actual runtime probe, otherwise it chooses CPU only after a CPU tensor operation passes. Explicit CUDA requests fail with an actionable `ModelError` when the selected index is absent or its runtime probe fails; they never fall back silently. The actual selected index is pinned at tensor placement time.
 
-Fitted estimators retain the requested token separately from the actual resolved device. The DL training summary now carries the PyTorch version, CUDA runtime version, device index/name, compute capability, total/free VRAM at the probe, actual FP32 precision used, and the probe evidence. The existing model response already attaches this training summary.
+Fitted estimators retain the requested token separately from the actual resolved device. The DL training summary now carries the PyTorch version, CUDA runtime version, requested and actual device, device index/name, compute capability, total/free VRAM at the probe, actual FP32 precision used, tested precision-operation results, and the probe evidence. Seeding and RNG-state restoration are scoped to the CPU generator plus the selected CUDA index; an estimator must not perturb unrelated GPU RNG streams. The existing model response already attaches this training summary.
 
 ### 2.3 Frontend capability contract
 
@@ -75,3 +75,10 @@ The current resource-monitor path already separates telemetry from compute capab
 The mandatory skill guidance for performance profiling, Python engineering, PyTorch patterns, scientific ML validation, security audit and desktop release QA was read. The repository router script and routing policy were inspected, but the command `python3 .agents/skills/pharmaml-skill-router/scripts/route.py ...` was **not run** because the repository checkout is unavailable.
 
 Phase 3 remains a separate Draft PR (#158) pending required CI evidence. This Phase 4 branch is intentionally stacked on the Phase 3 branch; neither phase is marked complete or merged by this document.
+
+
+### 2.5 Multi-device isolation hardening
+
+A follow-up review found that PyTorch's bare `cuda` alias follows the process-global current device. The estimator therefore resolves a verified GPU to an explicit `cuda:<index>` string, including index 0. The training seed is applied to the CPU generator and selected CUDA generator only, and the pre-training RNG states are restored for those same generators. This avoids reseeding unrelated GPUs in a multi-tenant process. Parameterized estimator tests cover `auto`, `cuda` and `cuda:0` resolving to the explicitly pinned index-zero device.
+
+This is source-level hardening; the branch still requires remote CI execution and real GPU validation.
