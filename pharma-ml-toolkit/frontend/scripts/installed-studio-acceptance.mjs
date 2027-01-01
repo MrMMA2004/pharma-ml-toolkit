@@ -1021,10 +1021,8 @@ async function runInstalledMultiresponseModelReuseSmoke(page, report, outputDire
   await page.locator('input[type="file"]').first().setInputFiles(datasetPath);
   await page.getByRole("button", { name: /^Upload$/i })
     .click({ timeout: 180_000 });
-  await page.getByText(/registered dataset/i).waitFor({
-    state: "visible",
-    timeout: 180_000,
-  });
+  // Dataset registration is verified below when the imported model's
+  // Apply selector must enumerate this exact uploaded file.
 
   // Import the previously exported bundle through the registry's visible
   // file control, then use that imported id on the new dataset.
