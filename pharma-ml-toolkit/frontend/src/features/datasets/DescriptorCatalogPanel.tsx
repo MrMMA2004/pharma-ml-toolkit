@@ -177,19 +177,57 @@ export function DescriptorCatalogPanel({
     sameRoute &&
     selectedRoute === "frames" &&
     selectedEntries.length === 1;
+  const featureFrameFamilies = selectedEntries.map((entry) => entry.engine_family);
+  const featureFrameFamiliesAreUnique =
+    new Set(featureFrameFamilies).size === selectedEntries.length;
+  const sharedControlsAreCompatible = selectedEntries.every((entry, index) =>
+    selectedEntries.slice(index + 1).every((other) =>
+      Object.entries(entry.params).every(([name, value]) =>
+        !(name in other.params) || other.params[name] === value,
+      ),
+    ),
+  );
+  const selectionControlsAreValid = selectedEntries.every((entry) =>
+    Object.entries(entry.controls).every(([name, rawSchema]) => {
+      const schema =
+        typeof rawSchema === "object" && rawSchema !== null
+          ? (rawSchema as Record<string, unknown>)
+          : {};
+      const defaultValue = schema["default"];
+      const value = entry.params[name] ?? defaultValue;
+      if (typeof defaultValue === "boolean") return typeof value === "boolean";
+      if (typeof defaultValue === "number") {
+        return (
+          typeof value === "number" &&
+          Number.isInteger(value) &&
+          (typeof schema["min"] !== "number" || value >= schema["min"]) &&
+          (typeof schema["max"] !== "number" || value <= schema["max"])
+        );
+      }
+      return true;
+    }),
+  );
   const isFeatureFrameSelection =
     sameRoute &&
     selectedRoute === "feature-frames" &&
-    selectedEntries.every((entry) => entry.engine_family !== null);
+    selectedEntries.every((entry) => entry.engine_family !== null) &&
+    featureFrameFamiliesAreUnique &&
+    sharedControlsAreCompatible;
   const selectionIsComputable =
-    isDescriptorSelection ||
-    (catalogApplyReady &&
-      (isQuickFingerprintSelection || isFeatureFrameSelection));
+    selectionControlsAreValid &&
+    (isDescriptorSelection ||
+      (catalogApplyReady &&
+        (isQuickFingerprintSelection || isFeatureFrameSelection)));
   const showDatasetRequirement =
     selectedEntries.length > 0 &&
     sameRoute &&
     selectedRoute !== "descriptors" &&
     !catalogApplyReady;
+  const selectionNeedsRouteExplanation =
+    !sameRoute ||
+    (selectedRoute === "frames" && selectedEntries.length > 1) ||
+    (selectedRoute === "feature-frames" &&
+      (!featureFrameFamiliesAreUnique || !sharedControlsAreCompatible));
 
   return (
     <section
@@ -376,7 +414,7 @@ export function DescriptorCatalogPanel({
         <p className="text-xs text-muted-foreground" role="status">
           {showDatasetRequirement
             ? catalogStrings.fingerprintCatalogNeedsDataset
-            : !sameRoute || (selectedRoute === "frames" && selectedEntries.length > 1)
+            : selectionNeedsRouteExplanation
               ? catalogStrings.catalogMixedRoutesNote
               : catalogStrings.exactColumnNote}
         </p>
