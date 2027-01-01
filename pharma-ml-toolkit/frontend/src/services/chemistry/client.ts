@@ -150,9 +150,9 @@ export interface FramesRegisterReport {
 }
 
 /**
- * The feature-frame lane's engine families (R433, part26 Phase 6 —
- * the playground parity): the backend's `FEATURE_FAMILIES`
- * vocabulary verbatim.  The catalog's `ENGINE_FAMILIES` mapping
+ * The feature-frame lane's engine families (R433 plus Mordred 3D parity):
+ * the backend's `FEATURE_FAMILIES` vocabulary verbatim. Twenty legacy
+ * families remain the default; Mordred 3D is opt-in. The catalog's mapping
  * (descriptor_catalog.py) is the id -> family bridge.
  */
 export const FEATURE_FRAME_FAMILIES = [
@@ -175,6 +175,7 @@ export const FEATURE_FRAME_FAMILIES = [
   "estate",
   "erg",
   "shape_3d",
+  "mordred_3d",
   "rism",
 ] as const;
 
@@ -206,7 +207,7 @@ export interface FeatureFrameFamilyEstimate {
   readonly columnsPrefix: string;
   /** The knobs this family's computer actually consumes (may be empty). */
   readonly controls: readonly string[];
-  /** "linear" | "expensive_per_molecule" (shape_3d/rism embed 3D). */
+  /** "linear" | "expensive_per_molecule" (shape_3d/mordred_3d/rism). */
   readonly cost: string;
 }
 

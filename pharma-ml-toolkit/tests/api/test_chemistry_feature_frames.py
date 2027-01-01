@@ -11,7 +11,8 @@ Two suites:
   playground retirement's own blind spot, pinned shut.  The fixed
   widths mirror the engine's ``_FAMILY_BITS`` exactly.
 * **The route** — ``POST /api/v1/chemistry/feature-frames/register``
-  over the REAL 20-family engine: exact-family selection, the
+  over the REAL 21-family engine (20 historical defaults plus opt-in
+  Mordred 3D): exact-family selection, the
   ``FeatureConfig`` knobs, the derived-dataset registration with the
   ``derived-feature-frame`` provenance, the honest reject accounting,
   and the typed 422s (unknown family, unknown dataset, bad target).
@@ -119,6 +120,7 @@ class TestPlaygroundParityGuard:
             "fp.estate",
             "fp.erg",
             "d3.shape_3d",
+            "d3.mordred_3d",
             "solv.rism_kh",
         }
         by_id = {e.id for e in search_catalog()}
@@ -128,6 +130,8 @@ class TestPlaygroundParityGuard:
         for entry_id in ENGINE_FAMILIES:
             if entry_id in {"fp.morgan", "fp.rdkit", "fp.avalon"}:
                 continue  # the quick-lane entries, covered elsewhere
+            if entry_id == "d3.mordred_3d":
+                pytest.importorskip("mordred")
             est = estimate_selection([entry_id], 10)
             entry = est["entries"][0]
             assert entry["columns"] >= 1
@@ -138,6 +142,11 @@ class TestPlaygroundParityGuard:
         assert shape.cost == "expensive"
         assert "n_conformers" in shape.controls
         assert "EXPENSIVE" in shape.description
+        mordred_3d = get_entry("d3.mordred_3d")
+        assert mordred_3d.cost == "expensive"
+        assert mordred_3d.missing_behavior == "nan"
+        assert "n_conformers" in mordred_3d.controls
+        assert "WHIM/RDF" in mordred_3d.description
         rism = get_entry("solv.rism_kh")
         assert rism.cost == "expensive"
         assert "EXPENSIVE" in rism.description
@@ -214,6 +223,34 @@ class TestFeatureFramesRegister:
         assert body["families_columns"] == {"ecfp": 512}
         assert body["dataset"]["derived"]["morgan_bits"] == 512
         assert body["dataset"]["derived"]["morgan_radius"] == 3
+
+    def test_mordred_3d_registration_preserves_version_and_column_provenance(self, client):
+        pytest.importorskip("mordred")
+        from pharmaml.chem.features import mordred_3d_descriptor_names
+
+        ds = _upload_smiles(
+            client,
+            rows=[("CCO", "1.5"), ("c1ccccc1", "2.5")],
+        )
+        response = client.post(
+            "/api/v1/chemistry/feature-frames/register",
+            headers=auth_headers(),
+            json={
+                "dataset_id": ds["dataset_id"],
+                "families": ["mordred_3d"],
+                "n_conformers": 2,
+                "mode": "sync",
+            },
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        width = len(mordred_3d_descriptor_names())
+        assert width == 213
+        assert body["families_columns"] == {"mordred_3d": width}
+        derived = body["dataset"]["derived"]
+        assert derived["mordred_version"]
+        assert derived["mordred_3d_columns"] == width
+        assert len(derived["mordred_3d_columns_sha256"]) == 64
 
     def test_unknown_family_is_a_typed_422_with_the_valid_list(self, client):
         ds = _upload_smiles(client)
@@ -424,6 +461,22 @@ class TestFeatureFramesEstimate:
         assert fam["maccs"]["cost"] == "linear"
         assert fam["shape_3d"]["cost"] == "expensive_per_molecule"
         assert fam["rism"]["cost"] == "expensive_per_molecule"
+
+    def test_mordred_3d_estimate_uses_installed_descriptor_inventory(self, client):
+        pytest.importorskip("mordred")
+        from pharmaml.chem.features import mordred_3d_descriptor_names
+
+        r = client.post(
+            "/api/v1/chemistry/feature-frames/estimate",
+            headers=auth_headers(),
+            json={"families": ["mordred_3d"], "n_rows": 20, "n_conformers": 2},
+        )
+        assert r.status_code == 200, r.text
+        family = r.json()["families"]["mordred_3d"]
+        assert family["width"] == len(mordred_3d_descriptor_names()) == 213
+        assert family["controls"] == ["n_conformers"]
+        assert family["cost"] == "expensive_per_molecule"
+        assert r.json()["estimated_bytes"] == 213 * 20 * 8
 
     def test_unknown_family_is_a_typed_422_with_the_valid_list(self, client):
         r = client.post(
