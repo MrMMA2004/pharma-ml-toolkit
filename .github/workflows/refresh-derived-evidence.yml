@@ -74,5 +74,16 @@ jobs:
           python tools/connection_audit.py --report
           python tools/connection_audit.py --check
 
+      - name: Retain generated QA evidence for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-qa-evidence-${{ github.event.pull_request.number }}-${{ github.run_id }}
+          path: |
+            docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
+            docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Verify generated API and QA evidence against the committed PR head
         run: python tools/verify_derived_evidence.py
