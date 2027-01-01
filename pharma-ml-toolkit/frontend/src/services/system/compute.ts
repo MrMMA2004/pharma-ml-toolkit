@@ -412,7 +412,9 @@ export function dlDeviceOptions(report: ComputeDevicesReport): DeviceOption[] {
         label:
           dl.autoResolvesTo?.startsWith("cuda")
             ? "auto (CUDA available)"
-            : "auto (CPU — no CUDA device passed the runtime probe)",
+            : dl.deviceCount > 0
+              ? "auto (CPU — CUDA runtime probe failed)"
+              : "auto (CPU — no CUDA device visible)",
         available: true,
         reason: null,
       };
