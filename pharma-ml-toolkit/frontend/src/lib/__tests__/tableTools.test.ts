@@ -11,6 +11,7 @@ import {
   mergeTables,
   parseCsv,
   parseNumericGrid,
+  reindexTableByNumber,
   splitTableByRows,
   tableToCsv,
 } from "@/lib/tableTools";
@@ -200,6 +201,57 @@ describe("tableTools — dry-run campaign file planner", () => {
       /subfolder/i,
     );
     expect(() => campaignFilePlan(files, "delete", {})).toThrow(/names/i);
+  });
+});
+
+
+describe("tableTools — sparse docking result reindex", () => {
+  it("fills numeric gaps, preserves source rows and reports discarded records", () => {
+    const source = parseCsv(
+      "ligand,score\n5_result.dlg,-8.1\n3_result.dlg,-7.3\n3_duplicate.dlg,-6.9\nno_number.dlg,-5.0\n9_result.dlg,-5.2\n",
+    );
+    const result = reindexTableByNumber(source, "ligand", 3, 5);
+
+    expect(result.table.columns).toEqual([
+      "reindexed_number",
+      "ligand",
+      "score",
+    ]);
+    expect(result.table.rows).toEqual([
+      ["3", "3_result.dlg", "-7.3"],
+      ["4", "", ""],
+      ["5", "5_result.dlg", "-8.1"],
+    ]);
+    expect(result).toMatchObject({
+      mappedRows: 2,
+      missingRows: 1,
+      unparsedRows: 1,
+      outOfRangeRows: 1,
+      duplicateRows: 1,
+    });
+    expect(source.rows[0]).toEqual(["5_result.dlg", "-8.1"]);
+  });
+
+  it("does not overwrite a source column with the generated number column", () => {
+    const source = parseCsv("reindexed_number,ligand\n99,ligand_1.dlg\n");
+    const result = reindexTableByNumber(source, "ligand", 1, 1);
+    expect(result.table.columns[0]).toBe("reindexed_number_2");
+  });
+
+  it("validates the selected column, capture group and dense range", () => {
+    const source = parseCsv("ligand,score\nligand_1.dlg,-7\n");
+    expect(() => reindexTableByNumber(source, "missing", 0, 2)).toThrow(
+      /column .* not found/i,
+    );
+    expect(() => reindexTableByNumber(source, "ligand", 0, 2, "[0-9]+")).toThrow(
+      /capturing group/i,
+    );
+    expect(() => reindexTableByNumber(source, "ligand", 0, 2, "[0-9+")).toThrow(
+      /invalid number pattern/i,
+    );
+    expect(() => reindexTableByNumber(source, "ligand", 0, 50_000)).toThrow(
+      /safety limit/i,
+    );
   });
 });
 

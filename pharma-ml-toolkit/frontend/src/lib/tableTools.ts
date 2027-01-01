@@ -876,6 +876,170 @@ export function parseNumericGrid(text: string): NumericGrid {
   return { rowLabels, colLabels, values, nRows: values.length, nCols };
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Sparse docking result reindex                                      */
+/* ------------------------------------------------------------------ */
+
+export interface ReindexTableResult {
+  readonly table: CsvTable;
+  readonly mappedRows: number;
+  readonly missingRows: number;
+  readonly unparsedRows: number;
+  readonly outOfRangeRows: number;
+  readonly duplicateRows: number;
+}
+
+const MAX_DENSE_REINDEX_ROWS = 50_000;
+
+function countCaptureGroups(pattern: string): number {
+  let count = 0;
+  let escaped = false;
+  let inCharacterClass = false;
+
+  for (let index = 0; index < pattern.length; index++) {
+    const char = pattern[index] ?? "";
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (char === "\\") {
+      escaped = true;
+      continue;
+    }
+    if (char === "[" && !inCharacterClass) {
+      inCharacterClass = true;
+      continue;
+    }
+    if (char === "]" && inCharacterClass) {
+      inCharacterClass = false;
+      continue;
+    }
+    if (inCharacterClass || char !== "(") continue;
+
+    const next = pattern[index + 1] ?? "";
+    if (next !== "?") {
+      count += 1;
+      continue;
+    }
+    // JavaScript named capture groups are capturing; lookbehind is not.
+    if (
+      pattern[index + 2] === "<" &&
+      pattern[index + 3] !== "=" &&
+      pattern[index + 3] !== "!"
+    ) {
+      count += 1;
+    }
+  }
+
+  return count;
+}
+
+/**
+ * Expand sparse docking rows onto an inclusive numeric ligand range.
+ * The extracted number is preserved as a dedicated first column so gap
+ * rows retain their identity after CSV export. For duplicate numbers,
+ * the first input row wins and all discarded rows are counted.
+ */
+export function reindexTableByNumber(
+  table: CsvTable,
+  column: string,
+  start: number,
+  stop: number,
+  pattern = "([0-9]+)",
+): ReindexTableResult {
+  const columnIndex = table.columns.indexOf(column);
+  if (!column.trim() || columnIndex < 0) {
+    throw new Error(
+      "column " + JSON.stringify(column) + " not found; available columns: " +
+        table.columns.join(", "),
+    );
+  }
+  if (!Number.isSafeInteger(start) || start < 0) {
+    throw new Error("Start must be a non-negative safe integer.");
+  }
+  if (!Number.isSafeInteger(stop) || stop < start) {
+    throw new Error("Stop must be a safe integer greater than or equal to start.");
+  }
+  const rangeLength = stop - start + 1;
+  if (rangeLength > MAX_DENSE_REINDEX_ROWS) {
+    throw new Error(
+      "Dense range exceeds the " +
+        MAX_DENSE_REINDEX_ROWS.toLocaleString("en") +
+        " row safety limit.",
+    );
+  }
+
+  const sourcePattern = pattern.trim();
+  if (!sourcePattern) throw new Error("Number pattern is required.");
+  let matcher: RegExp;
+  try {
+    matcher = new RegExp(sourcePattern);
+  } catch (caught: unknown) {
+    throw new Error(
+      "Invalid number pattern: " +
+        (caught instanceof Error ? caught.message : String(caught)),
+    );
+  }
+  if (countCaptureGroups(sourcePattern) < 1) {
+    throw new Error("Number pattern must contain a capturing group.");
+  }
+
+  const byNumber = new Map<number, string[]>();
+  let unparsedRows = 0;
+  let outOfRangeRows = 0;
+  let duplicateRows = 0;
+
+  for (const row of table.rows) {
+    const match = matcher.exec(row[columnIndex] ?? "");
+    const captured = match?.[1]?.trim() ?? "";
+    if (!captured) {
+      unparsedRows += 1;
+      continue;
+    }
+
+    const number = Number(captured);
+    if (!Number.isSafeInteger(number)) {
+      unparsedRows += 1;
+      continue;
+    }
+    if (number < start || number > stop) {
+      outOfRangeRows += 1;
+      continue;
+    }
+    if (byNumber.has(number)) {
+      duplicateRows += 1;
+      continue;
+    }
+    byNumber.set(number, [...row]);
+  }
+
+  let numberColumn = "reindexed_number";
+  let suffix = 2;
+  while (table.columns.includes(numberColumn)) {
+    numberColumn = "reindexed_number_" + suffix;
+    suffix += 1;
+  }
+
+  const rows = Array.from({ length: rangeLength }, (_, offset) => {
+    const number = start + offset;
+    const source = byNumber.get(number);
+    return [
+      String(number),
+      ...(source ?? Array.from({ length: table.columns.length }, () => "")),
+    ];
+  });
+
+  return {
+    table: { columns: [numberColumn, ...table.columns], rows },
+    mappedRows: byNumber.size,
+    missingRows: rangeLength - byNumber.size,
+    unparsedRows,
+    outOfRangeRows,
+    duplicateRows,
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* Heatmap colormaps                                                   */
 /* ------------------------------------------------------------------ */
