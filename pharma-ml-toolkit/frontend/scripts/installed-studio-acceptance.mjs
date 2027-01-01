@@ -1019,10 +1019,19 @@ async function runInstalledMultiresponseModelReuseSmoke(page, report, outputDire
   await page.getByRole("button", { name: /^\d+ · Import$/i })
     .first().click({ timeout: 20_000 });
   await page.locator('input[type="file"]').first().setInputFiles(datasetPath);
+  const jobResultsBeforeUpload = restartOptions.jobResultPayloads.length;
   await page.getByRole("button", { name: /^Upload$/i })
     .click({ timeout: 180_000 });
-  // Dataset registration is verified below when the imported model's
-  // Apply selector must enumerate this exact uploaded file.
+  const uploadResultPayload = await waitForCondition(
+    () => restartOptions.jobResultPayloads
+      .slice(jobResultsBeforeUpload)
+      .find((payload) =>
+        typeof payload.result?.dataset_id === "string",
+      ),
+    180_000,
+    "the new dataset upload job result",
+  );
+  const uploadedDatasetId = uploadResultPayload.result.dataset_id;
 
   // Import the previously exported bundle through the registry's visible
   // file control, then use that imported id on the new dataset.
@@ -1054,7 +1063,9 @@ async function runInstalledMultiresponseModelReuseSmoke(page, report, outputDire
     .filter({ hasText: datasetName }).first();
   await datasetOption.waitFor({ state: "attached", timeout: 60_000 });
   const datasetId = await datasetOption.getAttribute("value");
-  if (!datasetId) throw new Error("The uploaded reuse dataset has no registry id.");
+  if (!datasetId || datasetId !== uploadedDatasetId) {
+    throw new Error("The Model Registry did not enumerate the exact dataset returned by the upload job.");
+  }
   await datasetSelect.selectOption(datasetId);
   await page.getByRole("button", { name: "Predict", exact: true })
     .click({ timeout: 180_000 });
