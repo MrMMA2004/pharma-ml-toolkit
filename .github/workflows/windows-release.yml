@@ -233,7 +233,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Live OpenAPI export failed" }
           npm --prefix frontend run generate:types
           if ($LASTEXITCODE -ne 0) { throw "Generated Studio API types failed" }
-          python tools/architecture_metrics.py docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
+          python tools/architecture_metrics.py --pretty docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
           if ($LASTEXITCODE -ne 0) { throw "Architecture measurement refresh failed" }
           python tools/connection_audit.py --report
           if ($LASTEXITCODE -ne 0) { throw "Backend/frontend connection report generation failed" }
