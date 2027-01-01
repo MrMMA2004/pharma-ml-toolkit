@@ -18,7 +18,8 @@ Phase 3 implements the selected-feature workflow, not a visualization consolidat
 | Provenance-bound Apply | Browser submits complete report; backend re-computes on exact registered source and compares canonical report before creating a dataset | Implemented; API tamper test added; CI pending |
 | Immutable derived dataset | New dataset ID/hash; selected feature order and target retained; row order and missing values preserved; source untouched | Existing implementation retained and extended with report provenance; API tests added |
 | Frontend report/export | Task, split strategy/fingerprint, score mean/spread, fold digests and selection metadata are shown/exportable | Implemented at source level; CI pending |
-| Descriptor catalog and chemistry-specific selection | Stable catalog IDs, catalog version, strict parameter mapping and descriptor/fingerprint workflow | Not started in this vertical slice |
+| Existing descriptor catalog baseline | Stable IDs, catalog search/filter, family controls, estimate endpoint, RDKit descriptor compute lane and separate fingerprint/frame-registration workflows | Pre-existing baseline verified by Part25 Phase 3 (Round 413); not rewritten here |
+| Catalog-driven fingerprint Apply integration | Map stable `fp.*` IDs and family-specific controls to the existing fingerprint compute + immutable frame-registration path | Outstanding follow-on within Phase 3; avoid duplicating the existing engine/UI |
 
 ## Top-K protocol
 
@@ -48,3 +49,10 @@ The projected dataset is a new immutable dataset. The original remains unchanged
 ## Verification boundary
 
 No local checkout or project runtime is available in this session. Do not treat source inspection or test presence as a passing run. Phase 3 remains in progress until the branch PR runs focused Python tests, API tests, Studio type-check/build and frontend component tests on the same HEAD. Descriptor-catalog execution and its apply path remain an outstanding Phase 3 gate.
+
+
+## Descriptor/fingerprint baseline clarification
+
+The descriptor catalog is not a missing subsystem. Part25 Phase 3 / Round 413 already records the stable descriptor/fingerprint catalog, family-specific controls, pre-run estimate endpoint, RDKit exact-column compute lane and frontend catalog panel as verified. The Datasets workspace also already has a distinct fingerprint compute lane and immutable feature-frame registration path. The catalog panel intentionally enables direct `columns` Apply for `rdkit.*` IDs only; selecting `fp.*` entries is currently gated rather than silently routed through the descriptor endpoint.
+
+The remaining integration question is therefore narrow: map a selected stable `fp.*` catalog ID and its declared controls onto the existing fingerprint compute and frame-registration workflow, preserving row-level reject accounting and the derived dataset provenance. It is not a request to rebuild the catalog, RDKit descriptor engine, fingerprint engine or frame-registration endpoint.
