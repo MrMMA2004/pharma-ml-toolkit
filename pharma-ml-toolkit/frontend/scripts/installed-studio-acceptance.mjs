@@ -231,15 +231,53 @@ function attachAcceptanceListeners(page, report, jobResultPayloads) {
       url.includes("/api/v1/chemistry/fingerprints") ||
       url.includes("/api/v1/ml/feature-selection") ||
       url.includes("/api/v1/ml/advanced-validation/nested") ||
-      url.includes("/api/v1/jobs/")
+      url.includes("/api/v1/jobs/") ||
+      url.includes("/api/v1/system/resources")
     ) {
-      report.apiTrace ??= [];
-      report.apiTrace.push({
+      const traceEntry = {
         at: new Date().toISOString(),
         status,
         method: response.request().method(),
         url,
-      });
+      };
+      if (status === 200 && url.includes("/api/v1/ml/advanced-validation/nested")) {
+        try {
+          const payload = await response.json();
+          const job = payload && typeof payload === "object"
+            ? payload.job
+            : null;
+          traceEntry.runState = typeof payload?.state === "string" ? payload.state : null;
+          traceEntry.completedFolds = Number.isFinite(payload?.completed_folds)
+            ? payload.completed_folds
+            : Number.isFinite(payload?.progress?.completed)
+              ? payload.progress.completed
+              : null;
+          traceEntry.totalFolds = Number.isFinite(payload?.total_folds)
+            ? payload.total_folds
+            : Number.isFinite(payload?.progress?.total)
+              ? payload.progress.total
+              : null;
+          traceEntry.jobState = typeof job?.state === "string" ? job.state : null;
+          traceEntry.jobStage = typeof job?.stage === "string" ? job.stage : null;
+          traceEntry.jobProgress = Number.isFinite(job?.progress) ? job.progress : null;
+          traceEntry.hasError = typeof payload?.error === "string" && payload.error.length > 0;
+        } catch {
+          traceEntry.stateCaptureFailed = true;
+        }
+      } else if (status === 200 && url.includes("/api/v1/system/resources")) {
+        try {
+          const payload = await response.json();
+          const jobs = payload && typeof payload === "object" ? payload.jobs : null;
+          traceEntry.activeJobs = Number.isFinite(jobs?.active) ? jobs.active : null;
+          traceEntry.jobStates = jobs?.by_state && typeof jobs.by_state === "object"
+            ? jobs.by_state
+            : null;
+        } catch {
+          traceEntry.jobSnapshotCaptureFailed = true;
+        }
+      }
+      report.apiTrace ??= [];
+      report.apiTrace.push(traceEntry);
     }
   });
 }
