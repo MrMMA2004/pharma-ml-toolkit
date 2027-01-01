@@ -1267,8 +1267,8 @@ async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirect
   await page.getByRole("button", { name: /Tabular autoencoder/i })
     .first().click({ timeout: 20_000 });
   await page.getByLabel("autoencoder latent dim").fill("2");
-  await page.getByLabel(/autoencoder.*hidden/i).fill("[8]");
-  await page.getByLabel(/autoencoder.*epochs/i).fill("3");
+  await page.getByLabel(/hidden/i).fill("[8]");
+  await page.getByLabel("epochs", { exact: true }).fill("10");
   await page.getByRole("button", { name: "Train the autoencoder", exact: true })
     .click({ timeout: 180_000 });
   const trainSummary = page.getByText(/model .* · task .* · latent dim/i).last();
