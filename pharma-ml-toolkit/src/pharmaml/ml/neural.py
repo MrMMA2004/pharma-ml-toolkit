@@ -619,9 +619,44 @@ class _BaseDeepEstimator(BaseEstimator):
         finally:
             torch.set_rng_state(rng_state)
         # The resolved device is execution evidence, not the requested
-        # constructor token. Keep it with the fitted estimator for model
-        # views and downstream provenance.
+        # constructor token. Keep both the actual runtime and the probe
+        # facts with the fitted estimator for the API model view.
         self.device_ = device
+        probe = getattr(self, "_device_probe_", {})
+        device_index = (
+            0 if device == "cuda"
+            else int(device.split(":", 1)[1]) if device.startswith("cuda:")
+            else None
+        )
+        execution = {
+            "engine": "pytorch",
+            "engine_version": str(torch.__version__),
+            "cuda_runtime_version": (
+                str(torch.version.cuda) if getattr(torch.version, "cuda", None) else None
+            ),
+            "device_requested": self.device,
+            "device_used": device,
+            "device_index": device_index,
+            "device_name": probe.get("name") if device_index is not None else None,
+            "compute_capability": (
+                probe.get("computeCapability") if device_index is not None else None
+            ),
+            "vram_total_bytes": (
+                probe.get("vramBytes") if device_index is not None else None
+            ),
+            "free_vram_bytes_at_probe": (
+                probe.get("freeVramBytes") if device_index is not None else None
+            ),
+            # The current training loop explicitly constructs FP32 tensors.
+            "precision_used": "float32",
+            "supported_precisions_probed": list(
+                probe.get("supportedPrecisions", ["float32"])
+            ),
+            "runtime_probe": probe.get("reason"),
+        }
+        self.execution_ = execution
+        if isinstance(getattr(self, "training_summary_", None), dict):
+            self.training_summary_.update(execution)
         return self
 
     def _resolve_device(self) -> str:
@@ -646,6 +681,15 @@ class _BaseDeepEstimator(BaseEstimator):
                 raise ModelError(
                     "device='cpu' requested but the tiny CPU tensor operation failed"
                 )
+            self._device_probe_ = {
+                "available": True,
+                "name": None,
+                "computeCapability": None,
+                "vramBytes": None,
+                "freeVramBytes": None,
+                "supportedPrecisions": ["float32"],
+                "reason": "the tiny CPU FP32 tensor operation passed",
+            }
             return "cpu"
 
         if self.device == "auto":
@@ -658,8 +702,18 @@ class _BaseDeepEstimator(BaseEstimator):
                 for index in range(max(0, device_count)):
                     probe = probe_torch_cuda_device(torch, index)
                     if probe["available"]:
+                        self._device_probe_ = probe
                         return "cuda" if index == 0 else f"cuda:{index}"
             if cpu_runtime_available():
+                self._device_probe_ = {
+                    "available": True,
+                    "name": None,
+                    "computeCapability": None,
+                    "vramBytes": None,
+                    "freeVramBytes": None,
+                    "supportedPrecisions": ["float32"],
+                    "reason": "no CUDA device passed the runtime probe; CPU FP32 probe passed",
+                }
                 return "cpu"
             raise ModelError(
                 "device='auto' requested but neither a CUDA device nor the "
@@ -686,6 +740,7 @@ class _BaseDeepEstimator(BaseEstimator):
                 f"device={self.device!r} requested but its runtime probe failed: "
                 f"{probe['reason']}"
             )
+        self._device_probe_ = probe
         return "cuda" if index == 0 else f"cuda:{index}"
 
     def _train_val_split(
