@@ -260,6 +260,7 @@ function attachAcceptanceListeners(page, report, jobResultPayloads) {
           traceEntry.jobState = typeof job?.state === "string" ? job.state : null;
           traceEntry.jobStage = typeof job?.stage === "string" ? job.stage : null;
           traceEntry.jobProgress = Number.isFinite(job?.progress) ? job.progress : null;
+          traceEntry.jobHasError = typeof job?.error === "string" && job.error.length > 0;
           traceEntry.hasError = typeof payload?.error === "string" && payload.error.length > 0;
         } catch {
           traceEntry.stateCaptureFailed = true;
