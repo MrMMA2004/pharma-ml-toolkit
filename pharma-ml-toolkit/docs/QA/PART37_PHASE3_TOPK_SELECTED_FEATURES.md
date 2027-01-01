@@ -50,6 +50,18 @@ The projected dataset is a new immutable dataset. The original remains unchanged
 
 No local checkout or project runtime is available in this session. Do not treat source inspection or test presence as a passing run. Phase 3 remains in progress until the branch PR runs focused Python tests, API tests, Studio type-check/build and frontend component tests on the same HEAD. Descriptor-catalog execution and its apply path remain an outstanding Phase 3 gate.
 
+The canonical Skill router source, routing policy and the six relevant Skill files were read for this continuation. The router command itself was **NOT RUN** because this session has no checked-out repository shell; source review is not represented as successful router execution. GitHub Actions is the remote verification path. At the last check the current-head CI, skills validation, Windows Release and API/QA refresh workflows were queued or pending, so no passing result is claimed.
+
+## Part 37 Phase 3 continuation — 2027-01-01
+
+The following defects were found and corrected on the existing Phase 3 branch:
+
+- Restored `src/pharmaml/chem/descriptor_catalog.py` after the preceding branch commit had truncated the module to a two-entry fragment. The full catalog was restored from its immediate parent revision; catalog search, stable IDs, estimates and engine-family mappings are retained.
+- Applying an exact `rdkit.*` catalog selection now switches the compute lane to `rdkit_all`, the only descriptor engine that consumes those exact IDs. Manually changing the engine to Morgan while exact IDs remain selected shows the localized explanation and disables the compute action instead of silently dropping the selection. The localized component test now asserts the auto-switch, request columns, mismatch guard and re-enable behavior.
+- Top-K projection now restores the source DataFrame index on the registered derived `frame`, `X` and `y` views after the CSV round-trip. The source index name/type and the SHA-256 of the exact registered derived bytes are included in provenance. The row-count refusal is checked before index assignment so a malformed loader result returns the typed 422 path.
+- Top-K projection retains source identifier / metadata columns (for example compound IDs and SMILES) in the derived table while excluding them from the derived model matrix. `X` contains only the explicitly selected features, in requested order; the source dataset is not mutated. API tests cover custom row identifiers, metadata retention, model-column exclusion and the derived-byte digest.
+
+The focused API and frontend tests were added/updated but have **not yet been observed passing**. The final current-head GitHub Actions runs must complete before the test gate can be marked PASS.
 
 ## Descriptor/fingerprint baseline clarification
 
