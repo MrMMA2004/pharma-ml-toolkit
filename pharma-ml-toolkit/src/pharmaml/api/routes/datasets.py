@@ -1368,6 +1368,15 @@ def project_selected_features(
             target=target,
             task=source.task,
         )
+
+    # CSV transports cell values and column order, not the source table's
+    # index. Restore the exact row identifiers on every Dataset view so
+    # downstream ML/DL consumers retain the source alignment contract.
+    source_row_index = projected.index.copy()
+    derived_dataset.frame.index = source_row_index.copy()
+    derived_dataset.X.index = source_row_index.copy()
+    derived_dataset.y.index = source_row_index.copy()
+
     if len(derived_dataset.frame) != len(source.frame):
         raise HTTPException(
             status_code=422,
@@ -1390,6 +1399,8 @@ def project_selected_features(
             ),
         )
 
+    source_provenance = source.derived if isinstance(source.derived, dict) else {}
+    derived_dataset_sha256 = hashlib.sha256(raw_bytes).hexdigest()
     provenance = {
         "workflow": "ml",
         "kind": "feature-selected",
@@ -1397,7 +1408,10 @@ def project_selected_features(
         "source_dataset_sha256": source.sha256,
         "source_row_count": len(source.frame),
         "source_row_order_sha256": row_order_digest,
+        "source_row_index_name": source.frame.index.name,
+        "source_row_index_dtype": str(source.frame.index.dtype),
         "projected_values_sha256": projected_values_sha256,
+        "derived_dataset_sha256": derived_dataset_sha256,
         "selected_columns": list(req.selected_columns),
         "target": target,
         "task": source.task,
@@ -1409,7 +1423,7 @@ def project_selected_features(
         "selection_split_fingerprint": expected_report.get("split_fingerprint"),
         "selection_report_sha256": selection_report_sha256,
         "selection_report": expected_report,
-        "feature_catalog_version": None,
+        "feature_catalog_version": source_provenance.get("feature_catalog_version"),
         "row_order_preserved": True,
         "target_preserved": True,
         "missing_values_preserved": True,
