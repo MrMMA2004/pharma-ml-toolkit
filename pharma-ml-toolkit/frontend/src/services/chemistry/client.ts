@@ -1680,7 +1680,7 @@ export function parseSimilarityMatrixResult(raw: unknown): SimilarityMatrixResul
   if (!Array.isArray(pairsRaw) || pairsRaw.length !== nPairs) {
     throw new Error(what + ": pair count does not match the reported count");
   }
-  const indexToMatrix = new Map(sourceRowIndices.map((sourceIndex, matrixIndex) => [sourceIndex, matrixIndex]));
+  const indexToMatrix = new Map<number, number>(sourceRowIndices.map((sourceIndex, matrixIndex) => [sourceIndex, matrixIndex] as const));
   const pairKeys = new Set<string>();
   const pairs = pairsRaw.map((rawPair, index) => {
     const pair = expectObject(rawPair, what + ": pair " + index);
