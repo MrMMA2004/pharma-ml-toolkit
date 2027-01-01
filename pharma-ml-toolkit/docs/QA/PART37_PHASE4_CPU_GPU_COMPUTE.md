@@ -19,7 +19,7 @@ A requested device token, visible NVIDIA card, installed CUDA build, or GPU sens
 
 ### 2.1 Device-specific PyTorch CUDA probe
 
-Added `pharmaml.runtime.compute_devices.probe_torch_cuda_device`. For each CUDA index visible to PyTorch it:
+Added `pharmaml.ml.compute_devices.probe_torch_cuda_device`. For each CUDA index visible to PyTorch it:
 
 - attempts device properties and total VRAM;
 - records free VRAM when `torch.cuda.mem_get_info` is available;

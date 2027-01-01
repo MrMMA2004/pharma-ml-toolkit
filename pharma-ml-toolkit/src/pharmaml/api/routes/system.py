@@ -48,7 +48,7 @@ import pharmaml
 from pharmaml.runtime.cpu_temperature import (
     cpu_temperature_block as _monitored_cpu_temperature_block,
 )
-from pharmaml.runtime.compute_devices import probe_torch_cuda_device
+from pharmaml.ml.compute_devices import probe_torch_cuda_device
 
 from ..observability import recent_log_ring, redact_text
 

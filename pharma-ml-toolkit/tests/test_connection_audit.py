@@ -90,14 +90,18 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     and r780 classified the FOUR provenance lanes the r779 seat
     shipped backend-first (the reproducibility family under
     /api/v1/ml/provenance/, SPA surface the seated next step).
-    The four provenance audit lanes now have SPA consumers.  The only
-    deliberate backend-only lane is desktop-host shutdown, called by the
-    Tauri sidecar supervisor on app close/restart (never by the SPA).
+    The four provenance audit lanes now have SPA consumers.  r785
+    (the 2027-01-01 branch absorption) classified the managed
+    feature-family benchmark lane the windows-mordred branch shipped
+    backend-first.  The deliberate backend-only lanes are desktop-host
+    shutdown, called by the Tauri sidecar supervisor on app
+    close/restart (never by the SPA), and the feature-family
+    benchmark, whose SPA caller is the seated next step.
     Any other move in this census is a real product decision — update the
     reason table and this pin together.
     """
     counts = audit()["counts"]
-    assert counts["backend_only"] == 1, (
+    assert counts["backend_only"] == 2, (
         f"backend-only census moved to {counts['backend_only']} — a lane "
         "gained or lost its caller; update BACKEND_ONLY_REASONS and this "
         "pin together"
@@ -108,6 +112,7 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     assert sorted(
         (r["method"], r["path"]) for r in backend_only
     ) == [
+        ("POST", "/api/v1/ml/feature-family-benchmark"),
         ("POST", "/api/v1/system/shutdown"),
     ]
 

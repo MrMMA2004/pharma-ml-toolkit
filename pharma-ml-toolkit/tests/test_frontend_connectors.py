@@ -130,6 +130,29 @@ class TestConnectorFrontendPins:
         inspect_stage = page.index('{stage === "inspect" && (')
         assert import_stage < page.index("<ConnectorsPanel") < inspect_stage
 
+    def test_installed_windows_acceptance_exercises_connector_import_and_verified_save(self) -> None:
+        # trued r785: the installed acceptance runner lives at
+        # frontend/scripts/ (not frontend/src/scripts/)
+        acceptance = _read(REPO / "frontend" / "scripts" / "installed-studio-acceptance.mjs")
+        assert "runInstalledOfflineConnectorSmoke" in acceptance
+        assert "/api/v1/connectors/pubchem/import" in acceptance
+        assert "Map and cache CSV" in acceptance
+        assert "Download mapped CSV" in acceptance
+        assert "native_save_dialog" in acceptance
+        assert "artifact_sha256" in acceptance
+
+    def test_dictionary_twins_carry_the_connectors_branch(self) -> None:
+        en_branch = _ts_branch(EN, "datasetsConnectors")
+        fa_branch = _ts_branch(FA, "datasetsConnectors")
+        assert sorted(en_branch) == sorted(fa_branch)
+        assert len(en_branch) >= 25
+        assert en_branch["importButton"] == "Map and cache CSV"
+        assert en_branch["sourceLabel"] == "Source dump"
+        assert "chemblIdColumnLabel" in en_branch
+        assert en_branch["downloadButton"] == "Download mapped CSV"
+        for slot in ("{0}", "{1}", "{2}"):
+            assert slot in en_branch["summaryTemplate"]
+            assert slot in fa_branch["summaryTemplate"]
         assert fa_branch["importButton"] == "Map and cache CSV"
         assert not any("\u0600" <= ch <= "\u06ff" for ch in fa_branch["importButton"])
 

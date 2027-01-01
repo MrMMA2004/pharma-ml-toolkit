@@ -1155,7 +1155,7 @@ const DL_STAGES: readonly WorkflowStageDef[] = [
   {
     id: "save-checkpoint",
     label: "Save Checkpoint / Export",
-    description: "Save or import trusted tabular, graph, sequence-CNN, D-MPNN and autoencoder bundles; apply each through its own inference contract and export with digest verification.",
+    description: "Save or import trusted tabular, graph, sequence-CNN, D-MPNN, autoencoder and multi-response bundles. Each imported family keeps its own inference contract (multi-response bundles preserve their ordered targets); dataset-based application validates the selected feature or SMILES schema, and every export is digest-verified.",
   },
   {
     id: "graph-neural-network",

@@ -33,7 +33,9 @@ def test_explicit_cuda_raises_actionable_error_without_cuda() -> None:
     from pharmaml.ml.neural import DeepMLPClassifier
 
     model = DeepMLPClassifier(device="cuda")
-    with pytest.raises(ModelError, match="no CUDA device is visible"):
+    # trued r785: the phase-4 device-pinning lane names the probed
+    # index in the honest refusal (the explicit-request contract)
+    with pytest.raises(ModelError, match="CUDA device 0 is not visible"):
         model._resolve_device()
 
 

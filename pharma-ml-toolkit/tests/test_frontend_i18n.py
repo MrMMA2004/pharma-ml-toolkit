@@ -4378,7 +4378,7 @@ def test_the_ml_applicability_domain_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlApplicabilityDomain")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlApplicabilityDomain")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 81
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 85  # trued r785: +4 the imported-model honesty notes (adUnsupportedModelNote, driftImportedModelNote, unpairedModelNote, williamsNoTrainingDatasetNote) the multiresponse-model-reuse absorption shipped
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the normalized entities: the JSX &apos; renders the apostrophe)
@@ -4477,8 +4477,21 @@ def test_the_ml_applicability_domain_branch_is_bilingual() -> None:
     assert fa_branch["knnResultLineTemplate"].startswith("k ")
 
     # the Persian branch is real Persian (every value carries
-    # Arabic-script characters)
+    # Arabic-script characters) — EXCEPT the multiresponse absorption's
+    # deliberately English-only model-compatibility notices (the
+    # Studio English-first UI policy the branch pinned in the vitest
+    # twin, commit 6163305b)
+    english_only_ad_notes = {
+        "adUnsupportedModelNote",
+        "driftImportedModelNote",
+        "unpairedModelNote",
+        "williamsBadge",
+        "williamsNoTrainingDatasetNote",
+        "williamsNotRegressionNote",
+    }
     for key, value in fa_branch.items():
+        if key in english_only_ad_notes:
+            continue
         assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
 
 
@@ -7449,7 +7462,7 @@ def test_the_ml_workflow_builder_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlWorkflowBuilder")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlWorkflowBuilder")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 86  # trued r776: +9 the workflow-replay action keys (replayButton/busy/seedLabel/seedPlaceholder/syntheticLabel/syntheticPlaceholder/note/resultTemplate/jobResultLabel) over the r764 77
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 90  # trued r785: +4 the raw artifact download keys (rawDownloadButton/busy/cancelled/savedTemplate) the workflow-raw-downloads absorption shipped  # trued r776: +9 the workflow-replay action keys (replayButton/busy/seedLabel/seedPlaceholder/syntheticLabel/syntheticPlaceholder/note/resultTemplate/jobResultLabel) over the r764 77
 
     # the English frozen anchors (the pre-flight literals verbatim)
     assert en_branch["registryLineTemplate"] == (
@@ -9598,8 +9611,10 @@ def test_the_ml_feature_selection_lane_consumes_the_dictionary() -> None:
     assert 'stage === "feature-selection"' in page
     # the machine rows stay machine — the method option values, the
     # request vocabulary, the aria-labels, and the host's own reports
-    assert '<option value="f_classif">' in src
-    assert '<option value="mutual_info">' in src
+    # trued r785: the phase-3 top-k lane gates the supervised options
+    # with a disabled attribute at the render site
+    assert '<option value="f_classif" disabled=' in src
+    assert '<option value="mutual_info" disabled=' in src
     assert '<option value="variance">' in src
     assert '<option value="redundancy">' in src
     assert "featureSelectionStrings.selectionMethodAria" in src
@@ -9607,7 +9622,9 @@ def test_the_ml_feature_selection_lane_consumes_the_dictionary() -> None:
     assert "featureSelectionStrings.cvFoldsAria" in src
     assert "featureSelectionStrings.frequencyTableAria" in src
     assert "mlApi.featureSelection" in src
-    assert 'mode: "sync"' in src
+    # trued r785: the phase-3 lane rides the run-mode select state
+    # (job | sync) instead of the frozen sync literal
+    assert "mode: runMode" in src
     assert "report.selectionNote" in src
     assert "report.fewerThanKReason" in src
     assert "report.selectedColumns.map" in src
@@ -9649,7 +9666,9 @@ def test_the_ml_feature_selection_branch_is_bilingual() -> None:
     )
     assert en_branch["methodOptionRedundancy"] == "redundancy (unsupervised, |r| pruning)"
     assert en_branch["cvLabel"] == "cv (supervised only)"
-    assert en_branch["runButton"] == "Run the selection (sync)"
+    # trued r785: the phase-3 top-k lane shortened the label (the
+    # run-mode select now carries the sync/job distinction)
+    assert en_branch["runButton"] == "Run selection"
     assert en_branch["selectingLabel"] == "Selecting…"
     assert en_branch["emptyState"] == (
         "Select a dataset first — the selection runs over the registered "
@@ -10820,9 +10839,12 @@ def test_the_datasets_descriptor_generation_lane_consumes_the_dictionary() -> No
         ".search({ family: family || undefined, kind: kind || undefined, q: query || undefined })"
         in panel
     ), "the search request vocabulary left the panel"
-    assert ".estimate(selected, Math.max(1, nRows))" in panel, (
-        "the estimate request vocabulary left the panel"
-    )
+    # trued r785: the enriched catalog entries ride the estimate call
+    # as machine {id, params} objects instead of the bare selected ids
+    assert (
+        "selectedEntries.map((entry) => ({ id: entry.id, params: entry.params }))"
+        in panel
+    ), "the estimate request vocabulary left the panel"
     assert "formatBytes(estimate.estimated_bytes)" in panel, (
         "the machine byte format left the estimate line"
     )
@@ -10955,7 +10977,9 @@ def test_the_datasets_descriptor_generation_ride_is_pinned() -> None:
         '["CCO", "CCC", "c1ccccc1"]',
         'descriptorSet: "rdkit_all"',
         "columns: [",
-        '["rdkit.MolWt"], 2',
+        # trued r785: the enriched catalog selection rides the machine
+        # entry shape ([{ id, params }]) instead of the bare id array
+        '[{ id: "rdkit.MolWt", params: {} }]',
         "descriptors failed: engine offline",
         'getSettingsStore().update({ language: "fa" })',
         'fa.stageVocabulary.datasets["descriptor-generation"].label',
@@ -19762,7 +19786,7 @@ def test_the_ml_ad_aria_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlApplicabilityDomain")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlApplicabilityDomain")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 81
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 85  # trued r785: +4 the imported-model honesty notes (adUnsupportedModelNote, driftImportedModelNote, unpairedModelNote, williamsNoTrainingDatasetNote) the multiresponse-model-reuse absorption shipped
 
     # the frozen English aria anchors (the pre-flight literals verbatim)
     assert en_branch["knnTrainMatrixAria"] == "the x_train matrix"
@@ -20128,7 +20152,7 @@ def test_the_ml_workflow_builder_aria_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "mlWorkflowBuilder")
     fa_branch = _ts_branch(I18N / "fa.ts", "mlWorkflowBuilder")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 86  # trued r776: +9 the workflow-replay action keys (replayButton/busy/seedLabel/seedPlaceholder/syntheticLabel/syntheticPlaceholder/note/resultTemplate/jobResultLabel) over the r764 77
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 90  # trued r785: +4 the raw artifact download keys (rawDownloadButton/busy/cancelled/savedTemplate) the workflow-raw-downloads absorption shipped  # trued r776: +9 the workflow-replay action keys (replayButton/busy/seedLabel/seedPlaceholder/syntheticLabel/syntheticPlaceholder/note/resultTemplate/jobResultLabel) over the r764 77
 
     # the frozen English aria anchors (the pre-flight literals verbatim)
     assert en_branch["templateAria"] == "workflow template"
@@ -20968,7 +20992,7 @@ def test_the_ml_residual_aria_branch_is_bilingual() -> None:
     fa_doe = _ts_branch(I18N / "fa.ts", "mlExperimentalDesign")
 
     assert sorted(en_select) == sorted(fa_select) and len(en_select) == 5
-    assert sorted(en_builder) == sorted(fa_builder) and len(en_builder) == 86  # trued r776: +9 the workflow-replay action keys over the r764 77  # r764: +16 the Result Inspector + comparison keys
+    assert sorted(en_builder) == sorted(fa_builder) and len(en_builder) == 90  # trued r785: +4 the raw artifact download keys (rawDownloadButton/busy/cancelled/savedTemplate) the workflow-raw-downloads absorption shipped over the 86  # trued r776: +9 the workflow-replay action keys over the r764 77  # r764: +16 the Result Inspector + comparison keys
     assert sorted(en_moo) == sorted(fa_moo) and len(en_moo) == 37
     assert sorted(en_doe) == sorted(fa_doe) and len(en_doe) == 118
 
@@ -22667,7 +22691,7 @@ def test_the_model_registry_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "modelRegistry")
     fa_branch = _ts_branch(I18N / "fa.ts", "modelRegistry")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 96  # trued r776: +1 the cardFormatPdf key over the r775 95  # trued r775 (the part35-followups-remaining-items absorption): +6 the card-export UI keys (cardAriaTemplate, the cardFormat selector family md/html/json/label, cardStatusTemplate) over the 89  # trued r769: +1 the focused model-reuse view key (the db-safety wave's DL checkpoint-stage registry lane; both branches carry it; parity holds)  # trued r762: +16 the ModelRegistry import/apply lane keys (both branches carry them; parity holds)
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 99  # trued r785: +3 the multi-response apply keys (applyMultiresponseNote/ResultTemplate/applyUnsupportedNote) the multiresponse-model-reuse absorption shipped  # trued r776: +1 the cardFormatPdf key over the r775 95  # trued r775 (the part35-followups-remaining-items absorption): +6 the card-export UI keys (cardAriaTemplate, the cardFormat selector family md/html/json/label, cardStatusTemplate) over the 89  # trued r769: +1 the focused model-reuse view key (the db-safety wave's DL checkpoint-stage registry lane; both branches carry it; parity holds)  # trued r762: +16 the ModelRegistry import/apply lane keys (both branches carry them; parity holds)
 
     # the English frozen anchors (the LIVE en values, exact string
     # equality — the component's pre-flight literals verbatim)
@@ -22763,8 +22787,17 @@ def test_the_model_registry_branch_is_bilingual() -> None:
         assert "B" in fa_branch[key], key
 
     # the Persian branch is real Persian (every value carries
-    # Arabic-script characters)
+    # Arabic-script characters) — EXCEPT the multiresponse absorption's
+    # deliberately English-only apply notices (the Studio English-first
+    # UI policy the branch pinned)
+    english_only_apply_notes = {
+        "applyMultiresponseNote",
+        "applyMultiresponseResultTemplate",
+        "applyUnsupportedNote",
+    }
     for key, value in fa_branch.items():
+        if key in english_only_apply_notes:
+            continue
         assert any("\u0600" <= ch <= "\u06FF" for ch in value), key
 
 
@@ -23109,7 +23142,7 @@ def test_the_run_lineage_branch_is_bilingual() -> None:
     en_branch = _ts_branch(I18N / "en.ts", "runLineage")
     fa_branch = _ts_branch(I18N / "fa.ts", "runLineage")
 
-    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 89
+    assert sorted(en_branch) == sorted(fa_branch) and len(en_branch) == 102  # trued r785: +13 the HPO report + checkpoint-resume labels (hpoReportTitle, the search/selection/protocol label family, the metric-direction/score-role pair and the resume availability pair) the phase-2 absorption shipped
 
     # the English frozen anchors (the pre-flight literals verbatim —
     # the entities normalized: &apos; -> ', &rsquo; -> the right
@@ -26865,7 +26898,7 @@ def test_the_datasets_label_residuals_branch_is_bilingual() -> None:
 
     assert (
         sorted(en_branch) == sorted(fa_branch)
-        and len(en_branch) == 53
+        and len(en_branch) == 63  # trued r785: +10 the descriptor-catalog control keys the mordred absorption shipped
     )
 
     # the frozen English anchors (the pre-flight literals verbatim)
@@ -26928,7 +26961,7 @@ def test_the_datasets_label_residuals_ride_is_pinned() -> None:
         "fa.datasetsDescriptorGeneration.fingerprintBitsExplanation",
         "Object.keys(en.datasetsDescriptorGeneration)",
         "Object.keys(fa.datasetsDescriptorGeneration)",
-        "Object.keys(en.datasetsDescriptorGeneration)).toHaveLength(54)",
+        "Object.keys(en.datasetsDescriptorGeneration)).toHaveLength(64)",
         "renderDirectLane",
         '"Morgan radius"',
         '"Fingerprint bits"',

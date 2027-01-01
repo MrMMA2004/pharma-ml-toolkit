@@ -540,10 +540,20 @@ def _fcfp_generator(
 
 
 def _fcfp_computer(generator: Any) -> Callable[[Any], np.ndarray]:
-    """FCFP family: feature-invariant Morgan bits (2048)."""
+    """FCFP family: feature-invariant Morgan bits (the generator's width).
+
+    The width rides the GENERATOR's own configured ``fpSize`` (the
+    part8 Phase D ``morgan_bits`` override reaches it through
+    :func:`_fcfp_generator`); the historical default generator still
+    answers the 2048-bit vector byte for byte.  (r785 fix: the vector
+    used to be padded to the hard-coded ``FCFP_BITS`` regardless, so a
+    catalog selection with a narrower ``n_bits`` produced a
+    width-mismatched frame.)
+    """
 
     def fcfp_vector(mol: Any) -> np.ndarray:
-        return _onbits_vector(generator.GetFingerprint(mol), FCFP_BITS)
+        fingerprint = generator.GetFingerprint(mol)
+        return _onbits_vector(fingerprint, fingerprint.GetNumBits())
 
     return fcfp_vector
 

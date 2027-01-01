@@ -551,6 +551,18 @@ BACKEND_ONLY_REASONS: dict[str, str] = {
         "training records against a manifest or a second record; the "
         "SPA surface is the seated next step"
     ),
+    # r785 (the 2027-01-01 branch absorption): the managed
+    # feature-family benchmark lane the windows-mordred branch shipped
+    # backend-first — it benchmarks the frozen feature families (the 20
+    # historical defaults plus the opt-in Mordred 3D family) for the
+    # Studio feature-factory panel; the SPA caller is the seated next
+    # step, and the lane stays behind the normal route guard.
+    "POST /api/v1/ml/feature-family-benchmark": (
+        "backend-first feature-factory lane: benchmarks the frozen "
+        "feature families (the 20 historical defaults plus the opt-in "
+        "Mordred 3D family) for the Studio panel; the SPA caller is "
+        "the seated next step"
+    ),
 }
 
 

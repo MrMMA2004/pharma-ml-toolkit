@@ -380,7 +380,11 @@ class TestDependencyDirection:
         the exact graph by the fold-isolated CV body's two domain
         modules — ml.cv_provenance (the top-level provenance builder)
         and ml.splits (the function-local scaffold_groups lane) —
-        both still inside the domain layer the boundary names."""
+        both still inside the domain layer the boundary names.
+        The r785 branch absorption grows it again by the dl-portable
+        import's three cross-cutting modules — utils.checkpoints +
+        utils.checkpoint_schema (the family-aware checkpoint walk) and
+        logger — all outside every forbidden direction."""
         path = SRC / "application" / "deep_learning.py"
         tree = ast.parse(path.read_text(encoding="utf-8"))
         resolved = {
@@ -409,6 +413,9 @@ class TestDependencyDirection:
             "pharmaml.ml.transformer",
             "pharmaml.runtime.events",
             "pharmaml.runtime.stores",
+            "pharmaml.logger",
+            "pharmaml.utils.checkpoint_schema",
+            "pharmaml.utils.checkpoints",
         }, f"unexpected internal dependencies: {internal}"
 
     def test_the_deep_learning_use_cases_are_reachable_from_the_layer(

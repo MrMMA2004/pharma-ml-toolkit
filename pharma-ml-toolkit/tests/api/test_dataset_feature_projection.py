@@ -23,9 +23,16 @@ def auth_headers():
 
 
 def upload_source(client: TestClient) -> tuple[str, dict]:
+    # r785 truing: x1/x2 carry the class signal (the fold-isolated
+    # f_classif intersection must honestly reach k=2) while x3 stays
+    # noise -- the earlier index-proportional columns tied and folded
+    # to a 1-column intersection against the engine's own contract.
     rows = ["x1,x2,x3,y"]
     for index in range(24):
-        rows.append(f"{index},{index * 2},{index % 3},{index % 2}")
+        rows.append(
+            f"{(index % 2) * 4 + (index % 3)},{(index % 2) * 3 + (index % 5)},"
+            f"{(index * 7) % 5},{index % 2}"
+        )
     response = client.post(
         "/api/v1/datasets",
         headers=auth_headers(),

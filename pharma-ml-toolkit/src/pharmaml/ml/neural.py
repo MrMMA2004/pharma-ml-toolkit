@@ -677,7 +677,7 @@ class _BaseDeepEstimator(BaseEstimator):
         """
         import torch
 
-        from pharmaml.runtime.compute_devices import probe_torch_cuda_device
+        from pharmaml.ml.compute_devices import probe_torch_cuda_device
 
         def cpu_runtime_available() -> bool:
             try:

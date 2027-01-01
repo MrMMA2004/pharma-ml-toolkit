@@ -441,7 +441,7 @@ def tune_tabular_network(
                 "columns": [str(value) for value in getattr(table, "columns", [])],
                 "dtypes": (
                     [str(value) for value in table.dtypes]
-                    if hasattr(table, "dtypes")
+                    if hasattr(table, "dtypes") and np.iterable(table.dtypes)
                     else str(getattr(table, "dtype", ""))
                 ),
                 "name": str(getattr(table, "name", "")),

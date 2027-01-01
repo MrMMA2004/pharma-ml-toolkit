@@ -232,7 +232,7 @@ jobs:
           - group: generative-dl
             include: "^/api/v1/(generative|dl)(/.*)?$"
           - group: datasets-db-runs
-            include: "^/api/v1/(datasets|database|runs)(/.*)?$"
+            include: "^/api/v1/(datasets|database|runs|connectors)(/.*)?$"
           - group: md-ml-semi
             include: "^/api/v1/(md|ml|semi-supervised)(/.*)?$"
           - group: viz-chem-artifacts

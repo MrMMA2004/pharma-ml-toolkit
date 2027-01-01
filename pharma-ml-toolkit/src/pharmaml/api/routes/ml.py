@@ -620,21 +620,11 @@ def import_model_bundle(
         if isinstance(features_raw, list)
         else []
     )
+    # each dispatch branch validates its own task contract (the
+    # multiresponse lane here, the tabular and DL families below) --
+    # no global gate: the family-specific expected tasks (e.g. the
+    # autoencoder's 'unsupervised') are legitimate
     task = str(meta.get("task") or "")
-    if task not in {
-        "classification",
-        "regression",
-        "multiresponse-regression",
-    }:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                "the bundle's task must be 'classification', 'regression' "
-                "or 'multiresponse-regression'; got "
-                f"{task!r} — re-save the model with "
-                "pharmaml.ml.persistence.save_model"
-            ),
-        )
     if task == "multiresponse-regression":
         # The multi-response bundle has its own inverse-scaled predictor;
         # accepting a generic estimator under this task would register a
@@ -676,6 +666,15 @@ def import_model_bundle(
             ),
         )
     elif family == "tabular":
+        if task not in {"classification", "regression"}:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the bundle's task must be 'classification' or "
+                    f"'regression' for the tabular predict lane; got {task!r} — "
+                    "use a supported PharmaML model bundle"
+                ),
+            )
         if not features:
             raise HTTPException(
                 status_code=422,

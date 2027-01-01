@@ -120,6 +120,13 @@ def test_r03_backend_only_lane_is_the_documented_tauri_shutdown() -> None:
         assert "backend-first" in reasons[lane], lane
     card_lanes = sorted(lane for lane in reasons if lane.endswith("card"))
     assert len(card_lanes) == 0, card_lanes
-    # the table stays deliberate: nothing beyond the host lane and the
-    # four documented provenance lanes may appear unexplained.
-    assert len(reasons) == 5, sorted(reasons)
+    # r785 (the 2027-01-01 branch absorption): the managed
+    # feature-family benchmark lane the windows-mordred branch shipped
+    # backend-first joined the table with its honest reason (the SPA
+    # caller is the seated next step) — SIX deliberate lanes.
+    assert "POST /api/v1/ml/feature-family-benchmark" in reasons
+    assert "backend-first" in reasons["POST /api/v1/ml/feature-family-benchmark"]
+    # the table stays deliberate: nothing beyond the host lane, the
+    # four documented provenance lanes and the benchmark lane may
+    # appear unexplained.
+    assert len(reasons) == 6, sorted(reasons)

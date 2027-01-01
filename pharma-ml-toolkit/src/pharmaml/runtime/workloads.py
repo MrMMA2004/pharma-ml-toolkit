@@ -148,6 +148,10 @@ WORKLOAD_PROFILES: dict[str, WorkloadProfile] = {
     "ml.feature_selection": WorkloadProfile(
         "ml.feature_selection", WorkloadClass.CPU_PARALLEL, 2, 32 * _MIB,
     ),
+    "ml.feature-family-benchmark": WorkloadProfile(
+        "ml.feature-family-benchmark", WorkloadClass.CPU_PARALLEL, 2, 32 * _MIB,
+        note="The managed feature-family benchmark (r785 absorption): cross-validated scoring over the frozen families; user n_jobs rides the request.",
+    ),
     "ml.cross-validation": WorkloadProfile(
         "ml.cross-validation", WorkloadClass.CPU_PARALLEL, 2, 32 * _MIB,
         note="The fold-isolated CV body (r776 dl-sync absorption): folds fit independently, the fold-isolated budgets add per worker.",

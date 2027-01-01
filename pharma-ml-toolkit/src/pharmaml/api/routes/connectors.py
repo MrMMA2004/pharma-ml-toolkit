@@ -95,7 +95,7 @@ def _optional(value: str) -> str | None:
     return cleaned or None
 
 
-async def _read_upload(file: UploadFile) -> tuple[str, bytes]:
+async def _read_connector_upload(file: UploadFile) -> tuple[str, bytes]:
     """Read one uploaded dump, enforcing the session upload cap."""
     filename = file.filename or "dump.csv"
     data = await file.read(MAX_UPLOAD_BYTES + 1)
@@ -250,7 +250,7 @@ async def import_pubchem_csv(
     no target is invented).  A missing SMILES source column, an
     unknown target column and an unparseable table are typed 422s.
     """
-    filename, data = await _read_upload(file)
+    filename, data = await _read_connector_upload(file)
     source = _read_source_frame(data, Path(filename).suffix.lower(), filename)
     if not smiles_column.strip():
         raise HTTPException(
@@ -306,7 +306,7 @@ async def import_chembl_csv(
     Same contract as the PubChem import: cache-only without ``target``,
     dataset registration with an explicit mapped ``target`` column.
     """
-    filename, data = await _read_upload(file)
+    filename, data = await _read_connector_upload(file)
     source = _read_source_frame(data, Path(filename).suffix.lower(), filename)
     if not smiles_column.strip():
         raise HTTPException(

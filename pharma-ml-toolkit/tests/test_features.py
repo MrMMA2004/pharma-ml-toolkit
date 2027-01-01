@@ -1309,8 +1309,25 @@ class TestMordred3DFeatureFactory:
         names = mordred_3d_descriptor_names()
         assert len(names) > 0
         assert len(names) == len(set(names))
-        assert any(name.upper().startswith("WHIM") for name in names)
-        assert any(name.upper().startswith("RDF") for name in names)
+        # the inventory is DYNAMIC (discovered from the installed mordred
+        # build): the geometric entries ride every mordred 1.2.0 build,
+        # while WHIM/RDF ride only the builds that register them (the
+        # Windows Studio build does; the Linux PyPI wheel does not).
+        assert any(name.upper().startswith("GEOM") for name in names)
+        from mordred import Calculator, descriptors
+
+        exposes_whim = any(
+            "WHIM" in str(descriptor)
+            for descriptor in Calculator(descriptors, ignore_3D=False).descriptors
+        )
+        exposes_rdf = any(
+            "RDF" in str(descriptor)
+            for descriptor in Calculator(descriptors, ignore_3D=False).descriptors
+        )
+        if exposes_whim:
+            assert any(name.upper().startswith("WHIM") for name in names)
+        if exposes_rdf:
+            assert any(name.upper().startswith("RDF") for name in names)
 
         frame, report = compute_feature_frame(
             [ASPIRIN, ETHANOL, "c1ccccc1O"],

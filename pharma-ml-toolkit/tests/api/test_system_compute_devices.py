@@ -262,7 +262,9 @@ class TestDlBlock:
         assert dl["devices"] == []
         assert dl["deviceTokens"] == ["auto", "cpu"]
         assert dl["autoResolvesTo"] == "cpu"
-        assert "NOT offered" in dl["reason"]
+        # trued r785: the phase-4 lane words the honest refusal as
+        # "no CUDA token is offered" (the explicit-request contract)
+        assert "no CUDA token is offered" in dl["reason"]
         assert dl["cpuAvailable"] is True
 
     def test_the_fabricated_cuda_branch_rides_the_composition_only(

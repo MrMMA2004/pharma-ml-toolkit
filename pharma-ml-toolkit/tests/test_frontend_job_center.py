@@ -93,7 +93,14 @@ def test_no_parallel_ledger_client_anywhere_in_the_frontend() -> None:
 
 def test_only_completed_rows_offer_the_result_lane() -> None:
     card = _read(CARD)
-    assert 'job.state === "COMPLETED" && job.result_evicted !== true ?' in card
+    # trued r785: the HPO retention absorption widened the lane to
+    # CANCELLED rows that retained a partial result (never evicted)
+    assert (
+        '(job.state === "COMPLETED" ||\n'
+        '                        (job.state === "CANCELLED" && '
+        'job.partial_result_ready === true)) &&\n'
+        '                      job.result_evicted !== true ?' in card
+    )
     # part27 flight 8 trued to the LOOKUP pin (the r480 lesson): the
     # label pair resolves the dictionary, the literals live in en.ts
     assert "strings.hideResult" in card and "strings.result" in card

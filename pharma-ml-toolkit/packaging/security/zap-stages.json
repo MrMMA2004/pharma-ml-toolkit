@@ -29,7 +29,7 @@
   },
   {
    "group": "datasets-db-runs",
-   "include": "^/api/v1/(datasets|database|runs)(/.*)?$"
+   "include": "^/api/v1/(datasets|database|runs|connectors)(/.*)?$"
   },
   {
    "group": "md-ml-semi",

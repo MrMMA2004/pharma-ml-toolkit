@@ -342,7 +342,11 @@ class TestDatasetColumn:
         caps = re.findall(
             r"smiles: list\[str\] = Field\(.*?max_length=(\d+)", chemistry
         )
-        assert caps and all(c == "500" for c in caps), caps
+        # r785 truing: the engine lanes pin the 500 cap; the structure
+        # conversion lane (StructureConvertRequest, the selfies-parity
+        # absorption) carries its own smaller 30-SMILES batch cap
+        assert caps and all(c in {"500", "30"} for c in caps), caps
+        assert caps.count("30") == 1 and caps.count("500") >= 4, caps
         from pharmaml.api.routes.datasets import CHEMISTRY_MAX_SMILES
         assert CHEMISTRY_MAX_SMILES == 500
 

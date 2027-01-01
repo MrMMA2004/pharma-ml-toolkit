@@ -4262,21 +4262,20 @@ export interface paths {
          * Import Model Bundle
          * @description Import a trusted PharmaML bundle and register its fitted estimator.
          *
-         *     Tabular estimators retain the feature-contract requirement and use
-         *     ``POST /api/v1/ml/predict``. Dedicated DL families are also portable:
-         *     GNN, sequence-CNN, D-MPNN and tabular-autoencoder bundles are
-         *     registered with their own ``model_family`` and continue through
-         *     their native inference endpoint. The training dataset is never
-         *     bundled; the user chooses a new dataset or supplies the family-
-         *     specific structured input after import.
-         *     Imports a PharmaML model bundle (a ``.joblib`` written by
+         *     Imports a trusted PharmaML model bundle (a ``.joblib`` written by
          *     :func:`pharmaml.ml.persistence.save_model` — the artifacts' export
          *     lane, ``pharmaml ml save``, or another PharmaML session), loads it
          *     through the SAME ``load_model`` engine, and registers the fitted
          *     estimator into the session's trained-model registry. Scalar
          *     classification/regression models use ``POST /api/v1/ml/predict``;
-         *     typed ``MultiResponseBundle`` models retain their target order and
-         *     use ``POST /api/v1/multiresponse/predict`` for dataset-backed inference.
+         *     dedicated DL families (GNN, sequence-CNN, D-MPNN, tabular
+         *     autoencoder) register with their own ``model_family`` and continue
+         *     through their native inference endpoint; typed
+         *     ``MultiResponseBundle`` models retain their target order and use
+         *     ``POST /api/v1/multiresponse/predict`` for dataset-backed inference.
+         *     The training dataset is never bundled; the user chooses a new
+         *     dataset or supplies the family-specific structured input after
+         *     import.
          *
          *     Security: joblib/pickle can execute code during deserialization.
          *     Only import files created locally or received from a fully trusted
@@ -7209,59 +7208,6 @@ export interface components {
              * @default true
              */
             smooth_hbonds: boolean;
-        /** Body_import_chembl_csv_api_v1_connectors_chembl_import_post */
-        Body_import_chembl_csv_api_v1_connectors_chembl_import_post: {
-            /**
-             * Chembl Id Column
-             * @default molecule_chembl_id
-             */
-            chembl_id_column: string;
-            /**
-             * File
-             * Format: binary
-             * @description Local ChEMBL molecule CSV export
-             */
-            file: string;
-            /**
-             * Inchi Column
-             * @default inchi
-             */
-            inchi_column: string;
-            /**
-             * Inchi Key Column
-             * @default inchi_key
-             */
-            inchi_key_column: string;
-            /**
-             * Molecular Formula Column
-             * @default molecular_formula
-             */
-            molecular_formula_column: string;
-            /**
-             * Molecular Weight Column
-             * @default molecular_weight
-             */
-            molecular_weight_column: string;
-            /**
-             * Name Column
-             * @default pref_name
-             */
-            name_column: string;
-            /**
-             * Smiles Column
-             * @default canonical_smiles
-             */
-            smiles_column: string;
-            /**
-             * Target
-             * @default
-             */
-            target: string;
-            /**
-             * Task
-             * @default
-             */
-            task: string;
         };
         /** Body_import_model_bundle_api_v1_ml_import_post */
         Body_import_model_bundle_api_v1_ml_import_post: {

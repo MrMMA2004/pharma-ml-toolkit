@@ -644,7 +644,7 @@ class TestEdgeGuards:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         import torch
-        import pharmaml.runtime.compute_devices as compute_devices
+        import pharmaml.ml.compute_devices as compute_devices
 
         monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
         monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
@@ -663,7 +663,7 @@ class TestEdgeGuards:
         self, monkeypatch: pytest.MonkeyPatch, requested: str
     ) -> None:
         import torch
-        import pharmaml.runtime.compute_devices as compute_devices
+        import pharmaml.ml.compute_devices as compute_devices
 
         monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
         monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
@@ -684,7 +684,7 @@ class TestEdgeGuards:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         import torch
-        import pharmaml.runtime.compute_devices as compute_devices
+        import pharmaml.ml.compute_devices as compute_devices
 
         monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
         monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
