@@ -120,8 +120,13 @@ jobs:
           }
           $prev = "${{ inputs.previous_tag }}".Trim()
           if ([string]::IsNullOrWhiteSpace($prev)) {
-            $tags = @(gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft == false and .prerelease == false) | .tag_name]')
-            $idx = $tags.IndexOf($tag)
+            $tags = @(
+              gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name'
+            )
+            if ($LASTEXITCODE -ne 0) {
+              throw "could not list published releases to resolve the previous upgrade tag"
+            }
+            $idx = [Array]::IndexOf($tags, $tag)
             if ($idx -ge 0 -and ($idx + 1) -lt $tags.Count) { $prev = $tags[$idx + 1] }
           }
           Write-Host "smoke tag: $tag | upgrade-leg previous: $prev"
