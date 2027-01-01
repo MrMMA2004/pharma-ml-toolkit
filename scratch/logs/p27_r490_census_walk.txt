@@ -1,0 +1,6 @@
+files 2387 totalLines 714749 dirs 221 bytes 176646418
+
+(the arithmetic exact: 2,387 = 2,386 + the vitest twin file (+1);
+ 714,749 = 714,418 (the r489 terminal) + 314 (the Python twin guards)
+ + 16 (the trued datasets-delete pins, net) + 1 (this CHANGELOG addendum's own line);
+ the frontend .ts/.tsx lines do not ride the census, the viewable-extension rule)

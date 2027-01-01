@@ -1,0 +1,89 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-21",
+  "canonical_source": ".agents/skills",
+  "status_legend": [
+    "Implemented",
+    "Discovered",
+    "Runtime tested",
+    "Not available",
+    "Blocked"
+  ],
+  "mechanisms": {
+    "persistent_instructions": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "GEMINI.md",
+      ".cursor/rules/pharmaml-skills.mdc"
+    ],
+    "reusable_skills": ".agents/skills/**/SKILL.md; Claude adapter copies to .claude/skills via scripts/install_skills.py",
+    "plugins": "not vendored; upstream plugin packages are not used as a runtime dependency",
+    "mcp_tools": "not part of this change; skills are file-based instructions",
+    "subagents": "supported by agents that expose delegation; router falls back to sequential execution when unavailable",
+    "hooks": "not required; repository policy is instruction-enforced plus tested validation scripts",
+    "scripts": "stdlib Python validation/router tools and idempotent install/update scripts"
+  },
+  "agents": {
+    "codex": {
+      "config_status": "Implemented",
+      "discovery_status": "Discovered",
+      "runtime_status": "Not available",
+      "runtime_tested": false,
+      "instruction_file": "AGENTS.md",
+      "skill_paths": [
+        ".agents/skills/**/SKILL.md"
+      ],
+      "official_reference": "https://developers.openai.com/codex/skills",
+      "notes": "Official Codex docs use AGENTS.md and project .agents/skills with name+description frontmatter. Codex CLI is not installed in this environment."
+    },
+    "claude_code": {
+      "config_status": "Implemented",
+      "discovery_status": "Discovered",
+      "runtime_status": "Not available",
+      "runtime_tested": false,
+      "instruction_file": "CLAUDE.md",
+      "skill_paths": [
+        ".claude/skills/<name>/SKILL.md (generated local adapter from canonical .agents/skills and skills/superpowers)"
+      ],
+      "official_reference": "https://code.claude.com/docs/en/claude-directory",
+      "notes": "Claude Code reads CLAUDE.md and .claude/skills; sync script creates real files (no symlinks), .claude is gitignored. Claude CLI is not installed here."
+    },
+    "cursor": {
+      "config_status": "Implemented",
+      "discovery_status": "Discovered",
+      "runtime_status": "Not available",
+      "runtime_tested": false,
+      "instruction_file": "AGENTS.md + .cursor/rules/pharmaml-skills.mdc",
+      "skill_paths": [
+        ".agents/skills/**/SKILL.md",
+        ".cursor/skills/**/SKILL.md"
+      ],
+      "official_reference": "https://cursor.com/docs/customize-cursor",
+      "notes": "Cursor supports AGENTS.md, .cursor/rules, and native .agents/skills discovery. Cursor is not installed here."
+    },
+    "gemini_cli": {
+      "config_status": "Implemented",
+      "discovery_status": "Discovered",
+      "runtime_status": "Not available",
+      "runtime_tested": false,
+      "instruction_file": "GEMINI.md",
+      "skill_paths": [
+        ".agents/skills/**/SKILL.md (workspace alias)"
+      ],
+      "official_reference": "https://geminicli.com/docs/cli/skills",
+      "notes": "Gemini CLI reads GEMINI.md and discovers .agents/skills as a workspace alias. Gemini CLI is not installed here."
+    },
+    "generic": {
+      "config_status": "Implemented",
+      "discovery_status": "Discovered",
+      "runtime_status": "Not available",
+      "runtime_tested": false,
+      "instruction_file": "AGENTS.md + docs/skills/ROUTING_GUIDE.md",
+      "skill_paths": [
+        ".agents/skills/**/SKILL.md"
+      ],
+      "official_reference": "https://agentskills.io/specification",
+      "notes": "Any agent that can read files can use the router CLI output as prompt context."
+    }
+  }
+}

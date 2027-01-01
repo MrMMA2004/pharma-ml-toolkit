@@ -1,0 +1,28 @@
+{
+  "schema": "pharmaml-benchmark/1",
+  "created": null,
+  "baseline_file": "benchmark_baseline.json",
+  "platform": null,
+  "packages": null,
+  "git_revision": null,
+  "environment_note": "Legacy baseline recorded before r761; host, package versions, and git revision were not recorded. New baselines and trend history rows carry a full manifest.",
+  "protocol": {
+    "repeats": 5,
+    "tolerance": 3.0,
+    "warmup": true,
+    "operations": {
+      "pandas describe 2000x20": {
+        "rows": 2000,
+        "columns": 20,
+        "seed": 0
+      },
+      "rf fit 2000x20": {
+        "rows": 2000,
+        "columns": 20,
+        "seed": 0,
+        "n_estimators": 50,
+        "random_state": 0
+      }
+    }
+  }
+}

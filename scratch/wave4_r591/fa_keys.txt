@@ -1,0 +1,41 @@
+# wave4_r591 — agent E (the closing lane of the thirty-rounds firing)
+# The Persian twin of the staged en inventory: a REAL translation
+# under the flight-1 rules — the machine tokens (part23,
+# chem-figures, pharma-figures, md-series, Datasets, PK/PD, MD, the
+# chart kind vocabulary, traces/express, HTML, Plotly, matplotlib,
+# CSV / TSV / XLSX / Markdown / JSON / HTML, stat, tau, q8h, q12h,
+# CLint, CL, V, L/h, L, Morgan, ECFP4) stay Latin inside the Persian
+# prose; the three PK/PD param+unit labels are the genuinely-Latin
+# canonical values (Latin in BOTH locales — the jobOptionLabel class).
+# One header block per branch below; key-for-key identical to the en
+# inventory.
+
+# branch: vizChoose
+    title: "خانواده‌هایِ نمودار",
+    description: "موجودیِ خودِ پس‌زمینه؛ هر ردیف نامِ پیمانه‌ای را که می‌پوشاند می‌نامد — هرگز حدسِ سمتِ کاربر نیست. گزینشِ زیر فقط خانواده‌هایِ همه‌منظورهٔ این فضایِ کاری را عرضه می‌کند (فازِ 5.1ِ part23)؛ ردیف‌هایِ ویژهٔ جریان‌کار — chem-figures، pharma-figures، md-series — در فضاهایِ کاریِ صاحبشان رسم می‌شوند (Datasets، PK/PD، MD).",
+    headerFamily: "خانواده",
+    headerKindsFormats: "گونه‌ها / قالب‌ها",
+    headerBackend: "پس‌زمینه",
+    catalogNoteTemplate: "پالت: {0} · قالب‌هایِ برون‌بری: {1} · زمینه‌هایِ گزارش: {2}",
+    loadingLabel: "در حالِ بارگیریِ کاتالوگ…",
+    familyStatOption: "نمودارهایِ آماری (box / histogram / ecdf / regression / clustermap / pairgrid)",
+    familyInteractiveOption: "نمودارِ تعاملی (traces / express → HTMLِ آفلاین)",
+    familyTableOption: "برون‌بریِ جدول",
+    familyReportOption: "گزارشِ HTML (کارِ مدیریت‌شده)",
+    familyNoteStat: "نمودارهایِ آمارِ توصیفی (موتورِ statplotsِ matplotlib) رویِ مقادیرِ چسبیده، ماتریسِ چسبیده یا ستونِ مجموعه‌دادهٔ ثبت‌شده؛ دیکشنریِ آماره‌هایِ محاسبه‌شده کنارِ شکل بازمی‌تابد.",
+    familyNoteInteractive: "یک شکلِ HTMLِ آفلاینِ خودبسنده (Plotly) ساخته‌شده از tracesهای چسبیده یا یک مجموعه‌دادهٔ ثبت‌شده — هاور، بزرگ‌نمایی و جابه‌جایی بیرون از برنامه هم کار می‌کنند.",
+    familyNoteTable: "سریِ چسبیدهٔ x/y را به‌صورتِ یک مصنوعِ جدولیِ واقعی (CSV / TSV / XLSX / Markdown / JSON / HTML) می‌نویسد، ثبت‌شده مانندِ هر خروجیِ دیگر.",
+    familyNoteReport: "سنجه‌ها، جدول‌ها و شکلِ statِ نشست را در یک گزارشِ HTMLِ خودبسنده گرد می‌آورد — سندِ بازتولیدپذیرِ یک اجرا.",
+
+# branch: pkpdConfigure
+    ssTauLabel: "بازهٔ دوزدهی (tau)",
+    ssTauExplanation: "بازهٔ دوزدهیِ ثابتی که بازهٔ حالتِ پایدار رویش برون‌یابی می‌کند — q8h، q12h و یک‌بار در روز رژیم‌هایِ استانداردند.",
+    clintLabel: "CLint (L/h)",
+    sensClLabel: "CL (L/h)",
+    sensVLabel: "V (L)",
+
+# branch: datasetsDescriptorGeneration
+    morganRadiusLabel: "شعاعِ Morgan",
+    morganRadiusExplanation: "قطرِ پیوندی (به پیوند) هر محیطِ اتمی که بیت‌هایِ Morgan رمزگذاری می‌کنند — شعاعِ 2 قراردادِ ECFP4 است؛ شعاع‌هایِ بزرگ‌تر زیرساختارهایِ کمیاب‌تر را می‌بینند. فقط نوعِ Morgan آن را می‌خواند (انواعِ دیگر تنها عرض را می‌گیرند).",
+    fingerprintBitsLabel: "بیت‌هایِ اثرانگشت",
+    fingerprintBitsExplanation: "پهنایِ بردار — بردارهایِ پهن‌تر زیرساختارهایِ متمایزِ کمتری را رویِ همان بیت تصادم می‌کنند، با هزینهٔ حافظه‌ایِ خطی.",

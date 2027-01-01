@@ -1,0 +1,58 @@
+  /**
+   * Persian twin of ``dataQualityCard`` (a real translation; the
+   * machine tokens — §15.4, SMILES — stay Latin inside the Persian
+   * prose; the severity vocabulary and counts, the pinned rule
+   * codes, the finding messages and categories, the affected
+   * columns, the executed-check labels and details, the advisory
+   * line, the rows/columns/target/smiles values, and the backend
+   * error string stay machine page-local; the numerals stay machine).
+   */
+  dataQualityCard: {
+    title: "کیفیتِ داده — اعتبارسنجیِ علمی",
+    description: "پویشِ فقط‌خواندنیِ §15.4: اعتبارسنجیِ SMILES/ساختار، آشکارسازیِ تکراری‌ها، خانوادهٔ نشت، نامتوازنیِ طبقه، بازه‌هایِ سنجاق‌شدهٔ واحدها.",
+    scanAria: "اجرایِ پویشِ کیفیتِ داده",
+    scanning: "در حالِ پویش…",
+    scanButton: "اجرایِ پویشِ کیفیتِ داده",
+    selectDatasetFirst: "نخست یک مجموعه‌داده برگزینید.",
+    scanFailedPrefix: "پویش شکست خورد:",
+    rowsColumnsTemplate: "{0} ردیف × {1} ستون",
+    targetLabel: "هدف:",
+    smilesLabel: "SMILES:",
+    cleanState: "هیچ مشکلی آشکار نشد — هر بررسیِ اجراشدهٔ §15.4 پاک برگشت.",
+    executedChecksTemplate: "بررسی‌هایِ اجراشدهٔ §15.4 ({0})",
+    notScannedYet: "هنوز پویش نشده — برایِ دیدنِ گزارشِ §15.4 پویش را اجرا کنید.",
+    columnsLabel: "ستون‌ها:",
+  },
+
+  /**
+   * Persian twin of ``gridBoxViewer`` (a real translation; the
+   * machine tokens — WebGL, Å, Å³, Phase 9, X/Y/Z axis letters —
+   * stay Latin inside the Persian prose; the config numbers and
+   * their formatCoord/boxVolume/countAtomsInBox computations, the
+   * validation warning messages, the parse diagnostics, and the
+   * pinned REFERENCE_FRAME_NOTE / UNIT_NOTE / spacing note stay
+   * machine page-local; the numerals stay machine).
+   */
+  gridBoxViewer: {
+    title: "نمایِ سه‌بعدیِ جعبهٔ شبکه",
+    description: "تجسمِ همگامِ پروتئین + جعبه + لیگاند (Phase 9) — چرخش / بزرگ‌نمایی / جابه‌جایی؛ ورودی‌های عددی همانِ تنها سطحِ تغییراندن می‌مانند.",
+    toggleProtein: "پروتئین",
+    noneArrivedSuffix: " (هیچ‌چیز نرسیده)",
+    toggleGridBox: "جعبهٔ شبکه",
+    toggleLigand: "لیگاند",
+    toggleBindingSite: "برجسته‌سازیِ محلِ اتصال",
+    webglUnavailable: "WebGL در دسترس نیست — نمایِ دوبعدیِ جعبه در پایین جانشینِ آن می‌شود.",
+    webglFallbackNote: "مسیرِ عددیِ جعبهٔ شبکه مرجعِ علمی باقی می‌ماند؛ این جانشین هندسهٔ واقعیِ جعبه را می‌کشد، نه یک بومِ خالی.",
+    sceneFailed: "ساختِ صحنهٔ جعبهٔ شبکه شکست خورد.",
+    sceneErrorFallback: "ساختِ صحنهٔ جعبهٔ شبکه ممکن نشد",
+    centerTemplate: "مرکز ({0}، {1}، {2}) Å",
+    sizeTemplate: "اندازه {0} × {1} × {2} Å",
+    volumeTemplate: "حجم {0} Å³",
+    receptorCensusTemplate: "اتم‌هایِ گیرنده در جعبه: {0} / {1}",
+    ligandCensusTemplate: "اتم‌هایِ لیگاند در جعبه: {0} / {1}",
+    noReceptorNote: "هنوز هیچ اتمِ گیرنده‌ای نرسیده — جعبه همچنان از پیکربندیِ عددی رسم می‌شود؛ پروتئین و لیگاند تنها وقتی رسم می‌شوند که اتم‌هایشان واقعاً برسند، هرگز ساختاری خیالی نه.",
+    receptorParseTemplate: "تجزیهٔ گیرنده: {0}",
+    ligandParseTemplate: "تجزیهٔ لیگاند: {0}",
+    malformedNote: "ابعادِ جعبه بدریخت‌اند — هیچ‌چیز قابلِ تصویرشدن نیست. برچسب‌هایِ اعتبارسنجیِ زیر دقیقاً دلیلش را بیان می‌کنند.",
+    projectionAriaTemplate: "تصویرِ جعبهٔ شبکه — مرکز ({0}، {1}، {2}) Å، اندازه {3} × {4} × {5} Å",
+  },

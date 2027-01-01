@@ -1,0 +1,65 @@
+  /**
+   * part27 Phase 6 (r558 — the thirty-rounds firing continuing) — the
+   * Bacteriology & AMR page-body's Organisms stage lane rides the live
+   * locale through this branch: the catalog card (its title and its
+   * description), the search lane (the sr-only search label, the
+   * placeholder with its Latin species examples, the search button,
+   * the busy loading label, the result-count caption template, the
+   * six column headers, and the empty state), the seed-catalog note,
+   * and the r426 detail drill-down (its title, the GET
+   * /api/v1/amr/organisms/{tax_id} route note, the TaxID label and
+   * placeholder, the read pair with its busy label, the numeric-TaxID
+   * guard wording, the detail record's eight field labels, and the
+   * two provenance tails — the taxonomy import/history cards the
+   * stage carries keep their part25 chrome, a neighboring lane). The
+   * English values are byte-identical to the stage's pre-flight
+   * literals (the JSX entities normalized to the rendered
+   * characters — the frozen anchors in the twin); every VALUE stays
+   * machine — the organism/species vocabulary (the scientific names,
+   * the synonyms, the lineage and morphology metadata, the
+   * gram/oxygen/group values, the WHO BPPL tier with its context),
+   * the tax_id tokens (the TaxID column, the numeric detail request),
+   * the provenance block values (provider, version, license,
+   * attribution, synthetic_demo), and the backend's own route paths
+   * (GET /api/v1/amr/organisms and GET /api/v1/amr/organisms/
+   * {tax_id}) — so only the chrome localizes; the Persian is a real
+   * translation under the flight-1 rules (NCBI, TaxID, WHO, BPPL,
+   * part24 §2.2, NCBI Taxonomy, BacDive, aureus, Enterobacterales,
+   * gonorrhoeae, 1280, Staphylococcus aureus, tax_id and the GET
+   * /api/v1/amr/organisms/{tax_id} route stay Latin inside the
+   * Persian prose).
+   */
+  amrOrganisms: {
+    title: "Organism & taxonomy catalog",
+    description: "Searchable seed catalog (part24 §2.2 families) — every row carries NCBI TaxID, lineage, gram/morphology metadata and provenance. The WHO BPPL tier is a public-health priority label, never an isolate susceptibility result.",
+    searchLabel: "Search organisms",
+    searchPlaceholder: "e.g. aureus, Enterobacterales, gonorrhoeae",
+    searchButton: "Search",
+    loadingLabel: "Loading the organism catalog…",
+    catalogCaptionTemplate: "Organism catalog — {0} result(s)",
+    scientificNameHeader: "Scientific name",
+    taxIdHeader: "TaxID",
+    gramHeader: "Gram",
+    oxygenHeader: "Oxygen",
+    groupHeader: "Group",
+    bpplHeader: "BPPL tier",
+    catalogEmpty: "No organisms matched — try a shorter query.",
+    seedNote: "Seed summary catalog — every row is provenance-tagged; the data-driven import lane below re-verifies against NCBI Taxonomy / BacDive extracts. Not an exhaustive taxonomy.",
+    detailTitle: "Read one organism’s record (the detail lane)",
+    detailRouteNote: "GET /api/v1/amr/organisms/{tax_id} — the authoritative single-organism read: the full lineage (family / genus / species), the morphology and oxygen metadata, the synonyms, the WHO BPPL tier with its context, and the provenance block (provider, license, attribution, checksum).",
+    detailTaxIdLabel: "The NCBI TaxID to read",
+    detailTaxIdPlaceholder: "e.g. 1280 (Staphylococcus aureus)",
+    detailButton: "Read the detail lane",
+    detailBusyLabel: "Reading…",
+    numericTaxIdFirst: "name a numeric NCBI TaxID first (the rows above carry them)",
+    detailScientificNameLabel: "scientific name",
+    detailTaxIdField: "tax_id",
+    detailLineageLabel: "family / genus / species",
+    detailMorphologyLabel: "gram · oxygen · morphology",
+    detailBpplLabel: "WHO BPPL tier",
+    detailSynonymsLabel: "synonyms",
+    detailSourceLabel: "taxonomy source",
+    detailProvenanceLabel: "provenance",
+    detailDemoTail: "· synthetic demo row",
+    detailLicensedTail: "· licensed import",
+  },

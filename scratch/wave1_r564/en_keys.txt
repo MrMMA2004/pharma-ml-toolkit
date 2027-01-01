@@ -1,0 +1,15 @@
+# branch: mlMultiobjective — the r564 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r564 — the aria-label long tail, the thirty-rounds
+# firing continuing): the multi-objective optimization stage's four
+# parameter controls ride the live locale — the model input, the task
+# select, the sampler select, and the weight_mode select (the
+# ``weight_mode`` machine enum token stays Latin inside the Persian
+# prose). English values byte-identical to the page's pre-flight aria
+# literals. Spliced inside the ``mlMultiobjective`` branch of en.ts
+# (30 keys pre-splice; 34 after this lane, 35 after the r570 sweep's
+# objectiveAriaTemplate lands in the same branch).
+    modelAria: "multiobjective model",
+    taskAria: "multiobjective task",
+    samplerAria: "multiobjective sampler",
+    weightModeAria: "multiobjective weight_mode",

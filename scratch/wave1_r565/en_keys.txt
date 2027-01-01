@@ -1,0 +1,16 @@
+# branch: mlWorkflowBuilder — the r565 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r565 — the aria-label long tail, the thirty-rounds
+# firing continuing): the workflow-builder stage's five parameter
+# controls ride the live locale — the template select, the run-mode
+# select, the seed input, the synthetic-records input, and the spec
+# textarea. English values byte-identical to the page's pre-flight aria
+# literals. Spliced inside the ``mlWorkflowBuilder`` branch of en.ts
+# (33 keys pre-splice; 38 after this lane, 40 after the r570 sweep's
+# runAriaTemplate and the r570 residual lane's runNodeRecordsAria land
+# in the same branch).
+    templateAria: "workflow template",
+    runModeAria: "workflow run mode",
+    seedAria: "workflow seed",
+    syntheticRecordsAria: "workflow synthetic records",
+    specAria: "workflow spec",

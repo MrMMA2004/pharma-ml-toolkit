@@ -1,0 +1,125 @@
+  /**
+   * part27 Phase 6 (r579 — the thirty-rounds firing continuing, the
+   * runs lineage's own lane) — the Experiment log card (part16 §15.2,
+   * the Compare stage's query surface over the run store) rides the
+   * live locale through this NEW top-level branch: the card header
+   * (the title, the description, the counted-noun count phrase with
+   * the run-count aria, the refresh aria), the lineage table (the
+   * table aria, the sr-only bulk column + its visible twin, the seven
+   * column headers, the row-aria and the checkbox-aria templates, the
+   * busy/empty states, the note), the §15.2 record's nine section
+   * titles and their row labels with the boolean words and the
+   * n_jobs template and the honest no-artifact state, the G-9
+   * environment-card lane (the title, the route-bearing description,
+   * the read-button aria template, the busy/idle pair), the G-7
+   * comparison lane (the note template, the button + aria, the busy
+   * label, the table aria, the two summary templates + the two word
+   * templates, the best-cv chip, the five column headers), the trash
+   * lane (the heading template + the counted noun, the description,
+   * the two mode buttons, the trash checkbox aria), and the error
+   * banner's prefix. The English values are byte-identical to the
+   * card's pre-flight literals (the JSX entities — &apos;, &#123;,
+   * &#125;, &rsquo; — normalized to the rendered characters — the
+   * frozen anchors in the twin); every VALUE stays machine — the run
+   * ids, states, modes, timestamps and metric numbers, the backend's
+   * error payloads, notices and comparison rows verbatim, the
+   * record's own lowercase field-name labels (requested, best_params,
+   * n_jobs, model_id), the sync-mode and unclamped fallback
+   * vocabularies, the counts that fill the templates' slots, and the
+   * whole G-9 environment card's own field vocabulary (its dt labels
+   * and its "— (not captured)" honest-absence markers) — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (the machine tokens — G-7, G-9, CV, Python, RUN,
+   * the backend's route — stay Latin inside the Persian prose).
+   */
+  runLineage: {
+    requestFailedPrefix: "Request failed:",
+    cardTitle: "Experiment log",
+    cardDescription: "Every training run's lineage record — the dataset, the configuration, the environment and the model artifact joined per run (the record writes itself when a model trains).",
+    runCountAria: "run count",
+    runsCountNoun: "run",
+    refreshAria: "refresh the experiment log",
+    loadingLogState: "loading the experiment log…",
+    loadingRecordState: "loading the run record…",
+    emptyState: "No runs recorded yet — train a model in stage 7 and the lineage records itself.",
+    tableAria: "Experiment runs",
+    selectBulkColumnSr: "Select for bulk actions",
+    bulkColumn: "Bulk",
+    headerStatus: "Status",
+    headerModel: "Model",
+    headerDataset: "Dataset",
+    headerCvMean: "CV mean",
+    headerMode: "Mode",
+    headerSeed: "Seed",
+    headerCreated: "Created",
+    runRowAriaTemplate: "run {0}",
+    selectRunAriaTemplate: "Select run {0} for bulk actions",
+    tableNote: "The lineage table (newest first) — select a row for the run's full record; failed runs carry their typed error, and the fit-only fields stay honestly absent.",
+    datasetLineageTitle: "Dataset lineage",
+    algorithmTitle: "Algorithm",
+    preprocessingTitle: "Preprocessing",
+    hyperparametersTitle: "Hyperparameters",
+    crossValidationTitle: "Cross-validation",
+    evaluationTitle: "Evaluation",
+    modelArtifactTitle: "Model artifact",
+    environmentTitle: "Environment",
+    jobReferenceTitle: "Job reference",
+    labelName: "Name",
+    labelShape: "Shape",
+    labelTarget: "Target",
+    labelSourceFile: "Source file",
+    labelSize: "Size",
+    labelFeatures: "Features",
+    labelCreated: "Created",
+    labelTask: "Task",
+    labelToolkit: "Toolkit",
+    labelEnabled: "Enabled",
+    labelTuned: "Tuned",
+    labelRandomSeed: "Random seed",
+    labelFolds: "Folds",
+    labelTuning: "Tuning",
+    labelParallelism: "Parallelism",
+    labelCvMean: "CV mean",
+    labelCvStd: "CV std",
+    labelCvScores: "CV scores",
+    labelPrimaryMetric: "Primary metric",
+    labelTrainRows: "Train rows",
+    labelFitSeconds: "Fit seconds",
+    labelFetch: "Fetch",
+    labelPython: "Python",
+    labelPlatform: "Platform",
+    labelMachine: "Machine",
+    labelJob: "Job",
+    labelHistory: "History",
+    onWord: "on",
+    offWord: "off",
+    yesWord: "yes",
+    noWord: "no",
+    nJobsTemplate: "{0} requested → {1} effective",
+    noArtifactState: "No model artifact — the run never produced one (never invented).",
+    envCardTitle: "The G-9 environment card",
+    envCardDescription: "GET /api/v1/runs/{run_id}/environment-card — provenance built FROM the stored record (the environment captured at training time, the seed, the hashed configuration echo): a card read years later describes the RUN’s environment, not the reader’s.",
+    readEnvCardAriaTemplate: "Read the environment card for run {0}",
+    readEnvCardButton: "Read the card",
+    readingEnvCardLabel: "Reading…",
+    compareSelectedNoteTemplate: "Compare the selected ({0}/8) — the G-7 cross-workflow comparison",
+    compareButtonAria: "Compare the selected runs through the G-7 lane",
+    compareButton: "Compare the selected",
+    comparingLabel: "Comparing…",
+    comparisonTableAria: "The G-7 run comparison",
+    comparisonSummaryTemplate: "{0} — {1} runs · task {2} · metric {3}",
+    comparisonDatasetPrefixTemplate: "dataset {0}",
+    comparisonDatasetTargetTemplate: "target {0}",
+    bestCvMeanChip: "best cv mean",
+    comparisonHeaderRun: "run",
+    comparisonHeaderModel: "model",
+    comparisonHeaderCvMeanStd: "cv mean ± std",
+    comparisonHeaderSeed: "seed",
+    comparisonHeaderTuned: "tuned",
+    trashHeadingTemplate: "Trash — {0} {1}",
+    analysisResultNoun: "analysis result",
+    trashDescription: "Bulk-deleted runs stay here, restorable; the permanent purge never touches the model artifact, the job history or the dataset they reference.",
+    restoreModeButton: "Restore mode",
+    purgeModeButton: "Permanently-delete mode",
+    selectTrashRunAriaTemplate: "Select trashed run {0}",
+  },

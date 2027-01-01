@@ -1,0 +1,94 @@
+  /**
+   * part27 Phase 6 (r550 — the thirty-rounds firing continuing) — the
+   * Generative page-body's Generate stage lane rides the live locale
+   * through this branch: the stage's four method bodies (the
+   * prior-sample train/sample pair, the RL-optimize lane, the
+   * MCTS-optimize lane, and the GA-optimize lane) localize their chrome
+   * — the run pairs with their busy labels, the five route notes, the
+   * four job-relay result labels, the three verdict titles with their
+   * step-curve titles, the twelve SuggestedValueInput labels with their
+   * schema-anchored explanations, the prior/tree-policy/prefix/tree-
+   * policy-rule labels, the engine's-own prior option, the placeholder,
+   * the loss-curve honest notes, the no-prior empty state, the SELFIES
+   * working-set suffix, the round-trip accounting template, and the
+   * shared working-set template. The English values are byte-identical
+   * to the stage's pre-flight literals (the JSX `&apos;` entity
+   * normalized to the rendered apostrophe — the frozen anchors in the
+   * twin); every VALUE stays machine — the backend's own route paths
+   * (POST /api/v1/generative/rnn/train, /rnn/sample, /rl-optimize,
+   * /mcts-optimize, /optimize), the engine names (SmilesRnn.train_prior,
+   * REINVENT-style, ChemTSv2-style, GeneticOptimizer, UCB1/PUCT,
+   * DEFAULT_CORPUS, SELFIES, RDKit), the request vocabulary (top_k,
+   * temperature, training.metrics, iteration.update, CANCELLED), the
+   * measured report lines (the trained-prior card, the sampled/unique/
+   * temperature/top_k line, the verdict descriptions, the iteration
+   * telemetry), the table headers mirroring the backend's top-row
+   * fields, the select options (UCT (v2)/PUCT (v1)), and the chart
+   * instrumentation (trace names, hovertemplates, axis titles, aria
+   * labels) — so only the chrome localizes; the Persian is a real
+   * translation under the flight-1 rules (the routes, the engine
+   * names, SELFIES, SMILES, MCTS, RL, training.metrics,
+   * iteration.update, DEFAULT_CORPUS stay Latin inside the Persian
+   * prose).
+   */
+  generativeGenerate: {
+    trainPriorButton: "Train prior",
+    trainingBusyLabel: "training…",
+    trainRouteNote: "POST /api/v1/generative/rnn/train (job mode) — the REAL SmilesRnn.train_prior over the corpus",
+    priorResultLabel: "the prior view relay",
+    trainingMetricsPendingNote: "the prior lane publishes its loss curve as ONE training.metrics envelope when training ends — the live per-epoch values arrive with the authoritative REST relay below",
+    curveTooFewPointsNote: "the curve draws only from the epochs that actually arrived — two epochs of loss telemetry is the honest minimum",
+    noPriorEmptyState: "Train a prior above (or select one from the session registry in the Configure stage) — the sample lane opens with the registered prior view.",
+    sampleCountLabel: "Sample count",
+    sampleCountExplanation: "How many molecules to draw from the prior — the uniqueness count beside the list is the honest diversity readout.",
+    temperatureLabel: "Temperature",
+    temperatureExplanation: "Divides the token logits before the softmax — below 1 sharpens toward the training distribution, above 1 spreads into rarer chemistry (log-spaced suggestions, freely typeable).",
+    topKLabel: "Top k",
+    topKExplanation: "Restricts each token draw to the k most likely candidates — leave empty for the untruncated distribution.",
+    sampleSeedLabel: "Sample seed",
+    sampleSeedExplanation: "The sampler's RNG seed — leave empty for a random draw; fixing it reproduces the exact sample list.",
+    maxLengthLabel: "Max length",
+    maxLengthExplanation: "The generated SMILES character budget — drug-like strings rarely exceed ~100 characters.",
+    sampleMoleculesButton: "Sample molecules",
+    samplingBusyLabel: "sampling…",
+    sampleRouteNote: "POST /api/v1/generative/rnn/sample — this lane is sync by design: the route declares no job mode (honest, no pretend tracking)",
+    selfiesWorkingSetSuffix: " · SELFIES genomes decoded for the working set",
+    roundtripTemplate: "round-trip: {0}/{1} genomes decoded · {2} rejected (the honest accounting — a genome that fails to decode, or decodes to a molecule RDKit refuses, is counted, never silently dropped)",
+    priorSelectLabel: "prior",
+    engineOwnPriorOption: "the engine's own (on-the-fly, DEFAULT_CORPUS)",
+    rlIterationsLabel: "RL iterations",
+    rlIterationsExplanation: "Policy-gradient fine-tuning steps against the objective — the step curve shows when the mean score stops climbing.",
+    rlBatchSizeLabel: "RL batch size",
+    rlBatchSizeExplanation: "Molecules sampled per policy step — the gradient estimate's sample size.",
+    rlSeedLabel: "RL seed",
+    rlSeedExplanation: "The RNG seed behind the prior, sampling, and replay — fixing it makes the run reproducible.",
+    rlTopNLabel: "RL top n",
+    rlTopNExplanation: "How many ranked molecules the verdict table keeps from the run.",
+    submittingLabel: "submitting…",
+    runRlButton: "Run the RL optimization",
+    rlRouteNote: "POST /api/v1/generative/rl-optimize (job mode) — the REAL REINVENT-style engine: the policy-gradient fine-tuning of the prior against the objective spec, with the prior-drift anchor and the experience-replay buffer; cancellation lands BETWEEN iterations (the population-route precedent).",
+    rlResultLabel: "the RL optimization view relay",
+    rlVerdictTitle: "The RL run's verdict",
+    rlStepCurveTitle: "the per-iteration step curve (mean + best score)",
+    treePolicyLabel: "tree policy",
+    prefixLabel: "prefix (extension mode)",
+    prefixPlaceholder: "e.g. CC(=O)O — root the tree here",
+    treePolicyRuleLabel: "tree policy rule",
+    mctsCyclesLabel: "MCTS cycles",
+    mctsCyclesExplanation: "Tree-search cycles — each one expands, simulates, and backs up a batch of nodes; the same seed answers the same ranked tree.",
+    mctsSeedLabel: "MCTS seed",
+    mctsSeedExplanation: "The deterministic budget's RNG seed — the same seed answers the same ranked tree.",
+    mctsTopNLabel: "MCTS top n",
+    mctsTopNExplanation: "How many ranked molecules the tree-search verdict table keeps.",
+    runTreeSearchButton: "Run the tree search",
+    mctsRouteNote: "POST /api/v1/generative/mcts-optimize (job mode) — the REAL ChemTSv2-style engine: UCB1/PUCT over SMILES prefixes with the expansion threshold's adaptive branching and the dedup cache scoring every distinct canonical molecule once; the same seed answers the same ranked tree (deterministic budget); cancellation lands BETWEEN cycles (the RL lane's own precedent).",
+    mctsResultLabel: "the MCTS optimization view relay",
+    mctsVerdictTitle: "The tree search's verdict",
+    mctsStepCurveTitle: "the per-cycle step curve (mean + best score, unique molecules)",
+    runEvolutionButton: "Run evolution",
+    gaRouteNote: "POST /api/v1/generative/optimize (job mode) — the REAL GeneticOptimizer over the objective spec; cancelling is native (the job lands in CANCELLED, never FAILED)",
+    gaResultLabel: "the optimization view relay",
+    gaProgressPendingNote: "the optimizer's own progress callback drives one iteration.update envelope per generation",
+    gaVerdictTitle: "The evolution's verdict",
+    workingSetTemplate: "Working set: {0} — continue to Validate below.",
+  },

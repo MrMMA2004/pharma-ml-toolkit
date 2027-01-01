@@ -1,0 +1,68 @@
+  /**
+   * part27 Phase 6 (r577 — the thirty-rounds firing, wave 2, the
+   * artifacts-card lane) — the workflow result card's chrome rides the
+   * live locale through this NEW top-level component branch (the
+   * BulkActionBar r490 binding precedent): the title/description
+   * templates with the machine workflow token in the title slot, the
+   * refresh button with its aria, the loading/unavailable status
+   * words, the error template with the machine payload verbatim, the
+   * busy/empty states, the summary template with the counted artifact
+   * noun (countedNoun pluralizes the en morphology; the fa numeral
+   * takes the singular noun), the table's sr-only caption with the
+   * four column headers and the sr-only Actions, the provenance ref
+   * templates with the machine run/job/dataset/model ids in the
+   * slots, the per-row save-lane statuses (the verifying label, the
+   * cancellation, the digest verified/unverified notes, the
+   * saved/downloaded lines, the DIGEST MISMATCH refusal — the
+   * machine pieces live in component state and the wording composes
+   * at render time, the r485 stale-closure lesson), the download/view
+   * aria templates with the machine filenames, the View/Hide labels,
+   * and the metadata disclosure labels. The English values are
+   * byte-identical to the card's pre-flight literals (the multi-line
+   * JSX prose normalized to the rendered characters — the frozen
+   * anchors in the twin); every VALUE stays machine — the artifact
+   * filenames, kinds, MIME, sizes, sha256s, timestamps, the run/job +
+   * dataset/model ids, the workflow token, the download routes, the
+   * backend's error payload — so only the chrome localizes; the
+   * Persian is a real translation under the flight-1 rules (the
+   * machine tokens stay Latin inside the Persian prose).
+   */
+  workflowArtifactsCard: {
+    titleTemplate: "Workflow artifacts — {0}",
+    description: "Every artifact this workflow produced, with its run/job + dataset/model provenance, digest-verified downloads and metadata.",
+    loadingStatus: "loading…",
+    unavailableStatus: "unavailable",
+    refreshAria: "Refresh the workflow artifacts",
+    refreshButton: "Refresh",
+    errorTemplate: "the workflow artifacts could not be loaded: {0}",
+    busyLine: "loading the workflow's artifacts…",
+    emptyState: "no artifacts recorded under this workflow yet — run a calculation and its outputs (charts, tables, exports) will appear here.",
+    summaryTemplate: "{0} {1} · {2}",
+    artifactNoun: "artifact",
+    captionTemplate: "The artifacts produced by the {0} workflow",
+    headerFile: "File",
+    headerKind: "Kind",
+    headerSize: "Size",
+    headerCreated: "Created",
+    headerActions: "Actions",
+    runRefTemplate: "run {0}",
+    jobRefTemplate: "job {0}",
+    datasetRefTemplate: "dataset {0}",
+    modelRefTemplate: "model {0}",
+    unowned: "unowned",
+    verifyingSavingLabel: "verifying + saving…",
+    cancelledMessage: "save cancelled (the dialog was closed)",
+    digestVerifiedTemplate: "digest verified {0}…",
+    digestUnverifiedNote: "route digest received; local re-computation unavailable",
+    savedTauriTemplate: "saved {0} -> {1} ({2})",
+    downloadedBrowserTemplate: "downloaded {0} ({1}, {2})",
+    digestMismatchMessage: "DIGEST MISMATCH — the bytes differ from the registry's promise; the save was REFUSED",
+    downloadButton: "Download",
+    downloadAriaTemplate: "Download {0}",
+    viewButton: "View",
+    hideButton: "Hide",
+    viewMetadataAriaTemplate: "View metadata for {0}",
+    shaLabel: "sha256:",
+    suggestedNameLabel: "suggested name:",
+    downloadLabel: "download:",
+  },

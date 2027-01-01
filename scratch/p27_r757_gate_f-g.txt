@@ -1,0 +1,101 @@
+........................................................................ [  4%]
+........................................................................ [  8%]
+.s...................................................................... [ 13%]
+....................F.F................................................. [ 17%]
+........................................................................ [ 21%]
+........................................................................ [ 26%]
+........................................................................ [ 30%]
+........................................................................ [ 34%]
+........................................................................ [ 39%]
+........................................................................ [ 43%]
+........................................................................ [ 47%]
+........................................................................ [ 52%]
+........................................................................ [ 56%]
+....................F................................................... [ 60%]
+........................................................................ [ 65%]
+........................................................................ [ 69%]
+........................................................................ [ 73%]
+........................................................................ [ 78%]
+........................................................................ [ 82%]
+........................................................................ [ 87%]
+........................................................................ [ 91%]
+........................................................................ [ 95%]
+.......................................................................  [100%]
+=================================== FAILURES ===================================
+_____________ TestSmokeDriver.test_full_unfrozen_run_verdict_pass ______________
+tests/test_freeze_equivalent.py:90: in test_full_unfrozen_run_verdict_pass
+    assert rc == 0
+E   assert 1 == 0
+----------------------------- Captured stdout call -----------------------------
+FLOW environment PASS 0ms 
+FLOW qt_offscreen FAIL 1ms ModuleNotFoundError: No module named 'qdarkstyle'
+FLOW fonts PASS 169ms 
+FLOW import_csv PASS 10ms 
+FLOW import_excel PASS 60ms 
+FLOW descriptors PASS 59ms 
+FLOW fingerprints PASS 23ms 
+FLOW ml_train_predict PASS 348ms 
+FLOW deep_learning PASS 5699ms 
+FLOW semi_supervised PASS 27ms 
+FLOW explainability PASS 2350ms 
+FLOW uncertainty PASS 18ms 
+FLOW plot_export PASS 737ms 
+FLOW table_export PASS 7ms 
+FLOW model_save_reload PASS 70ms 
+FLOW applicability_domain PASS 3ms 
+FLOW generative PASS 345ms 
+FLOW docking_ligand_prep PASS 114ms 
+FLOW pkpd_ode PASS 20ms 
+FLOW md_analysis PASS 9ms 
+FLOW plot_metadata PASS 0ms 
+FLOW bundled_engines PASS 4ms 
+FREEZE-SMOKE FAIL 21/22 offline=yes verdict=/tmp/pytest-of-z/pytest-10/test_full_unfrozen_run_verdict0/user/freeze_smoke_verdict.json
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "/home/z/my-project/pharma-ml-toolkit/tools/freeze_smoke_driver.py", line 726, in main
+    flow(record, user, bundle)
+  File "/home/z/my-project/pharma-ml-toolkit/tools/freeze_smoke_driver.py", line 388, in flow_qt_offscreen
+    import qdarkstyle
+ModuleNotFoundError: No module named 'qdarkstyle'
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+[15:32:23] DEPRECATION WARNING: please use MorganGenerator
+------------------------------ Captured log call -------------------------------
+WARNING  pharmaml.generative._genetic_optimizer:_genetic_optimizer.py:722 corpus holds only 12 unique molecule(s) -- duplicating members to reach population_size=64
+___ TestFreezeEquivalentBuilder.test_capture_carries_the_windows_spec_policy ___
+tests/test_freeze_equivalent.py:139: in test_capture_carries_the_windows_spec_policy
+    policy = fe.capture_spec()
+             ^^^^^^^^^^^^^^^^^
+tools/freeze_equivalent.py:104: in capture_spec
+    import PyInstaller  # noqa: F401 - presence check
+    ^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'PyInstaller'
+________________ test_the_contract_carries_the_seven_new_paths _________________
+tests/test_frontend_rsm.py:121: in test_the_contract_carries_the_seven_new_paths
+    assert len(paths) == 247  # r764 (part34 Phase 5): +2 the workflow inspect GET + compare POST; was 245  # trued r754: +7 the absorption merge (part33 export/import-bundle + workflow/run-batch; chart-gui generative/md-correlation/ml/unsupervised figure lanes; 238 at the r753 close), f"the contract drifted: {len(paths)} paths "  # trued r736: +1 the freebuff absorb /system/preflight GET (234 at the r736 merge close; 233 at r687); trued r647: +2 the part27 Phase 9/10 chemistry lanes (/feature-frames/estimate + /structure/svg POSTs; 232 at the Phase-9/10 lanes); trued r600s: +1 the part27 Phase 8 /system/compute-scheduler GET (230 at the Phase-8 ComputeScheduler lane; 229 at r435); trued r435: +1 the part26 R20 /amr/figures/{family} POST (229 at r435; 228 at r434); trued r434: +2 the part26 R12 /amr genome lanes (isolates/{isolate_id}/genomes/upload POST + genomes/uploads GET; 228 at r434; 226 at r433); trued r433: +1 the part26 R14 /chemistry/feature-frames/register POST (226 at r433; 225 at r432); trued r430: +1 the part26 R21 /semi-supervised/regression/train POST (224 at r430; 223 at r423); trued r432: +1 the part26 R16 /system/compute-devices GET (225 at r432; 224 at r430); trued r423: +3 the part25 Phase-16 /amr lanes (workspace-audit GET + taxonomy/import POST + taxonomy/imports GET; 223 at r423; 220 at r422); trued r422: +10 the part25 Phase-14/15 lanes (cleaning catalog/preview/apply/undo/derived GET+POSTs; sampling catalog GET + draw POST; algorithms + search + {name} GETs; 220 at r422; 210 at r421); trued r421: +6 the part25 Phase-12/13 /distributions family (catalog GET + evaluate/quantiles/sample/summary/diagnostics POSTs; 204 at r418); trued r418: +5 the Phase-8/9 DTOs (ArtifactProvenance + BulkDatasetDeleteRequest + BulkDatasetRestoreRequest + BulkRunDeleteRequest + BulkRunRestoreRequest; 151 at r417) +9 the part25 Phase-8/9 lanes (artifacts/workflow-summary + audit GET; datasets/trash + bulk-delete + bulk-restore + {id}/dependencies; runs/trash + bulk-delete + bulk-restore; 195 at r417); trued r414: +1 the part25 Phase-4 chemistry/sa-score POST (193 at r413); trued r413: +3 the part25 Phase-3 lanes (190 at r410); trued r410: +2 the part24 Batch-1 G-7/G-9 lanes (188 at r409); trued r409: +3 the part24 Batch-5 AMR ML lanes (185 at r408); trued r403: +2 the part23 Stage-B pair (the /docking/import multipart + the /ml/report PDF lane; 170 at r402)
+    ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: assert 249 == 247
+E    +  where 249 = len({'/api/v1/admet/endpoints': {'get': {'operationId': 'endpoints_api_v1_admet_endpoints_get', 'responses': {'200': {'con...Successful Response'}, '422': {'content': {'application/json': {...}}, 'description': 'Validation Error'}}, ...}}, ...})
+=============================== warnings summary ===============================
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+FAILED tests/test_freeze_equivalent.py::TestFreezeEquivalentBuilder::test_capture_carries_the_windows_spec_policy
+FAILED tests/test_frontend_rsm.py::test_the_contract_carries_the_seven_new_paths
+
+[gate] leg=f-g files=81 rc=1 duration=130s log=/home/z/my-project/scratch/p27_r757_gate_f-g.txt

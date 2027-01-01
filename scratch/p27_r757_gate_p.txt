@@ -1,0 +1,43 @@
+........................................................................ [ 13%]
+...........................FF........................................... [ 26%]
+........................................................................ [ 39%]
+........................................................................ [ 52%]
+........................................................................ [ 65%]
+........................................................................ [ 79%]
+........................................................................ [ 92%]
+..........................................                               [100%]
+=================================== FAILURES ===================================
+__ TestSharedExportSaveLane.test_only_the_download_service_writes_object_urls __
+tests/test_phase15_16_consistency.py:150: in test_only_the_download_service_writes_object_urls
+    assert offenders == ["services/artifacts/download.ts"]
+E   AssertionError: assert ['components/.../download.ts'] == ['services/ar.../download.ts']
+E     
+E     At index 0 diff: 'components/system/DiagnosticsCard.tsx' != 'services/artifacts/download.ts'
+E     Left contains one more item: 'services/artifacts/download.ts'
+E     Use -v to get more diff
+_ TestSharedExportSaveLane.test_export_pages_do_not_build_their_own_download_anchors _
+tests/test_phase15_16_consistency.py:168: in test_export_pages_do_not_build_their_own_download_anchors
+    assert offenders == []
+E   AssertionError: assert ['components/...ticsCard.tsx'] == []
+E     
+E     Left contains one more item: 'components/system/DiagnosticsCard.tsx'
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    self.loader.exec_module(module)
+
+tests/test_phase6_observability_durability.py::TestRestoreBundleGuards::test_duplicate_entries_are_rejected
+  /home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/zipfile/__init__.py:1650: UserWarning: Duplicate name: 'studio.db'
+    return self._open_to_write(zinfo, force_zip64=force_zip64)
+
+tests/test_probability_calibration.py: 17 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+    warnings.warn(depr_msg, FutureWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_phase15_16_consistency.py::TestSharedExportSaveLane::test_only_the_download_service_writes_object_urls
+FAILED tests/test_phase15_16_consistency.py::TestSharedExportSaveLane::test_export_pages_do_not_build_their_own_download_anchors
+
+[gate] leg=p files=30 rc=1 duration=112s log=/home/z/my-project/scratch/p27_r757_gate_p.txt

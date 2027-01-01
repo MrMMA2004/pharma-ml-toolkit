@@ -1,0 +1,173 @@
+........................................................................ [  7%]
+........................................................s............... [ 14%]
+........................................................................ [ 21%]
+FFF..................................................................... [ 28%]
+........................................................................ [ 35%]
+........................................................................ [ 42%]
+....................................................F................... [ 49%]
+........................................................................ [ 56%]
+........................................................................ [ 63%]
+.....................................................................F.. [ 70%]
+........................................................................ [ 78%]
+........................................................................ [ 85%]
+........................................................................ [ 92%]
+........................................................................ [ 99%]
+.......                                                                  [100%]
+=================================== FAILURES ===================================
+_____________ TestSmokeDriver.test_full_unfrozen_run_verdict_pass ______________
+tests/test_freeze_equivalent.py:90: in test_full_unfrozen_run_verdict_pass
+    assert rc == 0
+E   assert 1 == 0
+----------------------------- Captured stdout call -----------------------------
+FLOW environment FAIL 0ms ModuleNotFoundError: No module named 'torch'
+FLOW qt_offscreen FAIL 0ms ModuleNotFoundError: No module named 'qdarkstyle'
+FLOW fonts FAIL 0ms ModuleNotFoundError: No module named 'PySide6'
+FLOW import_csv PASS 10ms 
+FLOW import_excel PASS 34ms 
+FLOW descriptors PASS 73ms 
+FLOW fingerprints PASS 2ms 
+FLOW ml_train_predict PASS 175ms 
+FLOW deep_learning FAIL 1ms DependencyError: deep learning models require torch — from the toolkit package root run: python -m pip install -e '.[deep]'
+FLOW semi_supervised PASS 12ms 
+FLOW explainability PASS 2074ms 
+FLOW uncertainty PASS 14ms 
+FLOW plot_export PASS 912ms 
+FLOW table_export PASS 6ms 
+FLOW model_save_reload PASS 50ms 
+FLOW applicability_domain PASS 2ms 
+FLOW generative PASS 413ms 
+FLOW docking_ligand_prep PASS 75ms 
+FLOW pkpd_ode PASS 77ms 
+FLOW md_analysis PASS 9ms 
+FLOW plot_metadata PASS 11ms 
+FLOW bundled_engines PASS 4ms 
+FREEZE-SMOKE FAIL 18/22 offline=yes verdict=/tmp/pytest-of-z/pytest-2/test_full_unfrozen_run_verdict0/user/freeze_smoke_verdict.json
+----------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "/home/z/my-project/pharma-ml-toolkit/tools/freeze_smoke_driver.py", line 726, in main
+    flow(record, user, bundle)
+  File "/home/z/my-project/pharma-ml-toolkit/tools/freeze_smoke_driver.py", line 137, in flow_environment
+    import torch
+ModuleNotFoundError: No module named 'torch'
+Traceback (most recent call last):
+  File "/home/z/my-project/pharma-ml-toolkit/tools/freeze_smoke_driver.py", line 726, in main
+    flow(record, user, bundle)
+  File "/home/z/my-project/pharma-ml-toolkit/tools/freeze_smoke_driver.py", line 388, in flow_qt_offscreen
+    import qdarkstyle
+ModuleNotFoundError: No module named 'qdarkstyle'
+Traceback (most recent call last):
+  File "/home/z/my-project/pharma-ml-toolkit/tools/freeze_smoke_driver.py", line 726, in main
+    flow(record, user, bundle)
+  File "/home/z/my-project/pharma-ml-toolkit/tools/freeze_smoke_driver.py", line 164, in flow_fonts
+    from PySide6.QtWidgets import QApplication
+ModuleNotFoundError: No module named 'PySide6'
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+[06:18:34] DEPRECATION WARNING: please use MorganGenerator
+Traceback (most recent call last):
+  File "/home/z/my-project/pharma-ml-toolkit/src/pharmaml/ml/neural.py", line 134, in _require_torch
+    import torch
+ModuleNotFoundError: No module named 'torch'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/z/my-project/pharma-ml-toolkit/tools/freeze_smoke_driver.py", line 726, in main
+    flow(record, user, bundle)
+  File "/home/z/my-project/pharma-ml-toolkit/tools/freeze_smoke_driver.py", line 421, in flow_deep_learning
+    net.fit(X.iloc[:split], y.iloc[:split])
+  File "/home/z/my-project/pharma-ml-toolkit/src/pharmaml/ml/neural.py", line 546, in fit
+    _require_torch()  # raises the actionable DependencyError
+    ^^^^^^^^^^^^^^^^
+  File "/home/z/my-project/pharma-ml-toolkit/src/pharmaml/ml/neural.py", line 136, in _require_torch
+    raise DependencyError(_TORCH_HINT) from exc
+pharmaml.exceptions.DependencyError: deep learning models require torch — from the toolkit package root run: python -m pip install -e '.[deep]'
+------------------------------ Captured log call -------------------------------
+WARNING  matplotlib.style.core:core.py:213 In /home/z/.venv/lib/python3.12/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'parseString' deprecated - use 'parse_string'
+WARNING  matplotlib.style.core:core.py:213 In /home/z/.venv/lib/python3.12/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'resetCache' deprecated - use 'reset_cache'
+WARNING  matplotlib.style.core:core.py:213 In /home/z/.venv/lib/python3.12/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'parseString' deprecated - use 'parse_string'
+WARNING  matplotlib.style.core:core.py:213 In /home/z/.venv/lib/python3.12/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'resetCache' deprecated - use 'reset_cache'
+WARNING  matplotlib.style.core:core.py:213 In /home/z/.venv/lib/python3.12/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'parseString' deprecated - use 'parse_string'
+WARNING  matplotlib.style.core:core.py:213 In /home/z/.venv/lib/python3.12/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'resetCache' deprecated - use 'reset_cache'
+WARNING  matplotlib.style.core:core.py:213 In /home/z/.venv/lib/python3.12/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'parseString' deprecated - use 'parse_string'
+WARNING  matplotlib.style.core:core.py:213 In /home/z/.venv/lib/python3.12/site-packages/matplotlib/mpl-data/stylelib/classic.mplstyle: 'resetCache' deprecated - use 'reset_cache'
+WARNING  pharmaml.generative._genetic_optimizer:_genetic_optimizer.py:722 corpus holds only 12 unique molecule(s) -- duplicating members to reach population_size=64
+______ TestSmokeDriver.test_environment_flow_refuses_silent_unfrozen_runs ______
+tests/test_freeze_equivalent.py:130: in test_environment_flow_refuses_silent_unfrozen_runs
+    fsd.flow_environment(record, Path("/tmp"), {})
+tools/freeze_smoke_driver.py:137: in flow_environment
+    import torch
+E   ModuleNotFoundError: No module named 'torch'
+___ TestFreezeEquivalentBuilder.test_capture_carries_the_windows_spec_policy ___
+tests/test_freeze_equivalent.py:139: in test_capture_carries_the_windows_spec_policy
+    policy = fe.capture_spec()
+             ^^^^^^^^^^^^^^^^^
+tools/freeze_equivalent.py:104: in capture_spec
+    import PyInstaller  # noqa: F401 - presence check
+    ^^^^^^^^^^^^^^^^^^
+E   ModuleNotFoundError: No module named 'PyInstaller'
+___________________ test_the_dl_architecture_ride_is_pinned ____________________
+tests/test_frontend_i18n.py:3274: in test_the_dl_architecture_ride_is_pinned
+    assert pin in twin, f"the twin lost the lane pin: {pin}"
+E   AssertionError: the twin lost the lane pin: network deep_mlp_classifier is a classification family but the dataset is multilabel
+E   assert 'network deep_mlp_classifier is a classification family but the dataset is multilabel' in 'import { screen, waitFor } from "@testing-library/react";\nimport userEvent from "@testing-library/user-event";\nimpo...0600-\\u06FF]/.test(value),\n        `the ${key} value is not real Persian`,\n      ).toBe(true);\n    }\n  });\n});\n'
+_ TestPageAndParserContract.test_ml_page_pins_the_leakage_verdict_and_the_group_gate _
+tests/test_frontend_split_strategy.py:208: in test_ml_page_pins_the_leakage_verdict_and_the_group_gate
+    assert "group labels are never guessed" in src  # the gate hint
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert 'group labels are never guessed' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    prop = Group((name + Suppress("=") + comma_separated(value)) | oneOf(_CONSTANTS))
+
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    parse = parser.parseString(pattern)
+
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+    parser.resetCache()
+
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+    ParserElement.enablePackrat()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+FAILED tests/test_freeze_equivalent.py::TestSmokeDriver::test_environment_flow_refuses_silent_unfrozen_runs
+FAILED tests/test_freeze_equivalent.py::TestFreezeEquivalentBuilder::test_capture_carries_the_windows_spec_policy
+FAILED tests/test_frontend_i18n.py::test_the_dl_architecture_ride_is_pinned
+FAILED tests/test_frontend_split_strategy.py::TestPageAndParserContract::test_ml_page_pins_the_leakage_verdict_and_the_group_gate
+
+[gate] leg=f-g files=77 rc=1 duration=43s log=/home/z/my-project/scratch/p27_r496-499_gate_f-g.txt

@@ -1,0 +1,38 @@
+[19:32:42] GATE r426 START (the terminal tree: the MB_DEFBUTTON2 restore + the doc corrections)
+[19:32:42] LEG a-c START (54 paths)
+[19:34:42] LEG a-c rc=0 119s :: (no summary)
+[19:34:42] LEG d-e START (33 paths)
+[19:36:22] LEG d-e rc=0 99s :: (no summary)
+[19:36:22] LEG f-g START (75 paths)
+[19:38:00] LEG f-g rc=0 98s :: (no summary)
+[19:38:00] LEG h-l START (14 paths)
+[19:38:19] LEG h-l rc=0 18s :: (no summary)
+[19:38:19] LEG m-o START (19 paths)
+[19:39:31] LEG m-o rc=1 72s ::   1 fits failed with the following error:
+[19:39:31]    m-o -> FAILED tests/test_ml_workspace.py::test_ml_rest_surface_covered - AssertionEr...
+[19:39:31]    m-o -> FAILED tests/test_ml_workspace.py::test_ml_page_calls_only_contract_routes - ...
+[19:39:31] LEG p START (13 paths)
+[19:40:47] LEG p rc=0 76s :: (no summary)
+[19:40:47] LEG q-s START (38 paths)
+[19:42:40] LEG q-s rc=0 112s :: (no summary)
+[19:42:40] LEG t-v START (15 paths)
+[19:43:33] LEG t-v rc=0 52s :: (no summary)
+[19:43:33] LEG w-z START (6 paths)
+[19:46:30] LEG w-z rc=1 176s :: E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+[19:46:30]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportContract::test_session_report_round_trip
+[19:46:30]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportSections::test_collector_section_control_pins
+[19:46:30]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportOrder::test_collector_walking_order_pins
+[19:46:30]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportPreview::test_figure_sketch_bounds_pins
+[19:46:30]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportPreview::test_preview_caps_and_section_stream_pins
+[19:46:30]    w-z -> FAILED tests/test_web_parity.py::TestSessionReportInspect::test_trace_inspect_text_pins
+[19:46:30]    w-z -> FAILED tests/test_web_parity.py::TestPreviewContentsTwin::test_the_derivation_pins
+[19:46:30]    w-z -> FAILED tests/test_web_parity.py::TestPreviewContentsCensus::test_the_census_pins
+[19:46:30] LEG api START (1 paths)
+[20:00:51] LEG api rc=0 861s ::     parsed = pd.to_datetime(sample, errors="coerce")
+[20:00:51] GATE r426 rc=1
+[20:00:51] DONE
+[20:05] R426 CARRY NOTE: the first pass closed rc=1 with two red legs, both root-caused and repaired:
+[20:05] 1) m-o red = tests/test_ml_workspace.py (test_ml_rest_surface_covered + test_ml_page_calls_only_contract_routes) -- the r426 connect-up's workflow run-detail lane carries ${encodeURIComponent(runId)}, a param name the pin's normalization table did not know; the fix adds the runId -> {run_id} mapping to _frontend_api_paths (the modelId/datasetId precedent). Full 19-path m-o leg re-run rc=0.
+[20:05] 2) w-z red = tests/test_web_parity.py (the bun probes) -- the sandbox recycle's node_modules janitor wiped /home/z/my-project/node_modules ('Cannot find package zustand', the r425 recurrence); the repair installs the full dependency set into the ANCESTOR /home/z/node_modules (which the janitor does not touch) so bun's upward resolution carries every probe + the dev server regardless of the project dir's state. Full 6-path w-z leg re-run rc=0.
+[20:05] 3) the api leg closed rc=0 (861s) on the first pass.
+[20:05] VERDICT: 10/10 GREEN (8 legs first-pass green; m-o + w-z green on the honest root-cause re-runs, the r425 precedent).

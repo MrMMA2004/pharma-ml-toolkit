@@ -1,0 +1,1898 @@
+PHARMA ML — PART 32
+
+Evidence-Driven Follow-up Remediation: Operation-Level Visualization Coverage, Stage-Owned Downloads, Demo Data Consistency, and Skills Integrity
+
+Repository: https://github.com/MrMMA2004/pharma-ml-toolkit
+
+Execution target: Current repository state, not a historical release or previous working tree.
+
+Starting main SHA observed during the latest review: 82fe562c62b4dd6193c82c1335e5ebcdf86a2be9
+
+Priority: P0 for operation-level visualization/download correctness and false-positive coverage reporting; P1 for demo-data consistency and Skills integrity; P2 for additional cross-agent runtime validation.
+
+Execution type: Inspect → reproduce → correct → test → verify → document → open a pull request.
+
+This is a continuation of previous implementation work.
+
+Do not restart already completed phases blindly. Do not create duplicate Skills, duplicate result components, duplicate data generators, or unnecessary orchestration infrastructure.
+
+The purpose of this follow-up is to identify and close the remaining gaps using the actual current source code and repository evidence.
+
+0. GLOBAL EXECUTION REQUIREMENTS
+
+0.1 Work from the latest GitHub state
+
+At execution time:
+
+Fetch the latest main SHA.
+
+Inspect the current branch and working tree.
+
+Inspect branch protection.
+
+Inspect current open Pull Requests.
+
+Inspect the latest CI, release, and Windows Install Smoke runs.
+
+Inspect the actual source files before accepting any historical report.
+
+Create a new working branch based on the latest main.
+
+Suggested branch:
+
+fix/operation-level-visualization-and-demo-data-followups
+
+Do not use an unrelated existing branch.
+
+Do not commit directly to protected main.
+
+Do not overwrite the user's changes.
+
+0.2 Preserve already completed work
+
+The repository already contains:
+
+StageVisualizationDownload.tsx
+
+STAGE_COVERAGE_STATUS.json
+
+STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md
+
+ARTIFACT_FORMAT_SUPPORT_MATRIX.md
+
+STAGE_LEVEL_VISUALIZATION_TEST_REPORT.md
+
+DEMO_DATA_SCIENTIFIC_QA.md
+
+REMAINING_GAPS.md
+
+scripts/build_stage_coverage_matrix.py
+
+tests/test_stage_coverage_matrix.py
+
+skills/pharmaml-stage-visualization/
+
+skills/pharmaml-demo-data-validation/
+
+Existing artifact registration, digest verification, and save services.
+
+Existing sample-data catalog and deterministic data builder.
+
+Existing Skills, router, and tests.
+
+Inspect and improve these files rather than replacing them unnecessarily.
+
+0.3 Mandatory Skills policy
+
+Skills are required for efficient and consistent execution.
+
+Before every non-trivial implementation activity:
+
+Inspect the task and affected files.
+
+Run the existing router: python scripts/skill_router.py "<specific task description>"
+
+Read the complete selected Skills.
+
+Apply their procedures.
+
+Record the selected Skills and verification results in the implementation log.
+
+Do not load the entire Skills library for every task.
+
+Use the smallest sufficient combination of Skills.
+
+Recommended Skills by implementation area
+
+Repository and implementation planning
+
+skills/superpowers/using-superpowers/SKILL.md
+
+skills/superpowers/brainstorming/SKILL.md
+
+skills/superpowers/writing-plans/SKILL.md
+
+.agents/skills/repo-scan/SKILL.md
+
+.agents/skills/codebase-onboarding/SKILL.md
+
+.agents/skills/living-docs-governance/SKILL.md
+
+Stage-level Visualization and Download
+
+skills/pharmaml-stage-visualization/SKILL.md
+
+skills/pharmaml-export-pipeline/SKILL.md
+
+.agents/skills/react-patterns/SKILL.md
+
+.agents/skills/react-testing/SKILL.md
+
+.agents/skills/frontend-a11y/SKILL.md
+
+.agents/skills/python-patterns/SKILL.md
+
+.agents/skills/python-testing/SKILL.md
+
+.agents/skills/fastapi-patterns/SKILL.md
+
+.agents/skills/api-design/SKILL.md
+
+skills/superpowers/test-driven-development/SKILL.md
+
+skills/superpowers/systematic-debugging/SKILL.md
+
+skills/superpowers/verification-before-completion/SKILL.md
+
+Demo Data and scientific validation
+
+skills/pharmaml-demo-data-validation/SKILL.md
+
+skills/pharmaml-ml-debugging/SKILL.md
+
+.agents/skills/mle-workflow/SKILL.md
+
+.agents/skills/benchmark-methodology/SKILL.md
+
+.agents/skills/ai-regression-testing/SKILL.md
+
+.agents/skills/python-patterns/SKILL.md
+
+.agents/skills/python-testing/SKILL.md
+
+skills/microbiology-amr/SKILL.md when AMR data is affected.
+
+Skills ecosystem and Agent integration
+
+skills/superpowers/writing-skills/SKILL.md
+
+skills/superpowers/test-driven-development/SKILL.md
+
+skills/superpowers/systematic-debugging/SKILL.md
+
+skills/pharmaml-scratch-hygiene/SKILL.md
+
+.agents/skills/living-docs-governance/SKILL.md
+
+Windows and final verification
+
+skills/pharmaml-tauri-windows-debugging/SKILL.md
+
+skills/pharmaml-performance-profiling/SKILL.md
+
+.agents/skills/windows-desktop-e2e/SKILL.md
+
+.agents/skills/deployment-patterns/SKILL.md
+
+.agents/skills/generating-python-installer/SKILL.md
+
+.agents/skills/security-review/SKILL.md
+
+skills/superpowers/verification-before-completion/SKILL.md
+
+Do not create another Skill if an existing Skill already provides the required procedure.
+
+0.4 Implementation principles
+
+Use test-driven development for bug fixes and behavior changes.
+
+Reproduce the defect before modifying implementation code.
+
+Fix root causes, not test symptoms.
+
+Keep all project-facing documentation and application UI English-only.
+
+Preserve the Python/FastAPI + React/Vite + Tauri architecture.
+
+Preserve the existing artifact and download service.
+
+Never silently ignore invalid scientific records.
+
+Never invent results or scientific measurements.
+
+Never report unexecuted tests as passed.
+
+Do not introduce unrelated refactoring.
+
+Do not add new application workflows or unnecessary UI navigation stages.
+
+The execution plan below consists of five necessary phases. Do not add ceremonial phases or split work into unnecessary rounds.
+
+PHASE 1 — REPAIR THE OPERATION-LEVEL COVERAGE MODEL
+
+Priority: P0
+
+Recommended Skills:
+
+skills/pharmaml-stage-visualization/SKILL.md
+
+.agents/skills/repo-scan/SKILL.md
+
+.agents/skills/react-testing/SKILL.md
+
+.agents/skills/python-testing/SKILL.md
+
+skills/superpowers/test-driven-development/SKILL.md
+
+skills/superpowers/systematic-debugging/SKILL.md
+
+This is the first and most important correction.
+
+1.1 Reproduce the current coverage defect
+
+Inspect:
+
+pharma-ml-toolkit/docs/QA/STAGE_COVERAGE_STATUS.json
+
+pharma-ml-toolkit/docs/QA/STAGE_LEVEL_VISUALIZATION_DOWNLOAD_MATRIX.md
+
+pharma-ml-toolkit/scripts/build_stage_coverage_matrix.py
+
+pharma-ml-toolkit/tests/test_stage_coverage_matrix.py
+
+The latest reviewed matrix contains:
+
+115 rows.
+
+106 PASS.
+
+9 NOT_APPLICABLE.
+
+Only 9 rows with dom_order_verified=true.
+
+97 PASS rows without that verification flag.
+
+Reproduce these counts from the current file rather than trusting the previous numbers.
+
+Inspect the dom_order_verified() implementation and the status-selection logic.
+
+The current builder appears to:
+
+Derive rows mainly from WorkflowStageDef[] navigation-stage registries.
+
+Detect stage result coverage through stageResult payloads or direct component references.
+
+Match tests using stage-name keywords and aliases.
+
+Assign a generic visualization list.
+
+Assign a generic download list.
+
+Mark PASS without requiring operation-specific DOM-order evidence.
+
+This is not sufficient for the original requirement.
+
+1.2 Correct the unit of coverage
+
+A navigation stage is not necessarily one producer operation.
+
+The correct unit must be:
+
+One independent user-data input or one independent computational/result-producing operation.
+
+For example, if a navigation stage contains:
+
+Model evaluation.
+
+SHAP analysis.
+
+Applicability-domain calculation.
+
+Conformal prediction.
+
+These are independent operations and must not be collapsed into one generic row merely because they share a navigation stage.
+
+Similarly, if one page contains multiple input forms, account for each independently.
+
+Inspect the actual source and create stable producer identifiers.
+
+Every producer must record:
+
+producer_id
+
+workflow_id
+
+navigation_stage
+
+operation
+
+input_component
+
+input_schema
+
+computation_handler
+
+backend_endpoint
+
+result_contract
+
+visualization_contract
+
+download_contract
+
+artifact_owner
+
+run_identity
+
+frontend_test_ids
+
+backend_test_ids
+
+dom_order_verified
+
+verification_status
+
+not_applicable_reason
+
+Do not invent a separate operation when the source only implements configuration or navigation.
+
+For configuration-only surfaces, use NOT_APPLICABLE with a precise justification.
+
+For actual user data inputs, define an appropriate inspection/preview contract.
+
+1.3 Use one reliable source of truth
+
+Avoid having a manual Markdown matrix, a hardcoded Python mapping, and the real frontend implementation drift independently.
+
+Choose and implement a single authoritative operation-level registry that is usable by:
+
+The frontend operation/result integration.
+
+Coverage generation.
+
+Automated tests.
+
+Documentation generation.
+
+The registry may be colocated with the workflow source or imported by the relevant components.
+
+Prefer a registry that describes real behavior rather than trying to infer every operation from broad keyword scanning.
+
+Preserve the existing navigation-stage registry.
+
+Do not replace the current workflow navigation architecture.
+
+1.4 Correct the PASS criteria
+
+A real producer may be marked PASS only when:
+
+Its input/computation contract exists.
+
+Its output contract is correctly defined.
+
+Its applicable visualizations are implemented.
+
+Its applicable Download section is implemented.
+
+Its Download section is associated with the correct producer and run.
+
+Actual DOM-order tests verify the required order.
+
+Required frontend tests passed.
+
+Required backend tests passed where backend computation is involved.
+
+The supported format list matches the actual API/exporter contract.
+
+A source-code string match is not a successful DOM test.
+
+A navigation-stage registry match is not proof of operation-level coverage.
+
+The existence of StageVisualizationDownload in a page is not proof that all operations within that page are covered.
+
+Use an explicit status model:
+
+PASS
+
+PARTIAL
+
+MISSING
+
+BLOCKED
+
+NOT_APPLICABLE
+
+If a test was not executed, do not claim PASS.
+
+Add verification metadata where useful:
+
+Last verified commit.
+
+CI run ID.
+
+Frontend test reference.
+
+Backend test reference.
+
+Last verification timestamp.
+
+1.5 Improve automated coverage tests
+
+Expand:
+
+pharma-ml-toolkit/tests/test_stage_coverage_matrix.py
+
+The test suite must detect:
+
+New producer operations with no registry entry.
+
+Registry entries referencing deleted operations.
+
+Multiple independent producers collapsed into one entry.
+
+Missing visualization declarations.
+
+Missing download declarations.
+
+Missing backend format references.
+
+Missing DOM-order tests.
+
+Missing test files.
+
+Stage/producer ownership mismatches.
+
+Unjustified NOT_APPLICABLE records.
+
+PASS records without completed required verification.
+
+Do not mark a producer as verified merely because a test filename contains a matching keyword.
+
+Phase 1 acceptance criteria
+
+The matrix represents independent producer operations, not merely navigation stages.
+
+Every applicable operation is traceable to actual source code.
+
+PASS is evidence-based.
+
+DOM order is an actual tested condition.
+
+The documentation is generated from the authoritative registry.
+
+The old matrix's misleading PASS states are corrected.
+
+Update the previous matrix report and issue register accordingly.
+
+PHASE 2 — FIX STAGE-OWNED VISUALIZATION, ARTIFACT OWNERSHIP, AND DOWNLOAD BEHAVIOR
+
+Priority: P0
+
+Recommended Skills:
+
+skills/pharmaml-stage-visualization/SKILL.md
+
+skills/pharmaml-export-pipeline/SKILL.md
+
+.agents/skills/react-patterns/SKILL.md
+
+.agents/skills/react-testing/SKILL.md
+
+.agents/skills/frontend-a11y/SKILL.md
+
+.agents/skills/python-patterns/SKILL.md
+
+.agents/skills/python-testing/SKILL.md
+
+.agents/skills/fastapi-patterns/SKILL.md
+
+skills/superpowers/test-driven-development/SKILL.md
+
+2.1 Audit the existing shared component
+
+Inspect:
+
+pharma-ml-toolkit/frontend/src/components/workflow/StageVisualizationDownload.tsx
+
+Do not replace this component without proving that a replacement is necessary.
+
+Reproduce the following behavior:
+
+The component defaults to:
+
+fallbackToWorkflowArtifacts = true
+
+When stage-specific rows, figures, and artifacts are absent, it can call:
+
+artifactsApi.list({ workflow, limit: 50 })
+
+This can load arbitrary artifacts from the same workflow rather than artifacts produced by the current stage.
+
+That violates strict stage ownership.
+
+Required correction
+
+A stage-specific Download section must only receive:
+
+The current producer's result rows.
+
+The current producer's figure outputs.
+
+The current producer's artifact IDs.
+
+The current producer's run identity.
+
+Explicitly declared source artifacts that were actually consumed by that producer.
+
+Do not automatically display every artifact registered under the workflow.
+
+Remove the workflow-wide fallback as the default behavior.
+
+If an artifact lookup is necessary, filter by actual producer/stage/run identity supported by the backend.
+
+If the backend lacks the required ownership metadata, implement a compatible additive contract.
+
+Never silently classify a global workflow artifact as belonging to a particular stage.
+
+2.2 Preserve the required UI order
+
+For each independent producer, the actual DOM must contain:
+
+[Input / Computation] [All applicable Visualization panels] [Stage-specific Download section] 
+
+Required ordering:
+
+The producing control or accepted user input.
+
+The result summary or input inspection.
+
+Every applicable visualization.
+
+The stage-specific Download section.
+
+No unrelated producer output between the visualization group and its downloads.
+
+Use stable producer IDs in the DOM.
+
+Use explicit data attributes or semantic structure where appropriate, for example:
+
+data-producer-id
+
+data-stage-visualization
+
+data-stage-download
+
+data-stage-visualization-download
+
+Do not use CSS positioning to fake the order.
+
+The order must be correct in the document structure.
+
+2.3 Input-only producer behavior
+
+The requirement also applies to user-data input surfaces.
+
+Examples:
+
+CSV and tabular uploads.
+
+SMILES input.
+
+Ligand libraries.
+
+Receptor files.
+
+Protein structures.
+
+Topology and trajectory input.
+
+Cell-line expression data.
+
+AST/MIC data.
+
+Genomic inputs.
+
+Concentration-time series.
+
+After successful acceptance, render all relevant inspection outputs, such as:
+
+Dataset preview.
+
+Column/type summary.
+
+Missingness report.
+
+Data dimensions.
+
+Structural validation.
+
+Molecular structure.
+
+File metadata.
+
+Relevant summary tables.
+
+Quality diagnostics.
+
+Then render the corresponding Download section.
+
+A configuration-only stage does not need a meaningless visualization. Use NOT_APPLICABLE when scientifically justified.
+
+2.4 Map actual visualization capabilities to operations
+
+Inspect the entire backend visualization layer.
+
+At minimum:
+
+pharma-ml-toolkit/src/pharmaml/api/routes/visualization.py
+
+pharma-ml-toolkit/src/pharmaml/viz/
+
+Inspect actual functions in:
+
+amr_plots.py
+
+chem_plots.py
+
+docking_plots.py
+
+generative_plots.py
+
+md_plots.py
+
+ml_domain_plots.py
+
+ml_eval_plots.py
+
+ml_optim_plots.py
+
+ml_plots.py
+
+ml_shap_plots.py
+
+multiobjective_plots.py
+
+pharma_plots.py
+
+statplots.py
+
+diagnostics.py
+
+interactive.py
+
+export.py
+
+report.py
+
+Also inspect frontend-local Plotly visualization components and workflow-specific figures.
+
+For every producer, document:
+
+Actual result fields.
+
+Applicable plotting functions.
+
+Figure types.
+
+Table outputs.
+
+Interactive views.
+
+Required input fields.
+
+Scientific interpretation.
+
+Backend route, if any.
+
+Export formats.
+
+Relevant tests.
+
+Do not assign every backend plot to every producer.
+
+Do not expose meaningless charts merely because a result contains numeric columns.
+
+The current shared component offers generic tables, bar/line/scatter plots, and selected statistical plot families.
+
+This is useful as an exploratory capability, but it is not a replacement for operation-specific scientific visualization.
+
+Required behavior
+
+Use an operation-specific visualization manifest.
+
+For each producer, declare:
+
+Required visualizations.
+
+Optional exploratory visualizations.
+
+Unavailable/conditional visualizations.
+
+Conditions for displaying each view.
+
+When some output is unavailable, render an honest explanation.
+
+Never fabricate empty or zero-valued figures.
+
+2.5 Backend format capability verification
+
+Inspect actual API request contracts, OpenAPI schemas, exporter functions, and artifact MIME types.
+
+Relevant existing families include:
+
+Figure exports
+
+PNG
+
+SVG
+
+TIFF
+
+JPEG
+
+Some endpoints support fewer formats.
+
+Table exports
+
+CSV
+
+TSV
+
+XLSX
+
+Markdown
+
+JSON
+
+HTML
+
+Some routes use narrower export lists.
+
+Structure and docking exports
+
+PDB
+
+PDBQT
+
+Other formats only where actually implemented.
+
+Interactive visualizations
+
+Figure JSON.
+
+Self-contained HTML, where supported.
+
+Reports
+
+Supported HTML report output.
+
+Do not assume a universal format list for every producer.
+
+The existing ARTIFACT_FORMAT_SUPPORT_MATRIX.md is derived largely from backend Literal[...] format declarations.
+
+Verify that this extraction covers all actual exporter implementations.
+
+Do not make the route-format audit depend exclusively on one regular expression.
+
+2.6 Download behavior
+
+Every producer must offer all applicable downloads.
+
+Examples:
+
+Input/accepted dataset.
+
+Processed data.
+
+Result tables.
+
+Full numerical values underlying plots.
+
+Figure files.
+
+Predictions.
+
+Evaluation results.
+
+Molecular structures.
+
+Docking poses.
+
+PK/PD parameters.
+
+MD series.
+
+Model checkpoints.
+
+Machine-readable metadata.
+
+Reports.
+
+Do not silently export only the first 50 displayed rows.
+
+When previewing a bounded subset, clearly identify it and preserve access to the full supported result.
+
+If the backend export cap prevents exporting the complete result, expose that limit clearly and do not claim a complete download.
+
+2.7 Artifact integrity
+
+Reuse:
+
+frontend/src/services/artifacts/download.ts
+
+and the existing artifact client.
+
+Preserve:
+
+SHA-256 verification.
+
+Correct MIME type.
+
+Filename and extension.
+
+Artifact ownership.
+
+Producer/run identity.
+
+Save cancellation handling.
+
+Retry behavior.
+
+Tauri save behavior.
+
+Do not create new Blob URL ownership paths outside the existing download service.
+
+A cancelled save dialog must be treated as a neutral cancellation, not a successful download or computation failure.
+
+2.8 Export and save lifecycle
+
+Inspect current ML, DL, Docking, Generative, PK/PD, MD, Datasets, and AMR export implementations.
+
+Ensure:
+
+Export registers the intended artifact.
+
+Explicit one-click Export triggers the verified save lane.
+
+A separate Download retry action remains available where appropriate.
+
+Repeated exports do not leave stale artifact UI.
+
+The result remains tied to the correct producer.
+
+A new run does not display a previous run's artifact as the latest output.
+
+Phase 2 acceptance criteria
+
+No stage receives unrelated workflow-wide artifacts as its own result.
+
+Every independent producer has all applicable visualizations.
+
+Every visualization group precedes its Download section.
+
+Download outputs belong to the correct producer.
+
+The operation-specific export formats are correct.
+
+SHA-256 and save/cancel/retry behavior remain correct.
+
+Real DOM tests cover the implemented behavior.
+
+PHASE 3 — DEMO DATA, GENERATOR, NOTEBOOK, AND CATALOG CONSISTENCY
+
+Priority: P1
+
+Recommended Skills:
+
+skills/pharmaml-demo-data-validation/SKILL.md
+
+skills/pharmaml-ml-debugging/SKILL.md
+
+.agents/skills/mle-workflow/SKILL.md
+
+.agents/skills/benchmark-methodology/SKILL.md
+
+.agents/skills/python-patterns/SKILL.md
+
+.agents/skills/python-testing/SKILL.md
+
+skills/microbiology-amr/SKILL.md
+
+skills/pharmaml-scratch-hygiene/SKILL.md
+
+The major previous Demo Data correction should be preserved.
+
+This phase is about completing the consistency, coverage, and reproducibility guarantees.
+
+3.1 Resolve contradictory documentation
+
+Inspect and reconcile:
+
+docs/QA/DEMO_DATA_SCIENTIFIC_QA.md
+
+docs/QA/REMAINING_GAPS.md
+
+tools/build_example_data.py
+
+The producer notebooks.
+
+Their no-output twins.
+
+The sample catalog.
+
+The manifest.
+
+The demo-data tests.
+
+The current repository contains a contradiction:
+
+REMAINING_GAPS.md reports that the four notebook conversion gaps are closed and notebooks now use the repaired shipped data.
+
+DEMO_DATA_SCIENTIFIC_QA.md still says the inline generation cells carry pre-r734 code and that conversion remains.
+
+The header of tools/build_example_data.py still says the notebooks carry inline generation code and will be converted later.
+
+Inspect the live notebook cells and correct the documentation.
+
+Choose and document one truthful source-of-truth model:
+
+Deterministic canonical data builder generates the shipped data.
+
+Notebooks consume the checked-in data files.
+
+Notebook outputs are reproducibly refreshable from those files.
+
+No notebook and builder are contradictory competing authorities.
+
+Do not leave stale historical claims in current-state QA reports.
+
+3.2 Validate all shipped sample data
+
+Audit every catalogued sample and every file under:
+
+examples/data/
+
+Do not validate only the five previously repaired datasets.
+
+Include:
+
+QSAR classification.
+
+QSAR multiclass.
+
+QSAR regression.
+
+Walkthrough classification.
+
+Walkthrough multiclass.
+
+Walkthrough compounds.
+
+Screening library.
+
+Descriptor library.
+
+Seed molecules.
+
+Ligand library.
+
+Cell-line expression.
+
+Cell-line response.
+
+PK profile.
+
+Docking campaign ligands and logs.
+
+Receptor/structure files.
+
+Data-audit fixtures.
+
+All other shipped data assets.
+
+Verify:
+
+Schema.
+
+Shape.
+
+Missing values.
+
+Duplicates.
+
+IDs.
+
+Units.
+
+Target labels.
+
+Molecular structure validity.
+
+Descriptor/structure alignment.
+
+Generator reproducibility.
+
+Sample catalog metadata.
+
+SHA-256 manifest.
+
+Workflow loadability.
+
+3.3 Validate the corrected molecular datasets
+
+Preserve existing fixes:
+
+qsar_classification.csv
+
+The expected corrected state is:
+
+420 records.
+
+420 unique SMILES.
+
+Valid RDKit structures.
+
+Real RDKit-computed molecular descriptors.
+
+Synthetic binary labels.
+
+210 active / 210 inactive, if the current deterministic rule still produces that census.
+
+Verify all descriptors rather than only row-count checks.
+
+walkthrough_compounds.csv
+
+The expected corrected state is:
+
+180 unique structures.
+
+The intended 12 seed structures retained in their expected positions.
+
+168 decorated derivatives.
+
+Structure-derived descriptors.
+
+Consistent binary labels.
+
+ligand_library.csv
+
+The clean workflow library must contain only valid entries.
+
+The malformed rows belong in:
+
+examples/data/data_audit/ligand_library_planted.csv
+
+Preserve the negative fixture.
+
+selection_metadata.json
+
+Verify the recorded method against the actual feature-selection procedure.
+
+Do not infer the method from the filename or comments.
+
+3.4 Reconcile the cell-line dataset and its generators
+
+Inspect:
+
+examples/data/cellline_screen.csv
+
+examples/data/cellline_expression.csv
+
+examples/make_synthetic_cellline_data.py
+
+tools/build_example_data.py
+
+The current canonical screen contains:
+
+184 measurements.
+
+23 cell lines.
+
+11 tissue labels.
+
+8 compounds.
+
+LN_IC50.
+
+AUC.
+
+The dedicated cell-line generator defines a 24-cell-line, 10-tissue panel.
+
+Determine whether these are intended to be two distinct datasets or whether the generator is inconsistent with the canonical shipped dataset.
+
+Do not assume that two different generators must produce identical panels without examining their intended purposes.
+
+Required outcome:
+
+Clearly define the canonical workflow-ready dataset.
+
+Clearly define any additional generated research/simulation panel.
+
+Document their distinct schemas and assumptions if both remain.
+
+Ensure identifiers join correctly between expression and response matrices.
+
+Keep clean and planted audit modes distinct.
+
+Do not make a default workflow-ready output contain deliberately planted missing or duplicated records.
+
+Ensure generated AUC and LN_IC50 values follow documented synthetic assumptions.
+
+Preserve the negative audit fixture.
+
+Avoid creating two ambiguous datasets with the same apparent purpose.
+
+3.5 Distinguish synthetic descriptor benchmarks from molecule-backed QSAR
+
+Inspect examples/make_synthetic_qsar_data.py.
+
+It generates descriptor-only synthetic tables using statistical generators.
+
+That is a valid benchmark use case when labelled honestly.
+
+However, do not describe a random descriptor benchmark as a chemically derived QSAR dataset.
+
+Document the distinction between:
+
+Molecule-backed RDKit-derived QSAR examples.
+
+Descriptor-only synthetic ML benchmarks.
+
+Experimental datasets, if any.
+
+Never imply that synthetic labels are measured biological activity.
+
+3.6 Validate other sample families
+
+Inspect:
+
+Bacteriology/AMR
+
+Confirm whether the current sample fixtures are genuinely available through the sample catalog or only through unit-test fixtures.
+
+Verify organism/isolate IDs, AST/MIC, susceptibility semantics, breakpoint provenance, resistance labels, and supported analyses.
+
+Keep synthetic values explicitly labelled.
+
+Verify all supported AMR sample load and preview paths.
+
+Docking
+
+Preserve documented negative campaign cases.
+
+Verify that incomplete runs are never silently reported as valid completed runs.
+
+Confirm campaign ligands match the actual docking log directories.
+
+Verify PDB/PDBQT file readability and metadata.
+
+PK/PD
+
+Verify time units, concentration units, nonnegative values, valid pre-dose rows, and endpoint consistency.
+
+Molecular Dynamics
+
+Verify topology/trajectory consistency, time units, missing values, and series labels.
+
+Preserve negative fixtures when used by audit tests.
+
+3.7 Deterministic rebuild and Notebook verification
+
+Use the existing builder:
+
+tools/build_example_data.py
+
+Run the non-mutating audit:
+
+python tools/build_example_data.py --check
+
+Do not manually modify generated CSVs without updating the builder.
+
+Run all relevant QA tests.
+
+Re-execute affected notebooks using the supported project environment.
+
+Verify:
+
+No execution errors.
+
+No stale embedded data logic.
+
+No local absolute-path dependencies.
+
+No unexpected generated output.
+
+The no-output twins match the intended source notebooks.
+
+Data manifests match generated bytes.
+
+Phase 3 acceptance criteria
+
+All shipped demo assets are audited.
+
+All clean defaults are scientifically coherent.
+
+Negative fixtures remain separate and usable.
+
+The generator is deterministic and checkable.
+
+Notebook content, builder, catalog, manifest, and documentation agree.
+
+No current-state report contradicts another current-state report.
+
+PHASE 4 — COMPLETE SKILL ROUTING AND PROJECT INSTRUCTION CONSISTENCY
+
+Priority: P1
+
+Recommended Skills:
+
+skills/superpowers/writing-skills/SKILL.md
+
+skills/superpowers/test-driven-development/SKILL.md
+
+skills/superpowers/systematic-debugging/SKILL.md
+
+.agents/skills/repo-scan/SKILL.md
+
+.agents/skills/living-docs-governance/SKILL.md
+
+.agents/skills/python-patterns/SKILL.md
+
+.agents/skills/python-testing/SKILL.md
+
+Do not recreate the entire Skills ecosystem.
+
+The repository already contains ten PharmaML-authored project packs, in addition to the curated ECC and Superpowers collections.
+
+4.1 Fix the Skill test inventory
+
+Inspect:
+
+skills/PHARMAML_SKILLS_INDEX.md
+
+skills/pharmaml_skill_validator.py
+
+pharma-ml-toolkit/tests/test_pharmaml_skills.py
+
+The current index contains ten project Skills, including:
+
+pharmaml-stage-visualization
+
+pharmaml-demo-data-validation
+
+However, the test file's explicit PACKS list still contains only the eight older project Skills.
+
+Fix this inconsistency.
+
+The automated test suite must verify:
+
+Every indexed project Skill exists.
+
+Every project Skill has a valid SKILL.md.
+
+Every project Skill passes the validator.
+
+Every project Skill is routed by at least one positive case.
+
+Negative cases do not unnecessarily activate it.
+
+No Skill is missing from the index.
+
+No Skill has an invalid or dangling local path.
+
+Prefer deriving the project Skill inventory from one authoritative index or manifest rather than maintaining multiple stale lists.
+
+4.2 Update AGENTS.md
+
+Inspect the current root AGENTS.md.
+
+Ensure it accurately reflects:
+
+The current ten PharmaML Skills.
+
+The existing ECC curated set.
+
+The current Superpowers import.
+
+The new stage-visualization and demo-data routing.
+
+The actual router behavior.
+
+The actual enforcement model.
+
+Do not claim hook enforcement where behavior is only instruction-enforced.
+
+Keep permanent instructions concise.
+
+Do not duplicate the full content of Skills.
+
+4.3 Improve the existing router
+
+Inspect:
+
+scripts/skill_router.py
+
+The current router is a deterministic keyword-based router.
+
+Preserve its existing CLI and tests.
+
+Do not introduce an independent second router.
+
+Check whether the previous request for a machine-readable registry and task-class-aware selection remains unimplemented.
+
+If it is still missing, implement a minimal declarative registry and make the existing router consume it.
+
+Do not add a second source of truth.
+
+The router must correctly select:
+
+pharmaml-stage-visualization for stage visualization and DOM-order work.
+
+pharmaml-export-pipeline for artifact/download/save work.
+
+pharmaml-demo-data-validation for sample and data quality work.
+
+Existing ML/cheminformatics Skills when the actual task requires them.
+
+Avoid loading all ML Skills for a documentation-only task.
+
+Avoid loading all frontend Skills for a backend-only task.
+
+Add positive and negative routing tests.
+
+4.4 Cross-Agent compatibility
+
+Use official documentation rather than memory or unsupported assumptions.
+
+References:
+
+Codex
+
+https://developers.openai.com/codex/
+
+https://learn.chatgpt.com/docs/customization/overview
+
+Claude Code
+
+https://code.claude.com/docs/en/overview
+
+https://platform.claude.com/docs/en/features-overview
+
+Cursor
+
+https://cursor.com/changelog/2-4
+
+Gemini CLI
+
+https://geminicli.com/docs/cli/skills/
+
+https://geminicli.com/docs/cli/using-agent-skills/
+
+Verify the exact current discovery path and startup behavior.
+
+Expected distinctions:
+
+Codex supports the repository .agents/skills/ surface and AGENTS.md.
+
+Gemini CLI supports .agents/skills/ as a workspace skill location/alias.
+
+Claude Code can read AGENTS.md, but its project Skill directory is .claude/skills/.
+
+Cursor supports Agent Skills; verify its current documented workspace discovery path.
+
+Do not create duplicate instruction files when an Agent already reads AGENTS.md.
+
+Use a controlled, hash-verified mirror only where an Agent genuinely requires a different Skill location.
+
+Do not copy every Skill blindly.
+
+Test each installed CLI where available.
+
+For unavailable CLIs, document compatibility as untested rather than claiming runtime support.
+
+4.5 Upstream Superpowers review
+
+The current local Superpowers manifest pins v7.0.2.
+
+The upstream repository has a newer v7.1.0 release.
+
+Compare the actual upstream changes with the local pinned implementation:
+
+https://github.com/obra/superpowers/releases
+
+Do not automatically replace the local pinned collection.
+
+Update only when:
+
+The relevant changes are beneficial.
+
+The license remains valid.
+
+The import procedure remains correct.
+
+The manifest and hashes are regenerated.
+
+Compatibility tests pass.
+
+A documented decision to retain the existing version is acceptable.
+
+Phase 4 acceptance criteria
+
+All ten PharmaML Skills are covered by automated tests.
+
+The Skill index, router, and AGENTS.md agree.
+
+No duplicate router or redundant Skill system has been introduced.
+
+Task routing has appropriate positive and negative tests.
+
+Agent compatibility is reported honestly.
+
+Any mirrors have deterministic hash-parity tests.
+
+PHASE 5 — REGRESSION, CI, WINDOWS VERIFICATION, AND PULL REQUEST
+
+Priority: P0 for affected application tests; P1 for complete demo-data and Skills regression.
+
+Recommended Skills:
+
+skills/superpowers/verification-before-completion/SKILL.md
+
+skills/superpowers/requesting-code-review/SKILL.md
+
+skills/superpowers/receiving-code-review/SKILL.md
+
+.agents/skills/verification-loop/SKILL.md
+
+.agents/skills/react-testing/SKILL.md
+
+.agents/skills/python-testing/SKILL.md
+
+.agents/skills/windows-desktop-e2e/SKILL.md
+
+skills/pharmaml-tauri-windows-debugging/SKILL.md
+
+.agents/skills/deployment-patterns/SKILL.md
+
+5.1 Frontend tests
+
+Run all relevant tests for the affected pages and components.
+
+At minimum:
+
+StageVisualizationDownload.
+
+ML.
+
+DL.
+
+Datasets.
+
+Docking.
+
+Generative.
+
+PK/PD.
+
+MD.
+
+Bacteriology.
+
+Visualization.
+
+Add data-driven producer tests where appropriate.
+
+Every actual producer must have an explicit DOM-order acceptance assertion.
+
+Test that:
+
+The correct input/computation runs.
+
+The intended result appears.
+
+All declared visualizations appear.
+
+Every visualization appears before Download.
+
+Download uses only the correct producer's output.
+
+Another producer's artifact does not appear.
+
+A new run replaces stale stage-local state.
+
+Failed and cancelled runs do not render misleading output.
+
+Downloads retain digest verification.
+
+Use real component state and actual DOM structure.
+
+Mock only the external/network boundary.
+
+5.2 Backend tests
+
+Run relevant tests for:
+
+Visualization APIs.
+
+Format support.
+
+Table exports.
+
+Figure exports.
+
+HTML exports.
+
+Reports.
+
+Artifact registration.
+
+Artifact filtering.
+
+Provenance.
+
+Digest verification.
+
+Data/sample loading.
+
+Demo-data quality.
+
+Cheminformatics.
+
+ML/DL result contracts.
+
+Verify actual output bytes and MIME types where relevant.
+
+5.3 Skills tests
+
+Run:
+
+python skills/pharmaml_skill_validator.py
+
+python scripts/skill_router.py --list
+
+pytest tests/test_skill_routing.py
+
+pytest tests/test_pharmaml_skills.py
+
+Use the correct working directory for each command.
+
+Verify both positive and negative routing.
+
+5.4 Demo-data validation
+
+Run:
+
+python tools/build_example_data.py --check
+
+Relevant database/data-audit tests.
+
+Sample-catalog tests.
+
+Sample-packaging tests.
+
+Notebook freshness tests.
+
+Relevant chemistry validation tests.
+
+Do not report the dataset as clean solely because the manifest hash matches.
+
+5.5 Frontend typecheck and build
+
+Inspect the actual package scripts.
+
+Run the supported test, typecheck, lint, and build commands.
+
+Do not assume npm if the project uses Bun.
+
+Do not assume a global package installation.
+
+Do not add dependencies unnecessarily.
+
+5.6 GitHub Actions
+
+Inspect current workflows before dispatch.
+
+Run the relevant CI workflow after implementation.
+
+Monitor the actual run and inspect individual job conclusions.
+
+Also verify:
+
+Skill-related tests.
+
+Stage coverage tests.
+
+Demo-data checks.
+
+API surface.
+
+Frontend.
+
+Browser smoke.
+
+Python matrix.
+
+Windows-specific jobs.
+
+Do not report completion while required jobs remain unresolved.
+
+5.7 Windows release verification
+
+The previous v1.2.303 release and Install Smoke have successful runs, but these are baseline evidence, not proof of every follow-up change.
+
+Run relevant Windows verification on the new commit or a newly built artifact:
+
+Sidecar lifecycle.
+
+Desktop artifact save.
+
+File dialog cancellation.
+
+Download path handling.
+
+EXE/MSI installation.
+
+Uninstallation.
+
+Upgrade retention.
+
+Application data preservation.
+
+Process cleanup.
+
+When native Windows is unavailable, use the existing Windows GitHub Actions lane and report the boundary accurately.
+
+5.8 Final Pull Request
+
+After all applicable tests pass:
+
+Review the complete diff.
+
+Remove accidental files and generated noise.
+
+Preserve user modifications.
+
+Ensure no secrets were introduced.
+
+Ensure no unrelated application changes were made.
+
+Commit logically grouped changes.
+
+Push the new branch.
+
+Open a Pull Request against main.
+
+Do not merge without authorization.
+
+FINAL REQUIRED ACCEPTANCE CRITERIA
+
+The task is complete only if all of the following are true.
+
+1. Operation-level coverage
+
+Coverage represents independent producer operations.
+
+Multiple operations inside one navigation stage are not collapsed incorrectly.
+
+Input-only operations have the correct inspection behavior.
+
+Configuration-only operations have justified NOT_APPLICABLE records.
+
+No generic workflow-level artifact list masquerades as a stage result.
+
+2. Visualization
+
+Every producer has its complete applicable visualization group.
+
+The backend's actual plotting capabilities are mapped appropriately.
+
+Operation-specific figures and tables are used.
+
+No meaningless or fabricated visualizations are displayed.
+
+The generic Visualization workflow remains separate.
+
+3. Downloads
+
+Every applicable producer has its own Download section.
+
+Download follows every visualization belonging to the producer.
+
+Downloads contain the correct operation output.
+
+Supported formats match the actual endpoint/exporter.
+
+Artifact ownership, run identity, and digest verification are correct.
+
+4. Coverage evidence
+
+No PASS status depends only on source-text keyword matching.
+
+Every applicable producer has actual frontend/backend verification.
+
+DOM ordering is verified by runtime tests.
+
+Missing producers and stale producers are detected automatically.
+
+Coverage documentation is generated from one authoritative registry.
+
+5. Demo Data
+
+All shipped sample data is audited.
+
+All generators are reproducible.
+
+Clean data and negative fixtures are clearly separated.
+
+Notebook data use agrees with the canonical builder.
+
+Catalog, manifests, generator, notebooks, and QA reports are consistent.
+
+All scientific claims are explicitly synthetic or experimentally sourced.
+
+6. Skills
+
+All ten project Skills are validated and tested.
+
+Skill routing is consistent with the index and AGENTS.md.
+
+New Skills have positive and negative routing tests.
+
+Cross-agent support is not overstated.
+
+Existing Skills and provenance remain intact.
+
+7. Regression and release
+
+Required frontend tests pass.
+
+Required backend tests pass.
+
+Typecheck and build pass.
+
+Relevant GitHub Actions jobs pass.
+
+Windows verification is completed where available.
+
+Remaining blockers are documented.
+
+A reviewable Pull Request exists.
+
+REQUIRED FINAL REPORT
+
+Provide the following sections:
+
+Starting and ending repository state
+
+SHA
+
+Branch
+
+Pull Request
+
+Working-tree status
+
+Previous work verification
+
+What was already complete
+
+What was incomplete
+
+What was incorrect
+
+What was newly fixed
+
+Operation-level coverage
+
+Total independent producers
+
+PASS
+
+PARTIAL
+
+MISSING
+
+BLOCKED
+
+NOT_APPLICABLE
+
+DOM-tested producers
+
+Stage Visualization and Download implementation
+
+Changed components
+
+Backend functions
+
+Producer mapping
+
+Supported formats
+
+Artifact ownership
+
+Exact UI tests
+
+Demo Data
+
+Files reviewed
+
+Data defects
+
+Generator changes
+
+Notebook changes
+
+Manifest/catalog changes
+
+Scientific QA results
+
+Skills and Agent integration
+
+Existing Skills retained
+
+Skills updated
+
+Router changes
+
+Registry changes
+
+Test results
+
+Agent compatibility and runtime evidence
+
+Bug fixes
+
+Root cause
+
+Code changes
+
+Regression tests
+
+Verification
+
+Exact commands
+
+Passed/failed/skipped tests
+
+CI runs and individual jobs
+
+Windows evidence
+
+Remaining gaps
+
+Every unresolved issue
+
+Severity
+
+Why unresolved
+
+Exact next action
+
+Final decision
+
+Complete
+
+Partially complete
+
+Blocked
+
+Do not declare complete if any applicable producer still lacks its required visualization/download contract or actual DOM-order verification.
+
+The most important rule remains:
+
+For every independent user-data input or computational operation: render all applicable visualizations immediately after that operation, then render its own stage-specific Download section immediately after the entire visualization group.
+
+This requirement must be verified operation by operation, not inferred from the existence of a shared component or a workflow-level artifact card.
+
+Start with the current repository state. Reuse the completed work, correct the identified false-positive coverage conditions, implement the remaining fixes, execute the tests, and submit the resulting Pull Request.
+

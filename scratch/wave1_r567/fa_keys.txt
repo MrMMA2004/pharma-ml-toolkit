@@ -1,0 +1,14 @@
+# branch: mlExplainability — the r567 aria-label lane (wave 1)
+#
+# The Persian twin of the r567 key-appends (real Persian; the conformal
+# and SMILES machine tokens stay Latin inside the Persian prose).
+# Spliced inside the ``mlExplainability`` branch of fa.ts.
+    alphaAria: "آلفایِ conformal",
+    calibrationRowsAria: "ردیف‌های کالیبراسیونِ conformal",
+    testRowsAria: "ردیف‌های آزمونِ conformal",
+    smilesColumnAria: "ستونِ SMILESِ conformal",
+    conditionalModeAria: "حالتِ شرطیِ conformal",
+    intervalRowsAria: "ردیف‌های بازهٔ conformal",
+    coverageTableAria: "جدولِ پوششِ conformal",
+    labelSetRowsAria: "ردیف‌های مجموعهٔ برچسبِ conformal",
+    perClassCoverageTableAria: "جدولِ پوششِ به‌ازای‌کلاسِ conformal",

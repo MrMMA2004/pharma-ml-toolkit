@@ -1,0 +1,85 @@
+
+  /**
+   * part27 Phase 6 (r580 — the thirty-rounds firing continuing, the
+   * chart-family chrome lane) — the four SHARED chart-family
+   * components (the EvaluationCharts wrapper, the LossCurveChart, the
+   * Molecule3D viewer, the ShapResultViews) ride the live locale
+   * through this one branch: the shared vocabulary is the point — the
+   * same chart-panel title conventions, the same legend/axis words, the
+   * same explanatory-state voice. The branch carries the six
+   * ChartPanel titles with the composed heading and the sample-bound
+   * templates, the residual summary template and the explanatory
+   * states; the live-curve default aria, the two legend trace names,
+   * the axis titles, the under-two-epochs note and the clicked-point
+   * detail template with its best-val suffix; the no-atoms note, the
+   * default description, the scene-failure title and fallback and the
+   * Play/Pause buttons; and the SHAP ranking caption/aria/axis, the
+   * beeswarm aria and caption, the ranking table headers, the
+   * all-features note's singular/plural column forms, the download
+   * button and the bytes/sha256 line. The six SHAP provenance badges
+   * (engine:/model:/task:/explained-rows/features:/base value:) stay
+   * MACHINE — the r525 explainability twin's adjudication ("the
+   * shared result card renders the engine's own answer verbatim
+   * (machine report lines, never dictionary chrome)", pinned under
+   * the fa locale). The English
+   * values are byte-identical to the components' pre-flight literals
+   * (the JSX `&apos;` entities and the multi-line prose normalized to
+   * the rendered characters — the frozen anchors in the twin); every
+   * VALUE stays machine — the task word, the row counts, the residual
+   * stats, the class labels, the epochs and losses, the feature names
+   * and mean-|SHAP| figures, the engine/model/task identities, the
+   * sha256 prefixes and byte counts, the caller-supplied labels (the
+   * LossCurveChart aria prop, the Molecule3D title/description/
+   * bond-note props, the artifact-status strings), the Plotly
+   * hovertemplates (the %{…} substitution payloads), and the 3D
+   * lane's own pinned machine chrome (the WebGL-unavailable card, the
+   * trajectory-frame aria and frame counter, the atom/bond metadata
+   * strip — the tests/test_molecular3d.py source pins) — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (Plotly, SHAP, ROC, PR, Q–Q, sha256,
+   * training.metrics, best_val, Ball-and-stick stay Latin inside the
+   * Persian prose).
+   */
+  chartChrome: {
+    noEvaluationNote: "No evaluation block in this answer — inline-row predictions carry no aligned actuals to chart (the dataset-mode lane plots them).",
+    sharedHeadingTemplate: "Shared evaluation charts (Plotly) — {0}",
+    regressionDiagnosticsWord: "regression diagnostics",
+    classificationDiagnosticsWord: "classification diagnostics",
+    noPlottablePairsWord: "no plottable pairs",
+    boundSampleTemplate: " · {0} of {1} rows plotted (the route's own sample bound)",
+    boundAllTemplate: " · {0} rows plotted",
+    residualDistributionTitle: "Residual distribution (the sample's own residuals)",
+    qqTitle: "Normal Q–Q of the residuals",
+    residualSummaryTemplate: "Residual summary — mean {0} · median {1} · std {2} · range [{3}, {4}] over {5} numeric residuals",
+    perClassMetricsTitle: "Per-class metrics over the sample",
+    rocCurvesTitle: "ROC curves (one-vs-rest, per class)",
+    prCurvesTitle: "Precision–Recall curves (one-vs-rest, per class)",
+    calibrationTitle: "Reliability diagram (positive class)",
+    noCurvesNote: "No ROC/PR/calibration charts — this answer carried no probability block (ask for probabilities on the predict call; the curves need the real class scores).",
+    noPairsEmptyState: "No plottable numeric pairs in the evaluation sample — the parity lane needs numeric actual/predicted values.",
+    liveCurveAria: "the live train and validation loss per epoch",
+    legendTrainLoss: "train loss",
+    legendValLoss: "validation loss",
+    epochAxisTitle: "epoch",
+    lossAxisTitle: "loss",
+    tooFewPointsNote: "Waiting for at least two epochs of telemetry — the backend publishes one `training.metrics` envelope per epoch.",
+    epochDetailTemplate: "epoch {0} · train loss {1} · val loss {2}",
+    bestValNoteTemplate: " · best validation loss so far (the envelope's own best_val)",
+    emptyStateNote: "Nothing to render yet — the 3D view draws only structures that actually arrived.",
+    defaultDescription: "Ball-and-stick, interactive orbit / zoom / pan — click an atom to inspect it.",
+    sceneFailedTitle: "The 3D scene failed to construct.",
+    sceneFailedFallbackMessage: "the 3D scene could not be constructed",
+    playButton: "Play",
+    pauseButton: "Pause",
+    rankingCaptionTemplate: "Mean |SHAP| ranking (Plotly) — top {0} of {1} features",
+    rankingBarAriaTemplate: "the mean absolute SHAP value bar chart over the top {0} of {1} ranked features",
+    rankingBarAxisTitle: "mean |SHAP|",
+    beeswarmAria: "SHAP beeswarm preview: one dot per explained sample per top feature",
+    beeswarmCaptionTemplate: "beeswarm preview: the top {0} features, one dot per explained sample (x = the SHAP value normalized per strip; colour = the feature's own value, amber = low → teal = high). The beeswarm artifact carries the true figure.",
+    rankingHeaderFeature: "feature",
+    rankingHeaderMeanAbsShap: "mean |SHAP|",
+    rankingNoteOneColumnTemplate: "All {0} features ranked (descending mean |SHAP|) — the preview matrices below carry only the top {1} column (the route's own {2}-column bound)",
+    rankingNoteColumnsTemplate: "All {0} features ranked (descending mean |SHAP|) — the preview matrices below carry only the top {1} columns (the route's own {2}-column bound)",
+    downloadButtonTemplate: "Download {0}",
+    artifactMetaTemplate: "{0} bytes · sha256 {1}…",
+  },

@@ -1,0 +1,88 @@
+  /**
+   * part27 Phase 6 (r551 — the thirty-rounds firing continuing) — the
+   * Generative page-body's Configure Constraints/Objectives stage lane
+   * rides the live locale through this branch: the stage's two method
+   * bodies (the prior-sample architecture/registry pair and the
+   * optimize objective/evolution pair) localize their chrome — the four
+   * card titles with their descriptions, the shared representation
+   * label, the two SELFIES hints, the prior-name explanation, the
+   * eighteen knob labels with their schema-anchored explanations, the
+   * mutation/crossover mode labels with their option glosses, the
+   * registry's empty option, and the objective-param explanation
+   * template. The English values are byte-identical to the stage's
+   * pre-flight literals (the JSX `&apos;` entities normalized to the
+   * rendered apostrophes — the frozen anchors in the twin); every VALUE
+   * stays machine — the objective-kind names (the catalog's own nine
+   * kinds), the catalog's own description strings, the objective-param
+   * field names and the prior-name field, the prior registry's own
+   * option text and measured report lines, the representation tokens
+   * (SMILES/SELFIES), the GA operator-mode values (uniform, scaffold,
+   * topology, bioisostere, splice, scaffold_hop), the request schema
+   * names (generative.py `PriorTrainRequest`, `OptimizeRequest`), the
+   * spec echo, the suggestion numbers/bounds/defaults, and the mode
+   * selects' aria-labels — so only the chrome localizes; the Persian is
+   * a real translation under the flight-1 rules (generative.py,
+   * PriorTrainRequest, OptimizeRequest, GEN-5, SELFIES, SMILES, RNN,
+   * LSTM, RNG, QED, BREED-style, and the operator-mode values stay
+   * Latin inside the Persian prose).
+   */
+  generativeConstraints: {
+    priorArchCardTitle: "Prior architecture + training",
+    priorArchCardDescription: "The character-level RNN prior learned over the corpus — its embedding/LSTM capacity and the optimization knobs. Every bound below is the route's own (generative.py `PriorTrainRequest`), mirrored verbatim.",
+    representationLabel: "representation",
+    selfiesPriorHint: "GEN-5: the corpus is encoded through the SELFIES codec before training — the symbol vocabulary makes every sample a grammatical genome (decoded for the working set; invalidity collapses toward zero)",
+    priorNameExplanation: "The label the trained prior registers under in the session registry.",
+    embeddingDimLabel: "Embedding dim",
+    embeddingDimExplanation: "The dimensionality of the token embeddings — the vocabulary's learned representation.",
+    hiddenDimLabel: "Hidden dim",
+    hiddenDimExplanation: "The LSTM's hidden state width — the model's memory capacity per SMILES position.",
+    nLayersLabel: "LSTM layers",
+    nLayersExplanation: "Stacked recurrent layers — depth composes longer-range dependencies at a training cost.",
+    epochsLabel: "Epochs",
+    epochsExplanation: "Full passes over the corpus — the per-epoch loss curve reports when the prior has learned enough.",
+    batchSizeLabel: "Batch size",
+    batchSizeExplanation: "Sequences per optimization step — larger batches smooth the gradient estimates.",
+    lrLabel: "Learning rate",
+    lrExplanation: "The optimizer's step size — sampled on a log scale because its effect is multiplicative.",
+    gradClipLabel: "Grad clip",
+    gradClipExplanation: "The gradient-norm ceiling — recurrent nets diverge without it; 5 is the standard guard.",
+    priorSeedLabel: "Prior seed",
+    priorSeedExplanation: "The RNG seed behind weight initialisation and shuffling — fixing it makes the trained prior reproducible.",
+    priorRegistryCardTitle: "The session prior registry",
+    priorRegistryCardDescription: "A trained prior can be selected here directly — the sample lane rides any prior the session registered.",
+    registryEmptyOption: "train a new prior below…",
+    objectiveCardTitle: "Objective spec",
+    objectiveCardDescription: "The scoring oracle the engines optimize against — drug-likeness (QED), synthetic accessibility, property bands, similarity, or a weighted mix. A missing required param is the route's honest 422, surfaced verbatim at Generate.",
+    objectiveParamExplanationTemplate: "e.g. {0} · freeform entry; the backend's honest 422 is the validation",
+    evolutionCardTitle: "Evolution parameters",
+    evolutionCardDescription: "The genetic optimizer's knobs — population, selection, and variation budget over the corpus's genomes. Every bound is the route's own (generative.py `OptimizeRequest`), mirrored verbatim.",
+    selfiesEvolutionHint: "the evolution runs over SELFIES genomes — symbol-level mutation + token splice (the structural operators need the SMILES grammar); the ranked working set comes back decoded",
+    populationSizeLabel: "Population size",
+    populationSizeExplanation: "Genomes alive per generation — larger pools keep more chemistry diversity before selection squeezes it.",
+    generationsLabel: "Generations",
+    generationsExplanation: "Selection/variation cycles — the per-generation telemetry shows when the best score plateaus.",
+    mutationRateLabel: "Mutation rate",
+    mutationRateExplanation: "The per-genome probability of a mutation move — the engine's exploration dial, linear in [0, 1].",
+    crossoverRateLabel: "Crossover rate",
+    crossoverRateExplanation: "The per-pair probability of recombination — how often parent genomes splice instead of passing through.",
+    elitismLabel: "Elitism",
+    elitismExplanation: "Top genomes copied unchanged into the next generation — protects the best chemistry found so far.",
+    mutationModeLabel: "mutation mode",
+    mutationModeUniformOption: "uniform (character moves)",
+    mutationModeScaffoldOption: "scaffold (decoration resampling)",
+    mutationModeTopologyOption: "topology (ring-size moves)",
+    mutationModeBioisostereOption: "bioisostere (matched pairs)",
+    crossoverModeLabel: "crossover mode",
+    crossoverModeSpliceOption: "splice (single-point)",
+    crossoverModeScaffoldHopOption: "scaffold_hop (BREED-style hop)",
+    minHeavyAtomsLabel: "Min heavy atoms",
+    minHeavyAtomsExplanation: "The scaffold-hop child gate — hops below this atom count are rejected as degenerate (1 = off, the engine's own default).",
+    tournamentKLabel: "Tournament k",
+    tournamentKExplanation: "The tournament selection size — larger k sharpens selection pressure toward the current best.",
+    maxSmilesLengthLabel: "Max SMILES length",
+    maxSmilesLengthExplanation: "The genome length ceiling — drug-like SMILES rarely exceed ~100 characters; longer caps admit bigger but less drug-like molecules.",
+    evolutionSeedLabel: "Evolution seed",
+    evolutionSeedExplanation: "The RNG seed behind sampling and operator draws — fixing it makes the evolution reproducible.",
+    topNLabel: "Top n",
+    topNExplanation: "How many of the ranked working set survive to the verdict table and the export lanes.",
+  },

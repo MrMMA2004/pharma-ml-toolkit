@@ -1,0 +1,12 @@
+ ✓ src/app/__tests__/workspaces.test.ts (4 tests) 6ms
+ ✓ src/components/brand/__tests__/MineralMark.test.tsx (4 tests) 64ms
+
+ Test Files  294 passed (294)
+      Tests  2044 passed (2044)
+   Start at  13:10:25
+   Duration  402.91s (tests 40%, environment 36%, import 13%, setup 8%, transform 3%)
+
+Environment  jsdom was created 294 times · 132.74s total, 36% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

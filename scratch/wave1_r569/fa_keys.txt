@@ -1,0 +1,20 @@
+# branch: mlExperimentalDesign — the r569 aria-label lane (wave 1)
+#
+# The Persian twin of the r569 key-appends (real Persian; the rsm
+# machine token stays Latin inside the Persian prose). Spliced inside
+# the ``mlExperimentalDesign`` branch of fa.ts.
+    designAria: "طرحِ rsm",
+    alphaTypeAria: "گونهٔ آلفایِ rsm",
+    centerPointsAria: "نقطه‌های مرکزِ rsm",
+    seedAria: "بذرِ rsm",
+    randomizeAria: "تصادفی‌سازیِ rsm",
+    blocksAria: "بلوک‌های rsm",
+    datasetAria: "مجموعه‌دادهٔ rsm",
+    confidenceAria: "اطمینانِ rsm",
+    predictModelIdAria: "شناسهٔ مدلِ پیش‌بینیِ rsm",
+    predictPointsAria: "نقطه‌های پیش‌بینیِ rsm",
+    contourFactorXAria: "فاکتورِ xِ خطِ ترازِ rsm",
+    contourFactorYAria: "فاکتورِ yِ خطِ ترازِ rsm",
+    contourModeAria: "حالتِ خطِ ترازِ rsm",
+    contourGridAria: "شبکهٔ خطِ ترازِ rsm",
+    contourResponseAria: "پاسخِ خطِ ترازِ rsm",

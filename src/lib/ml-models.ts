@@ -1,0 +1,1173 @@
+/**
+ * Web-console ML registry — shared source of truth for `/api/ml/train`
+ * and `/api/ml/tune`; the UI lists the corresponding request IDs. The
+ * Python package has separate estimators and search spaces: matching model
+ * family names indicate conceptual counterparts, not numerical parity.
+ * Any probe-based comparison is limited to its stated cases and tolerances.
+ */
+
+import {
+  fitAdaBoostClassifier,
+  fitAdaBoostRegressor,
+  fitClassificationTree,
+  fitElasticNet,
+  fitExtraTreesClassifier,
+  fitExtraTreesRegressor,
+  fitGaussianNB,
+  fitGaussianProcess,
+  fitGaussianProcessClassification,
+  fitGradientBoostingRegressor,
+  fitHuberRegression,
+  fitHsvr,
+  fitKernelRidgeRbf,
+  fitKnnClassifier,
+  fitKnnRegressor,
+  fitLinearSvm,
+  fitLogisticRegression,
+  fitMlpClassifier,
+  fitMlpRegressor,
+  fitMultivariateLogistic,
+  fitMultivariateRegression,
+  fitPlsRegression,
+  fitRandomForestClassifier,
+  fitRandomForestRegressor,
+  fitRbfSvmClassifier,
+  fitRegressionTree,
+  kFoldSplit,
+  mulberry32,
+  normalizeImportance,
+  regressionMetrics,
+  type HsvrClusterInfo,
+} from "@/lib/ml-math";
+
+/* ------------------------------------------------------------------ */
+/* Registry                                                            */
+/* ------------------------------------------------------------------ */
+
+/** Web regression IDs: the original browser models plus TypeScript
+ *  implementations in family categories also present in the Python
+ *  registry (including Huber, AdaBoost, Extra Trees, PLS, GP and RBF
+ *  kernel methods). Voting/stacking use browser-specific fitters. These
+ *  names identify related model families, not numerical parity. */
+export const REGRESSION_MODELS = [
+  "linear",
+  "polynomial",
+  "ridge",
+  "lasso",
+  "elastic_net",
+  "huber",
+  "pls",
+  "knn",
+  "decision_tree",
+  "random_forest",
+  "extra_trees",
+  "gradient_boosting",
+  "ada_boost",
+  "svm_rbf",
+  "gaussian_process",
+  "mlp",
+  "hsvr",
+  "voting",
+  "stacking",
+] as const;
+
+/** Web classification IDs include TypeScript implementations in several
+ *  Python registry families plus browser-specific soft-voting and OOF
+ *  stacking ensembles. The binary web fitters, folds and scores are not
+ *  numerical ports of the Python estimators. */
+export const CLASSIFICATION_MODELS = [
+  "logistic",
+  "knn",
+  "decision_tree",
+  "random_forest",
+  "extra_trees",
+  "ada_boost",
+  "gaussian_nb",
+  "svm_linear",
+  "svm_rbf",
+  "gaussian_process",
+  "mlp",
+  "voting",
+  "stacking",
+] as const;
+
+/* ------------------------------------------------------------------ */
+/* Hyperparameters                                                     */
+/* ------------------------------------------------------------------ */
+
+/** Hyperparameter source (a parsed request body — all fields optional). */
+export interface HyperSource {
+  alpha?: number;
+  l1Ratio?: number;
+  l2?: number;
+  k?: number;
+  maxDepth?: number;
+  nEstimators?: number;
+  rounds?: number;
+  learningRate?: number;
+  hidden?: number;
+  epochs?: number;
+  lr?: number;
+  C?: number;
+  /** Huber: quadratic-core / linear-tail switch point (target units). */
+  epsilon?: number;
+  /** RBF-kernel models: the Gaussian kernel width γ. */
+  gamma?: number;
+  /** HSVR: k-means cluster count. */
+  nClusters?: number;
+  /** HSVR: trust radius × the cluster's max member distance. */
+  radiusFactor?: number;
+  /** PLS: latent component count (rank-capped at extraction). */
+  nComponents?: number;
+  /** GP: RBF length scale ℓ (standardized-feature units). */
+  lengthScale?: number;
+  /** GP: signal amplitude σf (raw target units). */
+  signalStd?: number;
+  /** GP: white-noise observation std σn (raw target units). */
+  noiseStd?: number;
+}
+
+/** Hyperparameters with per-model defaults applied. */
+export interface Hyper {
+  alpha: number;
+  l1Ratio: number;
+  k: number;
+  maxDepth: number;
+  nEstimators: number;
+  rounds: number;
+  learningRate: number;
+  hidden: number;
+  epochs: number;
+  lr: number;
+  C: number;
+  l2: number;
+  epsilon: number;
+  gamma: number;
+  nClusters: number;
+  radiusFactor: number;
+  nComponents: number;
+  lengthScale: number;
+  signalStd: number;
+  noiseStd: number;
+}
+
+function num(value: number | undefined, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+export function resolveHyper(req: HyperSource): Hyper {
+  return {
+    alpha: num(req.alpha, 1),
+    l1Ratio: num(req.l1Ratio, 0.5),
+    k: num(req.k, 5),
+    maxDepth: num(req.maxDepth, 4),
+    nEstimators: num(req.nEstimators, 50),
+    rounds: num(req.rounds, 50),
+    learningRate: num(req.learningRate, 0.1),
+    hidden: num(req.hidden, 16),
+    epochs: num(req.epochs, 200),
+    lr: num(req.lr, 0.05),
+    C: num(req.C, 1),
+    l2: num(req.l2, 1),
+    epsilon: num(req.epsilon, 1.35),
+    gamma: num(req.gamma, 0.5),
+    nClusters: num(req.nClusters, 3),
+    radiusFactor: num(req.radiusFactor, 1.5),
+    nComponents: num(req.nComponents, 2),
+    lengthScale: num(req.lengthScale, 1),
+    signalStd: num(req.signalStd, 1),
+    noiseStd: num(req.noiseStd, 0.1),
+  };
+}
+
+/** Deterministic RNG stream for model internals (bagging / MLP init /
+ *  k-means). Slot 0 = the main run, slots 1..k = the CV folds — every
+ *  training run gets its own stream so identical requests stay
+ *  byte-identical. */
+export function modelRng(effSeed: number, slot: number): () => number {
+  return mulberry32((effSeed + 104729 + 6151 * slot) >>> 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Meta-ensembles (voting / stacking)                                  */
+/* ------------------------------------------------------------------ */
+
+/** Browser level-0 member IDs use the RF + RBF-SVM-family + KNN slots
+ *  also present in the Python toolkit's ensemble defaults. The web
+ *  fitters differ (kernel ridge/LS-SVM versus Python's sklearn SVR/SVC),
+ *  so the shared family labels do not imply matching estimators. Member
+ *  parameters come from the browser's flat `Hyper` slots (nEstimators /
+ *  maxDepth → RF, gamma / alpha-or-C → RBF member, k → KNN). */
+export const ENSEMBLE_MEMBERS = ["random_forest", "svm_rbf", "knn"] as const;
+
+/** Browser ensemble member weights are equal. The Python voting builder
+ *  also defaults to unweighted voting, but uses different estimators. */
+export const ENSEMBLE_WEIGHTS = [1, 1, 1] as const;
+
+/** Browser stacking OOF fold count. Python `build_stacking` also defaults
+ *  to cv=5, but its splitter and estimators differ. */
+export const ENSEMBLE_OOF_FOLDS = 5;
+
+/** Serializable ensemble readout — what the train route echoes so the
+ *  UI can answer "did the ensemble actually help?" */
+export interface EnsembleReadout {
+  kind: "voting" | "stacking";
+  /** Browser combination rule: mean for regression or averaged class
+   *  probability for classification (soft voting). */
+  rule: "average" | "soft";
+  /** Registry ids of the level-0 members, blend order. */
+  members: string[];
+  /** Blend weight per member (equal by default). */
+  weights: number[];
+  /** Stacking only: the web level-1 learner (ridge or logistic). */
+  metaModel?: "ridge" | "logistic";
+  /** Stacking only: folds that built the OOF matrix. */
+  oofFolds?: number;
+  /** Stacking only: cross-validated score per level-0 member on the
+   *  OOF predictions the meta-learner was trained against (R² for
+   *  regression, accuracy for classification). */
+  oof?: { name: string; score: number }[];
+  /** Stacking only: the meta-learner's weights on the (standardized)
+   *  OOF columns — which base model the blender actually trusts. */
+  metaCoefs?: { intercept: number; coefs: number[] };
+}
+
+/** ------------------------------------------------------------------
+ * Ensemble internals: deterministic per-member RNG streams derived
+ * from the fit's own stream (drawn once, then split per member so
+ * bagging seeds stay stable when members are added). */
+function memberRngs(rand: () => number, count: number): Array<() => number> {
+  const seed = Math.floor(rand() * 2 ** 31) >>> 0;
+  return Array.from({ length: count }, (_, i) => mulberry32((seed + 7919 * (i + 1)) >>> 0));
+}
+
+/** Deterministic OOF fold split for stacking (independent of the route's
+ *  CV shuffle — drawn from the same per-fit stream). */
+function ensembleFoldRand(rand: () => number): () => number {
+  const seed = Math.floor(rand() * 2 ** 31) >>> 0;
+  return mulberry32((seed + 104729) >>> 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Regression fits                                                     */
+/* ------------------------------------------------------------------ */
+
+/** What every regression fit produces: a row predictor plus the honest
+ *  parameter summary for the model family (coefficients for the linear
+ *  family, normalized impurity-reduction importances for trees/ensembles,
+ *  echoed hyperparameters for kNN/MLP/HSVR). */
+export interface RegFit {
+  predict(xsRaw: number[]): number;
+  coefficients?: { intercept: number; coefs: number[]; standardized: boolean };
+  featureImportance?: { features: string[]; importance: number[]; measure: "variance" | "gini" };
+  modelParams?: Record<string, number>;
+  /** GP only: predictive standard deviation in raw target units —
+   *  the ±1.96σ band the chart draws. */
+  predictStd?: (xsRaw: number[]) => number;
+  /** PLS only: VIP scores (VIP > 1 marks an influential descriptor —
+   *  the classic QSAR readout the coefficients card never showed). */
+  vip?: { features: string[]; values: number[] };
+  /** GP only: the kernel readout — hyperparameters (learned by the
+   *  deterministic LML grid search when the request left them unset)
+   *  plus the log marginal likelihood of the train targets under them. */
+  gp?: {
+    lengthScale: number;
+    signalStd: number;
+    noiseStd: number;
+    logMarginalLikelihood: number;
+    nSupport: number;
+    kernelTuned: boolean;
+  };
+  /** HSVR only: per-cluster geometry + local-fit diagnostics + the
+   *  train-row scatter geometry for the trust-radius plot. */
+  hsvr?: {
+    nClusters: number;
+    radiusFactor: number;
+    alpha: number;
+    clusters: HsvrClusterInfo[];
+    /** The trust-radius scatter (train rows + centroids + axis labels). */
+    scatter: {
+      dimA: string;
+      dimB: string;
+      bIsTarget: boolean;
+      projected: boolean;
+      points: Array<{ a: number; b: number; cluster: number }>;
+      centroids: Array<{ a: number; b: number; radius: number }>;
+    };
+  };
+  /** Voting / stacking only: the meta-model readout (members, rule,
+   *  OOF scores, meta weights — everything except the predictors). */
+  ensemble?: EnsembleReadout;
+  /** Voting / stacking only: each level-0 member's own predictor so
+   *  the route can score every member on the held-out rows next to
+   *  the ensemble itself (the "did it help" comparison). */
+  memberPredict?: { name: string; predict(xsRaw: number[]): number }[];
+}
+
+/** Extra fitting directives shared by the train route's main fit and its
+ *  CV folds (the tune/compare routes keep the default fixed-kernel
+ *  behaviour — their trials always carry explicit hyperparameters). */
+export interface FitDirectives {
+  /** GP: choose the kernel (lengthScale/signalStd/noiseStd) with the
+   *  browser fitter's deterministic marginal-likelihood grid search
+   *  instead of the request defaults. This is not the Python package's
+   *  sklearn optimizer. */
+  learnGpKernel?: boolean;
+  /** GP classification: learn (lengthScale/signalStd) by the Laplace-
+   *  lml grid search (the classification twin of learnGpKernel — no
+   *  noise slot: the logistic likelihood absorbs what a WhiteKernel
+   *  would model). */
+  learnGpClsKernel?: boolean;
+}
+
+/** Fit any regression model over a raw (unstandardized) feature matrix. */
+export function fitRegressionModel(
+  model: string,
+  XTrain: number[][],
+  yTrain: number[],
+  hp: Hyper,
+  rand: () => number,
+  featureNames: string[],
+  directives: FitDirectives = {}
+): RegFit {
+  switch (model) {
+    case "linear":
+    case "polynomial":
+    case "ridge": {
+      /* Multivariate closed-form path (degree is 1 here; the single-feature
+       * polynomial case is handled by the caller). */
+      const effAlpha = model === "ridge" ? hp.alpha : 0;
+      const m = fitMultivariateRegression(XTrain, yTrain, { alpha: effAlpha });
+      return {
+        predict: (xs) => m.predict(xs),
+        coefficients: { intercept: m.w[0] ?? 0, coefs: m.w.slice(1), standardized: true },
+      };
+    }
+    case "lasso":
+    case "elastic_net": {
+      const l1Ratio = model === "lasso" ? 1 : hp.l1Ratio;
+      const m = fitElasticNet(XTrain, yTrain, { alpha: hp.alpha, l1Ratio });
+      return {
+        predict: (xs) => m.predict(xs),
+        coefficients: { intercept: m.b, coefs: [...m.w], standardized: true },
+        modelParams:
+          model === "elastic_net"
+            ? { alpha: hp.alpha, l1Ratio }
+            : { alpha: hp.alpha },
+      };
+    }
+    case "knn": {
+      const m = fitKnnRegressor(XTrain, yTrain, { k: hp.k });
+      return { predict: (xs) => m.predict(xs), modelParams: { k: hp.k } };
+    }
+    case "huber": {
+      /* Robust IRLS — the library's huber_regression family. The fit
+       * surfaces how many train rows ended up in the quadratic core vs
+       * the linear tail (the honest robustness diagnostic). */
+      const m = fitHuberRegression(XTrain, yTrain, { epsilon: hp.epsilon });
+      return {
+        predict: (xs) => m.predict(xs),
+        coefficients: { intercept: m.b, coefs: [...m.w], standardized: true },
+        modelParams: {
+          epsilon: hp.epsilon,
+          nRobust: m.nRobust,
+          nOutlier: m.nOutlier,
+        },
+      };
+    }
+    case "ada_boost": {
+      const m = fitAdaBoostRegressor(XTrain, yTrain, {
+        nEstimators: hp.nEstimators,
+        learningRate: hp.learningRate,
+        rand,
+      });
+      return {
+        predict: (xs) => m.predict(xs),
+        featureImportance: {
+          features: featureNames,
+          importance: m.importance,
+          measure: "variance",
+        },
+      };
+    }
+    case "pls": {
+      /* NIPALS PLS1 — the library's `pls` family. The fit surfaces the
+       * component count actually extracted (rank-limited) alongside the
+       * standardized-space weights; PLS is linear once the latent space
+       * is chosen, so the coefficients card is the honest summary. The
+       * VIP scores ride along too — VIP > 1 marks an influential
+       * descriptor (the classic QSAR readout, previously computed and
+       * dropped). */
+      const m = fitPlsRegression(XTrain, yTrain, { nComponents: hp.nComponents });
+      return {
+        predict: (xs) => m.predict(xs),
+        coefficients: { intercept: m.intercept, coefs: [...m.coefs], standardized: true },
+        modelParams: { nComponents: m.nUsed },
+        vip: { features: featureNames, values: [...m.vip] },
+      };
+    }
+    case "gaussian_process": {
+      /* Browser-side kriging fit. With the learn directive (the request
+       * left kernel values unset), a deterministic LML grid search picks
+       * them; this differs from the Python package's sklearn optimizer.
+       * Explicit values fix the kernel. Predictive mean + per-point σ
+       * come from the Cholesky solve. */
+      const m = fitGaussianProcess(
+        XTrain,
+        yTrain,
+        directives.learnGpKernel
+          ? {}
+          : { lengthScale: hp.lengthScale, signalStd: hp.signalStd, noiseStd: hp.noiseStd }
+      );
+      return {
+        predict: (xs) => m.predict(xs),
+        predictStd: (xs) => m.predictStd(xs),
+        modelParams: {
+          lengthScale: m.lengthScale,
+          signalStd: m.signalStd,
+          noiseStd: m.noiseStd,
+        },
+        gp: {
+          lengthScale: m.lengthScale,
+          signalStd: m.signalStd,
+          noiseStd: m.noiseStd,
+          logMarginalLikelihood: m.logMarginalLikelihood,
+          nSupport: m.nSupport,
+          kernelTuned: m.kernelTuned,
+        },
+      };
+    }
+    case "svm_rbf": {
+      const m = fitKernelRidgeRbf(XTrain, yTrain, {
+        gamma: hp.gamma,
+        alpha: hp.alpha,
+      });
+      return {
+        predict: (xs) => m.predict(xs),
+        modelParams: { gamma: hp.gamma, lambda: hp.alpha },
+      };
+    }
+    case "decision_tree": {
+      const m = fitRegressionTree(XTrain, yTrain, { maxDepth: hp.maxDepth });
+      return {
+        predict: (xs) => m.predict(xs),
+        featureImportance: {
+          features: featureNames,
+          importance: normalizeImportance(m.rawImportance),
+          measure: "variance",
+        },
+      };
+    }
+    case "random_forest": {
+      const m = fitRandomForestRegressor(XTrain, yTrain, {
+        nEstimators: hp.nEstimators,
+        maxDepth: hp.maxDepth,
+        rand,
+      });
+      return {
+        predict: (xs) => m.predict(xs),
+        featureImportance: {
+          features: featureNames,
+          importance: m.importance,
+          measure: "variance",
+        },
+      };
+    }
+    case "extra_trees": {
+      const m = fitExtraTreesRegressor(XTrain, yTrain, {
+        nEstimators: hp.nEstimators,
+        maxDepth: hp.maxDepth,
+        rand,
+      });
+      return {
+        predict: (xs) => m.predict(xs),
+        featureImportance: {
+          features: featureNames,
+          importance: m.importance,
+          measure: "variance",
+        },
+      };
+    }
+    case "gradient_boosting": {
+      const m = fitGradientBoostingRegressor(XTrain, yTrain, {
+        rounds: hp.rounds,
+        learningRate: hp.learningRate,
+      });
+      return {
+        predict: (xs) => m.predict(xs),
+        featureImportance: {
+          features: featureNames,
+          importance: m.importance,
+          measure: "variance",
+        },
+      };
+    }
+    case "mlp": {
+      const m = fitMlpRegressor(XTrain, yTrain, {
+        hidden: hp.hidden,
+        epochs: hp.epochs,
+        lr: hp.lr,
+        rand,
+      });
+      return {
+        predict: (xs) => m.predict(xs),
+        modelParams: { hidden: hp.hidden, epochs: hp.epochs, lr: hp.lr },
+      };
+    }
+    case "hsvr": {
+      const m = fitHsvr(XTrain, yTrain, {
+        nClusters: hp.nClusters,
+        radiusFactor: hp.radiusFactor,
+        alpha: hp.alpha,
+        rand,
+      });
+      /* Axis labels for the trust-radius scatter: the first standardized
+       *  feature vs the target (single feature) or the second standardized
+       *  feature (a projection when the model has more than two). */
+      const singleFeature = (XTrain[0]?.length ?? 0) <= 1;
+      return {
+        predict: (xs) => m.predict(xs),
+        modelParams: {
+          nClusters: hp.nClusters,
+          radiusFactor: hp.radiusFactor,
+          alpha: hp.alpha,
+        },
+        hsvr: {
+          nClusters: hp.nClusters,
+          radiusFactor: hp.radiusFactor,
+          alpha: hp.alpha,
+          clusters: m.info,
+          scatter: {
+            dimA: `${featureNames[0] ?? "feature"} (standardized)`,
+            dimB: singleFeature
+              ? "target"
+              : `${featureNames[1] ?? "feature"} (standardized)`,
+            bIsTarget: singleFeature,
+            projected: (XTrain[0]?.length ?? 0) > 2,
+            points: m.scatter.points,
+            centroids: m.scatter.centroids,
+          },
+        },
+      };
+    }
+    case "voting":
+    case "stacking":
+      /* Browser meta-ensembles: RF + RBF kernel-ridge + KNN members,
+       * blended by a weighted mean (voting) or a web ridge meta-fit over
+       * the 5-fold OOF matrix (stacking). This parallels the Python
+       * workflow at a high level; the member fitters are different. */
+      return fitRegressionEnsemble(model, XTrain, yTrain, hp, rand);
+    default:
+      throw new Error(`Unknown regression model "${model}".`);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Ensemble member fits (regression)                                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Fit the browser's level-0 trio over raw rows — RF (bagged, seeded),
+ * RBF kernel ridge, and kNN. Each reads its own `Hyper` slots. The
+ * Python toolkit's similarly named ensemble uses separate sklearn
+ * estimators, so matching member labels do not imply matching fits.
+ */
+function fitRegressionMembers(
+  XTrain: number[][],
+  yTrain: number[],
+  hp: Hyper,
+  rand: () => number
+): { name: string; predict(xsRaw: number[]): number }[] {
+  const rngs = memberRngs(rand, ENSEMBLE_MEMBERS.length);
+  const rf = fitRandomForestRegressor(XTrain, yTrain, {
+    nEstimators: hp.nEstimators,
+    maxDepth: hp.maxDepth,
+    rand: rngs[0]!,
+  });
+  const svm = fitKernelRidgeRbf(XTrain, yTrain, { gamma: hp.gamma, alpha: hp.alpha });
+  const knn = fitKnnRegressor(XTrain, yTrain, { k: hp.k });
+  return [
+    { name: ENSEMBLE_MEMBERS[0]!, predict: (xs) => rf.predict(xs) },
+    { name: ENSEMBLE_MEMBERS[1]!, predict: (xs) => svm.predict(xs) },
+    { name: ENSEMBLE_MEMBERS[2]!, predict: (xs) => knn.predict(xs) },
+  ];
+}
+
+/** Weighted mean of the member predictions (VotingRegressor's rule). */
+function blendPredictions(
+  members: { name: string; predict(xsRaw: number[]): number }[],
+  weights: number[]
+): (xsRaw: number[]) => number {
+  const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+  return (xs) => {
+    let acc = 0;
+    for (let i = 0; i < members.length; i++) {
+      acc += (weights[i] ?? 1) * (members[i]?.predict(xs) ?? 0);
+    }
+    return acc / wSum;
+  };
+}
+
+/** Fit the voting / stacking regression ensembles over raw rows. */
+function fitRegressionEnsemble(
+  kind: "voting" | "stacking",
+  XTrain: number[][],
+  yTrain: number[],
+  hp: Hyper,
+  rand: () => number
+): RegFit {
+  const weights = [...ENSEMBLE_WEIGHTS];
+  if (kind === "voting") {
+    /* VotingRegressor: the weighted mean of the level-0 predictions —
+     * the voting rule is ignored for regression in the library too. */
+    const members = fitRegressionMembers(XTrain, yTrain, hp, rand);
+    return {
+      predict: blendPredictions(members, weights),
+      modelParams: { nMembers: members.length },
+      ensemble: {
+        kind: "voting",
+        rule: "average",
+        members: [...ENSEMBLE_MEMBERS],
+        weights,
+      },
+      memberPredict: members.map((m) => ({ name: m.name, predict: m.predict })),
+    };
+  }
+
+  /* Browser stacking: build shuffled 5-fold level-0 OOF predictions,
+   * fit the web ridge meta-learner, then refit each web member on all
+   * train rows. This shares the broad OOF/refit design of sklearn's
+   * StackingRegressor, not its exact folds, estimators or scores. */
+  const n = XTrain.length;
+  const foldRand = ensembleFoldRand(rand);
+  const folds = kFoldSplit(n, ENSEMBLE_OOF_FOLDS, foldRand);
+  const oof: number[][] = XTrain.map(() => new Array<number>(ENSEMBLE_MEMBERS.length).fill(0));
+  for (const fold of folds) {
+    const foldSet = new Set(fold);
+    const trainIdx = Array.from({ length: n }, (_, j) => j).filter((j) => !foldSet.has(j));
+    const Xf = trainIdx.map((i) => XTrain[i] ?? []);
+    const yf = trainIdx.map((i) => yTrain[i] ?? 0);
+    /* Per-fold member fits: fresh deterministic streams derived from
+     * the fold's own index arithmetic (no reuse of the main stream —
+     * the OOF machinery must not perturb the full-train seeds). */
+    const foldSeed = (Math.floor(rand() * 2 ** 31) + fold.length * 31) >>> 0;
+    const rf = fitRandomForestRegressor(Xf, yf, {
+      nEstimators: hp.nEstimators,
+      maxDepth: hp.maxDepth,
+      rand: mulberry32(foldSeed),
+    });
+    const svm = fitKernelRidgeRbf(Xf, yf, { gamma: hp.gamma, alpha: hp.alpha });
+    const knn = fitKnnRegressor(Xf, yf, { k: hp.k });
+    const foldMembers = [rf, svm, knn];
+    for (const i of fold) {
+      for (let c = 0; c < foldMembers.length; c++) {
+        oof[i]![c] = foldMembers[c]!.predict(XTrain[i] ?? []);
+      }
+    }
+  }
+  /* The honest level-0 readout: each member's OOF R² on the exact
+   * matrix the meta-learner trains against. */
+  const oofScores = ENSEMBLE_MEMBERS.map((name, c) => ({
+    name,
+    score: regressionMetrics(yTrain, oof.map((row) => row[c] ?? 0)).r2,
+  }));
+
+  const meta = fitMultivariateRegression(oof, yTrain, { alpha: 1 });
+  const members = fitRegressionMembers(XTrain, yTrain, hp, rand);
+  return {
+    predict: (xs) => meta.predict(members.map((m) => m.predict(xs))),
+    modelParams: { nMembers: members.length, oofFolds: ENSEMBLE_OOF_FOLDS },
+    ensemble: {
+      kind: "stacking",
+      rule: "average",
+      members: [...ENSEMBLE_MEMBERS],
+      weights,
+      metaModel: "ridge",
+      oofFolds: ENSEMBLE_OOF_FOLDS,
+      oof: oofScores,
+      metaCoefs: { intercept: meta.w[0] ?? 0, coefs: meta.w.slice(1) },
+    },
+    memberPredict: members.map((m) => ({ name: m.name, predict: m.predict })),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Classification fits                                                 */
+/* ------------------------------------------------------------------ */
+
+/** What every classifier produces: a hard 0/1 prediction over raw feature
+ *  pairs plus the honest parameter summary for the model family. */
+export interface ClsFit {
+  predict01(xRaw: number, yRaw: number): 0 | 1;
+  coefficients?: { intercept: number; coefs: number[]; standardized: boolean };
+  featureImportance?: { features: string[]; importance: number[]; measure: "variance" | "gini" };
+  modelParams?: Record<string, number>;
+  /** GP classification: calibrated class-1 probability at a raw row. */
+  predictProba?: (xRaw: number, yRaw: number) => number;
+  /** GP classification only: the Laplace posterior readout. */
+  gpCls?: {
+    lengthScale: number;
+    signalStd: number;
+    newtonIterations: number;
+    logMarginalLikelihood: number;
+    kernelTuned: boolean;
+  };
+  /** Voting / stacking only: the meta-model readout (members, rule,
+   *  OOF scores, meta weights — everything except the predictors). */
+  ensemble?: EnsembleReadout;
+  /** Voting / stacking only: each level-0 member's own hard classifier
+   *  so the route can score every member on the held-out rows next to
+   *  the ensemble itself. */
+  memberPredict01?: { name: string; predict01(xRaw: number, yRaw: number): 0 | 1 }[];
+}
+
+/** Fit any classification model over raw (unstandardized) 2-feature rows. */
+export function fitClassificationModel(
+  model: string,
+  XTrain: number[][],
+  labelsTrain: number[],
+  hp: Hyper,
+  rand: () => number,
+  featureNames: string[],
+  directives: FitDirectives = {}
+): ClsFit {
+  switch (model) {
+    case "logistic": {
+      /* Legacy path: identical trainer invocation (batch GD, lr 0.1,
+       * 800 epochs, L2 with bias exempt) for byte compatibility. */
+      const pts = XTrain.map((row, i) => ({
+        x: row[0] ?? 0,
+        y: row[1] ?? 0,
+        label: labelsTrain[i] ?? 0,
+      }));
+      const m = fitLogisticRegression(pts, { l2: hp.l2, lr: 0.1, epochs: 800 });
+      return {
+        predict01: (x, y) => (m.predict(x, y) >= 0.5 ? 1 : 0),
+        coefficients: { intercept: m.bias, coefs: [...m.w], standardized: true },
+      };
+    }
+    case "knn": {
+      const m = fitKnnClassifier(XTrain, labelsTrain, { k: hp.k });
+      return {
+        predict01: (x, y) => m.predict([x, y]),
+        modelParams: { k: hp.k },
+      };
+    }
+    case "decision_tree": {
+      const m = fitClassificationTree(XTrain, labelsTrain, { maxDepth: hp.maxDepth });
+      return {
+        predict01: (x, y) => m.predict([x, y]),
+        featureImportance: {
+          features: featureNames,
+          importance: normalizeImportance(m.rawImportance),
+          measure: "gini",
+        },
+      };
+    }
+    case "random_forest": {
+      const m = fitRandomForestClassifier(XTrain, labelsTrain, {
+        nEstimators: hp.nEstimators,
+        maxDepth: hp.maxDepth,
+        rand,
+      });
+      return {
+        predict01: (x, y) => m.predict([x, y]),
+        featureImportance: {
+          features: featureNames,
+          importance: m.importance,
+          measure: "gini",
+        },
+      };
+    }
+    case "gaussian_nb": {
+      const m = fitGaussianNB(XTrain, labelsTrain);
+      return {
+        predict01: (x, y) => m.predict([x, y]),
+        modelParams: { varSmoothing: 1e-9 },
+      };
+    }
+    case "extra_trees": {
+      const m = fitExtraTreesClassifier(XTrain, labelsTrain, {
+        nEstimators: hp.nEstimators,
+        maxDepth: hp.maxDepth,
+        rand,
+      });
+      return {
+        predict01: (x, y) => m.predict([x, y]),
+        featureImportance: {
+          features: featureNames,
+          importance: m.importance,
+          measure: "gini",
+        },
+      };
+    }
+    case "ada_boost": {
+      const m = fitAdaBoostClassifier(XTrain, labelsTrain, {
+        nEstimators: hp.nEstimators,
+        learningRate: hp.learningRate,
+        rand,
+      });
+      return {
+        predict01: (x, y) => m.predict([x, y]),
+        featureImportance: {
+          features: featureNames,
+          importance: m.importance,
+          measure: "gini",
+        },
+      };
+    }
+    case "svm_rbf": {
+      const m = fitRbfSvmClassifier(XTrain, labelsTrain, {
+        C: hp.C,
+        gamma: hp.gamma,
+      });
+      return {
+        predict01: (x, y) => m.predict([x, y]),
+        modelParams: { C: hp.C, gamma: hp.gamma, lambda: m.lambda, nSupport: m.nSupport },
+      };
+    }
+    case "gaussian_process": {
+      /* Browser Laplace GP classification. The fixed-kernel posterior
+       *  and predictive calculation is checked against sklearn with its
+       *  optimizer disabled (`verify_gpc_parity`); kernel selection is
+       *  separate. With the learn directive, this route uses its own
+       *  Laplace-LML grid search to pick (ℓ, σf). */
+      const m = fitGaussianProcessClassification(
+        XTrain,
+        labelsTrain,
+        directives.learnGpClsKernel ? {} : { lengthScale: hp.lengthScale, signalStd: hp.signalStd }
+      );
+      return {
+        predict01: (x, y) => m.predict01([x, y]),
+        predictProba: (x, y) => m.predictProba([x, y]),
+        modelParams: {
+          lengthScale: m.lengthScale,
+          signalStd: m.signalStd,
+          newtonIterations: m.newtonIterations,
+        },
+        gpCls: {
+          lengthScale: m.lengthScale,
+          signalStd: m.signalStd,
+          newtonIterations: m.newtonIterations,
+          logMarginalLikelihood: m.logMarginalLikelihood,
+          kernelTuned: m.kernelTuned,
+        },
+      };
+    }
+    case "svm_linear": {
+      const m = fitLinearSvm(XTrain, labelsTrain, { C: hp.C });
+      return {
+        predict01: (x, y) => m.predict([x, y]),
+        modelParams: { C: hp.C },
+      };
+    }
+    case "mlp": {
+      const m = fitMlpClassifier(XTrain, labelsTrain, {
+        hidden: hp.hidden,
+        epochs: hp.epochs,
+        lr: hp.lr,
+        rand,
+      });
+      return {
+        predict01: (x, y) => m.predict([x, y]),
+        modelParams: { hidden: hp.hidden, epochs: hp.epochs, lr: hp.lr },
+      };
+    }
+    case "voting":
+    case "stacking":
+      /* Browser meta-ensembles: soft vote or OOF-stacked logistic
+       * meta-fit over the web RF + LS-SVM + KNN trio. These follow the
+       * same broad ensemble patterns as the Python registrations but
+       * use different fitters and cross-validation folds. */
+      return fitClassificationEnsemble(model, XTrain, labelsTrain, hp, rand);
+    default:
+      throw new Error(`Unknown classification model "${model}".`);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Ensemble member fits (classification)                               */
+/* ------------------------------------------------------------------ */
+
+/** A level-0 classification member: hard vote + class-1 probability
+ *  over raw (x, y) feature pairs. Every web member exposes a class-1
+ *  probability (RF leaf fractions, LS-SVM logistic decision read, kNN
+ *  neighbour fractions), so this browser ensemble can average them. The
+ *  Python registry also defaults to soft voting, but with different fits. */
+interface ClsMember {
+  name: string;
+  proba(xRaw: number, yRaw: number): number;
+  predict01(xRaw: number, yRaw: number): 0 | 1;
+}
+
+function fitClassificationMembers(
+  XTrain: number[][],
+  labelsTrain: number[],
+  hp: Hyper,
+  rand: () => number
+): ClsMember[] {
+  const rngs = memberRngs(rand, ENSEMBLE_MEMBERS.length);
+  const rf = fitRandomForestClassifier(XTrain, labelsTrain, {
+    nEstimators: hp.nEstimators,
+    maxDepth: hp.maxDepth,
+    rand: rngs[0]!,
+  });
+  const svm = fitRbfSvmClassifier(XTrain, labelsTrain, { C: hp.C, gamma: hp.gamma });
+  const knn = fitKnnClassifier(XTrain, labelsTrain, { k: hp.k });
+  return [
+    {
+      name: ENSEMBLE_MEMBERS[0]!,
+      proba: (x, y) => rf.predictProba?.([x, y]) ?? (rf.predict([x, y]) as number),
+      predict01: (x, y) => rf.predict([x, y]),
+    },
+    {
+      name: ENSEMBLE_MEMBERS[1]!,
+      proba: (x, y) => svm.predictProba?.([x, y]) ?? (svm.predict([x, y]) as number),
+      predict01: (x, y) => svm.predict([x, y]),
+    },
+    {
+      name: ENSEMBLE_MEMBERS[2]!,
+      proba: (x, y) => knn.predictProba?.([x, y]) ?? (knn.predict([x, y]) as number),
+      predict01: (x, y) => knn.predict([x, y]),
+    },
+  ];
+}
+
+/** Fit the voting / stacking classification ensembles over raw rows. */
+function fitClassificationEnsemble(
+  kind: "voting" | "stacking",
+  XTrain: number[][],
+  labelsTrain: number[],
+  hp: Hyper,
+  rand: () => number
+): ClsFit {
+  const weights = [...ENSEMBLE_WEIGHTS];
+  if (kind === "voting") {
+    /* Browser soft-vote rule: average the web members' class-1
+     * probabilities. This is also the Python registry's default voting
+     * convention, but these member fits and probability estimates differ. */
+    const members = fitClassificationMembers(XTrain, labelsTrain, hp, rand);
+    const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+    const proba = (x: number, y: number): number => {
+      let acc = 0;
+      for (let i = 0; i < members.length; i++) {
+        acc += (weights[i] ?? 1) * (members[i]?.proba(x, y) ?? 0.5);
+      }
+      return acc / wSum;
+    };
+    return {
+      predict01: (x, y) => (proba(x, y) >= 0.5 ? 1 : 0),
+      predictProba: proba,
+      modelParams: { nMembers: members.length },
+      ensemble: {
+        kind: "voting",
+        rule: "soft",
+        members: [...ENSEMBLE_MEMBERS],
+        weights,
+      },
+      memberPredict01: members.map((m) => ({ name: m.name, predict01: m.predict01 })),
+    };
+  }
+
+  /* Browser binary stacking: shuffled 5-fold OOF probabilities train
+   * this TypeScript batch-GD logistic meta-fit; the web members are then
+   * refit on all train rows. The design resembles sklearn stacking, but
+   * its folds, members and meta-estimator are different. */
+  const n = XTrain.length;
+  const foldRand = ensembleFoldRand(rand);
+  const folds = kFoldSplit(n, ENSEMBLE_OOF_FOLDS, foldRand);
+  const oof: number[][] = XTrain.map(() => new Array<number>(ENSEMBLE_MEMBERS.length).fill(0.5));
+  for (const fold of folds) {
+    const foldSet = new Set(fold);
+    const trainIdx = Array.from({ length: n }, (_, j) => j).filter((j) => !foldSet.has(j));
+    const Xf = trainIdx.map((i) => XTrain[i] ?? []);
+    const lf = trainIdx.map((i) => labelsTrain[i] ?? 0);
+    const foldSeed = (Math.floor(rand() * 2 ** 31) + fold.length * 31) >>> 0;
+    const rf = fitRandomForestClassifier(Xf, lf, {
+      nEstimators: hp.nEstimators,
+      maxDepth: hp.maxDepth,
+      rand: mulberry32(foldSeed),
+    });
+    const svm = fitRbfSvmClassifier(Xf, lf, { C: hp.C, gamma: hp.gamma });
+    const knn = fitKnnClassifier(Xf, lf, { k: hp.k });
+    const foldMembers = [rf, svm, knn];
+    for (const i of fold) {
+      const row = XTrain[i] ?? [];
+      for (let c = 0; c < foldMembers.length; c++) {
+        oof[i]![c] = foldMembers[c]!.predictProba?.(row) ?? 0.5;
+      }
+    }
+  }
+  /* The honest level-0 readout: each member's OOF accuracy (hard vote
+   * of its OOF probabilities) on the exact matrix the meta trains on. */
+  const oofScores = ENSEMBLE_MEMBERS.map((name, c) => {
+    let correct = 0;
+    for (let i = 0; i < n; i++) {
+      const pred = (oof[i]?.[c] ?? 0.5) >= 0.5 ? 1 : 0;
+      if (pred === (labelsTrain[i] ?? 0)) correct++;
+    }
+    return { name, score: correct / Math.max(n, 1) };
+  });
+
+  const meta = fitMultivariateLogistic(oof, labelsTrain, { l2: 1, lr: 0.1, epochs: 800 });
+  const members = fitClassificationMembers(XTrain, labelsTrain, hp, rand);
+  const proba = (x: number, y: number): number =>
+    meta.predictProba(members.map((m) => m.proba(x, y)));
+  return {
+    predict01: (x, y) => (proba(x, y) >= 0.5 ? 1 : 0),
+    predictProba: proba,
+    modelParams: { nMembers: members.length, oofFolds: ENSEMBLE_OOF_FOLDS },
+    ensemble: {
+      kind: "stacking",
+      rule: "soft",
+      members: [...ENSEMBLE_MEMBERS],
+      weights,
+      metaModel: "logistic",
+      oofFolds: ENSEMBLE_OOF_FOLDS,
+      oof: oofScores,
+      metaCoefs: { intercept: meta.bias, coefs: [...meta.w] },
+    },
+    memberPredict01: members.map((m) => ({ name: m.name, predict01: m.predict01 })),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* RandomSearch tuning spaces (keras-tuner-style Choice grids)         */
+/* ------------------------------------------------------------------ */
+
+/** One searchable hyperparameter slot with its discrete value grid. */
+export interface TuneChoice {
+  key: keyof HyperSource;
+  values: number[];
+}
+
+/**
+ * Per-model discrete search grids owned by the Next.js web console.
+ * They power its seeded RandomSearch and Hyperband demos; model overlap
+ * with `pharmaml.ml.tuner` does not guarantee matching ranges, slots,
+ * estimators, or scores. Models with no configured web-search slots are
+ * rejected by the route.
+ */
+export const REG_TUNE_SPACES: Record<string, TuneChoice[]> = {
+  ridge: [{ key: "alpha", values: [0.01, 0.1, 0.5, 1, 2, 5, 10] }],
+  lasso: [{ key: "alpha", values: [0.01, 0.05, 0.1, 0.5, 1, 2] }],
+  elastic_net: [
+    { key: "alpha", values: [0.05, 0.1, 0.5, 1, 2] },
+    { key: "l1Ratio", values: [0.1, 0.3, 0.5, 0.7, 0.9] },
+  ],
+  huber: [{ key: "epsilon", values: [1.05, 1.35, 1.75, 2.2, 3] }],
+  pls: [{ key: "nComponents", values: [1, 2, 3, 4, 5, 6] }],
+  knn: [{ key: "k", values: [1, 3, 5, 7, 9, 11, 15, 21] }],
+  decision_tree: [{ key: "maxDepth", values: [2, 3, 4, 5, 6, 7, 8, 10] }],
+  random_forest: [
+    { key: "nEstimators", values: [10, 25, 50, 100, 150] },
+    { key: "maxDepth", values: [3, 4, 6, 8, 10] },
+  ],
+  extra_trees: [
+    { key: "nEstimators", values: [10, 25, 50, 100, 150] },
+    { key: "maxDepth", values: [3, 4, 6, 8, 10] },
+  ],
+  gradient_boosting: [
+    { key: "rounds", values: [20, 50, 100, 150] },
+    { key: "learningRate", values: [0.02, 0.05, 0.1, 0.2, 0.3] },
+  ],
+  ada_boost: [
+    { key: "nEstimators", values: [10, 25, 50, 100, 150] },
+    { key: "learningRate", values: [0.05, 0.1, 0.2, 0.3, 0.5] },
+  ],
+  svm_rbf: [
+    { key: "gamma", values: [0.05, 0.1, 0.25, 0.5, 1, 2] },
+    { key: "alpha", values: [0.01, 0.1, 1, 10] },
+  ],
+  gaussian_process: [
+    { key: "lengthScale", values: [0.25, 0.5, 1, 2, 4] },
+    { key: "signalStd", values: [0.5, 1, 2] },
+    { key: "noiseStd", values: [0.01, 0.05, 0.2, 0.5] },
+  ],
+  mlp: [
+    { key: "hidden", values: [4, 8, 16, 32, 48] },
+    { key: "epochs", values: [100, 200, 400, 800] },
+    { key: "lr", values: [0.01, 0.02, 0.05, 0.1, 0.2] },
+  ],
+  hsvr: [
+    { key: "nClusters", values: [2, 3, 4, 5, 6, 8] },
+    { key: "radiusFactor", values: [0.5, 1, 1.5, 2, 3] },
+    { key: "alpha", values: [0.01, 0.1, 1, 10] },
+  ],
+};
+
+export const CLS_TUNE_SPACES: Record<string, TuneChoice[]> = {
+  logistic: [{ key: "l2", values: [0.01, 0.1, 0.5, 1, 2, 5, 10] }],
+  knn: [{ key: "k", values: [1, 3, 5, 7, 9, 11, 15, 21] }],
+  decision_tree: [{ key: "maxDepth", values: [2, 3, 4, 5, 6, 7, 8, 10] }],
+  random_forest: [
+    { key: "nEstimators", values: [10, 25, 50, 100] },
+    { key: "maxDepth", values: [3, 4, 6, 8, 10] },
+  ],
+  extra_trees: [
+    { key: "nEstimators", values: [10, 25, 50, 100] },
+    { key: "maxDepth", values: [3, 4, 6, 8, 10] },
+  ],
+  ada_boost: [
+    { key: "nEstimators", values: [10, 25, 50, 100] },
+    { key: "learningRate", values: [0.05, 0.1, 0.2, 0.3, 0.5] },
+  ],
+  svm_linear: [{ key: "C", values: [0.05, 0.1, 0.5, 1, 2, 5, 10] }],
+  svm_rbf: [
+    { key: "gamma", values: [0.05, 0.1, 0.25, 0.5, 1, 2] },
+    { key: "C", values: [0.05, 0.1, 0.5, 1, 2, 5, 10] },
+  ],
+  gaussian_process: [
+    { key: "lengthScale", values: [0.25, 0.5, 1, 2, 4] },
+    { key: "signalStd", values: [0.5, 1, 2] },
+  ],
+  mlp: [
+    { key: "hidden", values: [4, 8, 16, 32] },
+    { key: "epochs", values: [200, 400, 800] },
+    { key: "lr", values: [0.02, 0.05, 0.1, 0.2] },
+  ],
+};
+
+/* ------------------------------------------------------------------ */
+/* Hyperband resources                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Models whose web-console search space has a resource hyperparameter — a
+ * slot whose value scales compute and can be promoted rung by rung. This
+ * roster belongs to the browser demo; it borrows successive-halving from
+ * `pharmaml.ml.tuner.Hyperband` but is not a mirror of its model/search
+ * registry. Other models are rejected by the route's Hyperband mode.
+ */
+export const TUNE_RESOURCES: Record<string, { key: string; label: string }> = {
+  mlp: { key: "epochs", label: "epochs" },
+  random_forest: { key: "nEstimators", label: "estimators" },
+  extra_trees: { key: "nEstimators", label: "estimators" },
+  gradient_boosting: { key: "rounds", label: "boosting rounds" },
+  ada_boost: { key: "nEstimators", label: "boosting rounds" },
+};
+
+/** Total configurations in a space (product of the per-slot grids). */
+export function tuneSpaceSize(choices: TuneChoice[]): number {
+  return choices.reduce((acc, c) => acc * Math.max(c.values.length, 1), 1);
+}
+
+/**
+ * Decode a flat index in [0, spaceSize) into a parameter assignment
+ * (mixed-radix digits — the deterministic inverse of the grid layout).
+ */
+export function decodeTuneIndex(
+  choices: TuneChoice[],
+  index: number
+): Record<string, number> {
+  const params: Record<string, number> = {};
+  let rest = index;
+  for (let i = choices.length - 1; i >= 0; i--) {
+    const c = choices[i]!;
+    const radix = Math.max(c.values.length, 1);
+    const digit = rest % radix;
+    rest = Math.floor(rest / radix);
+    params[c.key] = c.values[digit] ?? c.values[c.values.length - 1] ?? 0;
+  }
+  return params;
+}

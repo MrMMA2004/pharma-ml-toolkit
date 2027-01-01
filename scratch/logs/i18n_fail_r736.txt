@@ -1,0 +1,148 @@
+........................................................................ [ 19%]
+......................F................................................. [ 38%]
+..........F..F....................F..F..F..F..F..............F.....F.... [ 58%]
+.F.....F........F........F..F....................F..F................... [ 77%]
+........................................................................ [ 97%]
+..........                                                               [100%]
+=================================== FAILURES ===================================
+______________ test_the_ml_evaluate_lane_consumes_the_dictionary _______________
+tests/test_frontend_i18n.py:3883: in test_the_ml_evaluate_lane_consumes_the_dictionary
+    assert "Trained model" not in src, "the selector label re-froze"
+E   AssertionError: the selector label re-froze
+E   assert 'Trained model' not in 'import {\n ...>\n  );\n}\n'
+E     
+E     'Trained model' is contained here:
+E        title = "Trained model comparison";
+E     ?           +++++++++++++
+E               const listed =
+E                 trainedModels.length > 0
+E                   ? trainedModels...
+E     
+E     ...Full output truncated (7828 lines hidden), use '-vv' to show
+____________ test_the_ml_unsupervised_lane_consumes_the_dictionary _____________
+tests/test_frontend_i18n.py:6988: in test_the_ml_unsupervised_lane_consumes_the_dictionary
+    assert "<UnsupervisedLearningLane selected={selected} />" in page
+E   assert '<UnsupervisedLearningLane selected={selected} />' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+____________ test_the_ml_reinforcement_lane_consumes_the_dictionary ____________
+tests/test_frontend_i18n.py:7159: in test_the_ml_reinforcement_lane_consumes_the_dictionary
+    assert "<ReinforceLane />" in page
+E   assert '<ReinforceLane />' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+____________ test_the_ml_distributions_lane_consumes_the_dictionary ____________
+tests/test_frontend_i18n.py:8742: in test_the_ml_distributions_lane_consumes_the_dictionary
+    assert "<DistributionsLane />" in page
+E   assert '<DistributionsLane />' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+__________ test_the_ml_cleaning_sampling_lane_consumes_the_dictionary __________
+tests/test_frontend_i18n.py:9045: in test_the_ml_cleaning_sampling_lane_consumes_the_dictionary
+    assert "<CleaningSamplingLane />" in page
+E   assert '<CleaningSamplingLane />' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+__________ test_the_ml_algorithm_catalog_lane_consumes_the_dictionary __________
+tests/test_frontend_i18n.py:9267: in test_the_ml_algorithm_catalog_lane_consumes_the_dictionary
+    assert "<AlgorithmCatalogLane />" in page
+E   assert '<AlgorithmCatalogLane />' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+__________ test_the_ml_feature_selection_lane_consumes_the_dictionary __________
+tests/test_frontend_i18n.py:9494: in test_the_ml_feature_selection_lane_consumes_the_dictionary
+    assert "<FeatureSelectionLane selected={selected} />" in page
+E   assert '<FeatureSelectionLane selected={selected} />' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+__________ test_the_ml_ad_method_catalog_lane_consumes_the_dictionary __________
+tests/test_frontend_i18n.py:9709: in test_the_ml_ad_method_catalog_lane_consumes_the_dictionary
+    assert "<AdCatalogLane />" in page
+E   assert '<AdCatalogLane />' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+______ test_the_datasets_split_leakage_audit_lane_consumes_the_dictionary ______
+tests/test_frontend_i18n.py:10948: in test_the_datasets_split_leakage_audit_lane_consumes_the_dictionary
+    assert token in region, f"the strategy option token left: {token}"
+E   AssertionError: the strategy option token left: <option value="auto">auto (stratify toggle)</option>
+E   assert '<option value="auto">auto (stratify toggle)</option>' in 'stage === "split-leakage-audit") {\n      const rows = metricRows(splitReport, "split");\n      return rows.length > 0\n        ? { title: "Split / leakage audit", rows }\n        : null;\n    }\n    if ('
+____________ test_the_datasets_export_lane_consumes_the_dictionary _____________
+tests/test_frontend_i18n.py:11458: in test_the_datasets_export_lane_consumes_the_dictionary
+    assert '"Exporting…"' not in region, (
+E   AssertionError: the busy label re-froze in the export stage
+E   assert '"Exporting…"' not in 'stage === "...>\n  );\n}\n'
+E     
+E     '"Exporting…"' is contained here:
+E     ?          ---
+E       ortBusy ? "Exporting…" : "Export computed frame"}
+E     ?                  +++++++++++++++
+E                         </Button>
+E                         {computedExportArtifact !== null ? (...
+E     
+E     ...Full output truncated (858 lines hidden), use '-vv' to show
+__________ test_the_generative_generate_lane_consumes_the_dictionary ___________
+tests/test_frontend_i18n.py:12275: in test_the_generative_generate_lane_consumes_the_dictionary
+    assert refusal not in src, f"the literal re-froze: {refusal}"
+E   AssertionError: the literal re-froze: "prior"
+E   assert '"prior"' not in 'import { us...>\n  );\n}\n'
+E     
+E     '"prior"' is contained here:
+E          field: "prior",
+E     ?           +++++++
+E                   value: prior === null ? (selectedPriorId || "none selected") : prior.name,
+E                 },
+E                 {...
+E     
+E     ...Full output truncated (2923 lines hidden), use '-vv' to show
+______________ test_the_amr_genomics_lane_consumes_the_dictionary ______________
+tests/test_frontend_i18n.py:13003: in test_the_amr_genomics_lane_consumes_the_dictionary
+    region = _amr_genomics_stage_region(src)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_frontend_i18n.py:12970: in _amr_genomics_stage_region
+    assert start != -1, "the genomics stage gate left the page"
+E   AssertionError: the genomics stage gate left the page
+E   assert -1 != -1
+_____________ test_the_pkpd_configure_lane_consumes_the_dictionary _____________
+tests/test_frontend_i18n.py:14303: in test_the_pkpd_configure_lane_consumes_the_dictionary
+    assert f"configureStrings.{key}" in region, (
+E   AssertionError: the lane lookup left the Configure Parameters stage region: titleIvBolus
+E   assert 'configureStrings.titleIvBolus' in 'stage === "configure" && sensResult !== null) {\n      return {\n        title: "Parameter sensitivity",\n        row...esult).map(([parameter, value]) => ({\n          parameter,\n          value,\n        })),\n      };\n    }\n    if ('
+_________________ test_the_amr_ml_lane_consumes_the_dictionary _________________
+tests/test_frontend_i18n.py:15570: in test_the_amr_ml_lane_consumes_the_dictionary
+    region = _amr_ml_stage_region(src)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_frontend_i18n.py:15544: in _amr_ml_stage_region
+    assert start != -1, "the ML stage gate left the page"
+E   AssertionError: the ML stage gate left the page
+E   assert -1 != -1
+____________ test_the_docking_ligands_lane_consumes_the_dictionary _____________
+tests/test_frontend_i18n.py:16006: in test_the_docking_ligands_lane_consumes_the_dictionary
+    assert refusal not in src, f"the literal re-froze: {refusal}"
+E   AssertionError: the literal re-froze: "Ligand list"
+E   assert '"Ligand list"' not in 'import { us...>\n  );\n}\n'
+E     
+E     '"Ligand list"' is contained here:
+E        { title: "Ligand list", rows } : null;
+E     ?           +++++++++++++
+E           }
+E           if (stage === "prepare" && ligandResult !== null) {
+E             return {...
+E     
+E     ...Full output truncated (3131 lines hidden), use '-vv' to show
+_____________ test_the_amr_organisms_lane_consumes_the_dictionary ______________
+tests/test_frontend_i18n.py:18660: in test_the_amr_organisms_lane_consumes_the_dictionary
+    region = _amr_organisms_stage_region(src)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_frontend_i18n.py:18633: in _amr_organisms_stage_region
+    assert start != -1, "the organisms stage gate left the page"
+E   AssertionError: the organisms stage gate left the page
+E   assert -1 != -1
+______________ test_the_viz_compare_lane_consumes_the_dictionary _______________
+tests/test_frontend_i18n.py:19053: in test_the_viz_compare_lane_consumes_the_dictionary
+    assert pin in region, f"the lane lookup left the compare stage: {pin}"
+E   AssertionError: the lane lookup left the compare stage: compareStrings.filterCompareTitle
+E   assert 'compareStrings.filterCompareTitle' in 'stage === "compare") {\n      const artifacts = [...comparePair];\n      const rows = comparePair.map((artifact) => (...ated_at,\n      }));\n      return rows.length > 0 ? { title: "Comparison", rows, artifacts } : null;\n    }\n    if ('
+=========================== short test summary info ============================
+FAILED tests/test_frontend_i18n.py::test_the_ml_evaluate_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_unsupervised_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_reinforcement_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_distributions_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_cleaning_sampling_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_algorithm_catalog_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_feature_selection_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_ml_ad_method_catalog_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_datasets_split_leakage_audit_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_datasets_export_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_generative_generate_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_amr_genomics_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_pkpd_configure_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_amr_ml_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_docking_ligands_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_amr_organisms_lane_consumes_the_dictionary
+FAILED tests/test_frontend_i18n.py::test_the_viz_compare_lane_consumes_the_dictionary

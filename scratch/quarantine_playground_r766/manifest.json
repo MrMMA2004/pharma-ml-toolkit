@@ -1,0 +1,16 @@
+{
+ "created": "2026-12-26T20:31:57",
+ "reason": "r765 addendum-3 (the 561st firing's continuation): the gate's h-l leg caught the retired playground lane back on disk -- playground.py + tests/test_playground.py sat UNTRACKED at the toolkit root (mtimes 2026-11-03 16:17/16:45, the restore-snapshot era) and test_legacy_retirement.py::test_playground_stays_retired pins their absence. The retirement contract (round 237's PySide6 UI retirement) is the repo's standing decision; the rogue copies are preserved whole below (disk-only, never tracked, byte-identical twins) and moved off the toolkit tree so the contract holds.",
+ "files": {
+  "playground.py": {
+   "sha256": "b81faf62c7c3fc44b00685e5c331208c22808b7149f556e8379f9bad718ebf6e",
+   "bytes": 1345918,
+   "former_path": "pharma-ml-toolkit/playground.py"
+  },
+  "test_playground.py": {
+   "sha256": "c743ff6d562f79a584bc30b69550dd5d29613b0b205303bf2ce30bce1d5cb332",
+   "bytes": 691549,
+   "former_path": "pharma-ml-toolkit/tests/test_playground.py"
+  }
+ }
+}

@@ -1,0 +1,13 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import { en } from "@/services/i18n";
+
+describe("DL figure lane title", () => {
+  it("centralizes the HPO lane title and description in i18n", () => {
+    expect(en.figureFamilyLane.lanes.dlHpo.title).toBe("HPO diagnostic figures");
+    const source = readFileSync("src/features/dl/DLPage.tsx", "utf8");
+    expect(source).toContain("t.figureFamilyLane.lanes.dlHpo.title");
+    expect(source).toContain("t.figureFamilyLane.lanes.dlHpo.description");
+  });
+});

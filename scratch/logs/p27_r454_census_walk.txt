@@ -1,0 +1,2 @@
+$ python3 scripts/census_walk_r452.py
+files=2299 lines=703450

@@ -1,0 +1,150 @@
+  /**
+   * part27 Phase 6 (r553 — the thirty-rounds firing continuing) — the
+   * PK/PD page-body's Diagnostics stage lane rides the live locale
+   * through this branch: the model-diagnostics card's title with its
+   * long description and pre-run empty state, the terminal-phase
+   * regression header with its four-slot fit template and the SPAN_LOW
+   * span verdict pair, the steady-state interval header with its
+   * metrics template and the R_accum note, the population envelope
+   * header with the grid-midpoint and seed templates; the DDI card's
+   * title with its long description, the mode label with its aria,
+   * the sample pair, the eight scalar labels with their hints, the
+   * include-network toggle (both mode branches), the observed/
+   * predicted paste lanes, the assess pair with its busy label, the
+   * two mode notes, the inhibition verdict's AUC-lead + R-line +
+   * Guest-window conditional templates + the observed-category lead
+   * + the no-observed note, the qualification scorecard + GMFE
+   * templates, the network lead template and the network table's
+   * seven headers; and the NLME card's title with its long
+   * description, the source/mode selects with their options, the
+   * three demo knobs with their explanations, the records paste lane,
+   * the run pair with its busy label, the cancellation note, the fit
+   * relay label, the fit header / eta-shrinkage / counts templates,
+   * the theta table's four headers, the pre-run empty state, the
+   * poppk sub-card's title and paste labels with their arias, the
+   * compute pair with its busy label, and the computed line's lead +
+   * the two shrinkage suffix templates. The English values are
+   * byte-identical to the stage's pre-flight literals (the JSX
+   * `&apos;` entity normalized — the frozen anchors in the twin);
+   * every VALUE stays machine — the model names (NLME, Adam), the
+   * AIC/BIC-class metric keys (ofv, AIC, BIC, GMFE, fluctuation,
+   * swing, Cmax_ss, Cmin_ss, Ctrough, CL_ss, R_accum, clast_pred,
+   * lambda_z, half_life, r², τ, p5, mean, p95, eta_ka, eta_cl,
+   * eta_v, Ω condition number, PRED/IPRED/CWRES, theta), the
+   * backend's own route paths (POST /api/v1/pkpd/ddi, POST
+   * /api/v1/pkpd/nlme/fit, POST /api/v1/pkpd/nlme/diagnostics) and
+   * plot vocabulary, the option tokens (inhibition, qualification,
+   * demo, records, job, sync), the classification strings, the
+   * ki_source verdicts, and the network's own perpetrator/route
+   * rows and counts — so only the chrome localizes; the Persian is a
+   * real translation under the flight-1 rules (POST /api/v1/pkpd/ddi,
+   * FDA-2020, GMFE, Cheng-Prusoff, Ki, [I], fm, IC50, [S], Km,
+   * SPAN_LOW, digoxin P-gp, ID, TIME_H, CONC_MG_L, DOSE_MG,
+   * WEIGHT_KG, NCA, AUC, theta, eta_ka, eta_cl, eta_v, PRED/IPRED/
+   * CWRES stay Latin inside the Persian prose).
+   */
+  pkpdDiagnostics: {
+    title: "Model diagnostics",
+    description: "The backend's own verdicts rendered verbatim: the terminal-phase r² and the span_half_lives warning (span_low means the terminal slope covers under one half-life — a sampling-design limitation, not an error we hide), the steady-state fluctuation/swing, and the population envelope width.",
+    emptyState: "run the NCA (stage two), the steady-state lane or the population simulation — the diagnostics are their own honest outputs, nothing is invented here.",
+    terminalHeader: "terminal-phase regression (nca lane)",
+    terminalFitTemplate: "r² {0} (adjusted {1}) over {2} tail points — the backend's own fit, method {3}",
+    spanLeadTemplate: "span {0} half-lives",
+    spanLowNote: "— SPAN_LOW: the tail covers under one half-life (the backend's own warning, rendered verbatim)",
+    spanAdequateNote: "(span adequate)",
+    ssIntervalHeaderTemplate: "steady-state interval (τ = {0})",
+    ssMetricsTemplate: "fluctuation {0} · swing {1} — the backend's own interval verdicts",
+    rAccumNote: "(null — not computable without dose/lambda_z — when the inputs were not supplied)",
+    popEnvelopeTemplate: "population envelope ({0} subjects)",
+    gridMidpointTemplate: "the grid midpoint (t = {0}): p5 {1} · mean {2} · p95 {3} — the real simulated spread at one point, stated",
+    popSeedTemplate: "seed {0} — the same seed reproduces the same population (the backend's own seeded simulation, never re-randomized client-side)",
+    ddiTitle: "DDI risk assessment",
+    ddiDescription: "POST /api/v1/pkpd/ddi — the REAL DDI stack: the inhibition lane answers the FDA-2020 basic-model AUC ratio 1/(fm/R + 1 - fm) over the engine's own R = 1 + I/Ki (Ki direct, or derived through the Cheng-Prusoff triple) with the FDA classification and — against an optional observed ratio — the Guest et al. window verdict; the qualification lane answers the GMFE scorecard over the pasted ratio pairs; include-network serves the real 34-record digoxin P-gp group table. The either/or Ki conflict and the missing scalars are the route's own honest 422s.",
+    ddiModeLabel: "mode",
+    ddiModeAria: "the DDI mode",
+    ddiSampleButton: "Load the strong-inhibition sample",
+    ddiSampleNote: "the sample: ki 1 · [I] 10 · the observed anchor 11 — a strong inhibitor inside the Guest cone",
+    ddiKiLabel: "Ki (direct)",
+    ddiKiHint: "either Ki or the Cheng-Prusoff triple below, never both",
+    ddiInhibitorConcLabel: "[I] inhibitor conc",
+    ddiFmLabel: "fm (fraction metabolized)",
+    ddiFmHint: "blank = the engine's own 1.0 default",
+    ddiIcLabel: "IC50 (Cheng-Prusoff)",
+    ddiIcHint: "the engine derives Ki when Ki is blank",
+    ddiSubstrateLabel: "substrate conc [S]",
+    ddiKmLabel: "Km",
+    ddiObservedRatioLabel: "observed AUC ratio (optional)",
+    ddiObservedRatioHint: "the Guest et al. window anchor",
+    ddiIncludeNetworkAria: "the DDI include-network toggle",
+    ddiIncludeNetworkLabel: "include the digoxin P-gp network block",
+    ddiObservedListLabel: "the observed AUC-ratio list (one value per line)",
+    ddiObservedListAria: "the DDI observed ratio list",
+    ddiPredictedListLabel: "the predicted AUC-ratio list (one value per line)",
+    ddiPredictedListAria: "the DDI predicted ratio list",
+    ddiAssessButton: "Assess DDI",
+    ddiAssessingLabel: "assessing…",
+    ddiInhibitionModeNote: "the FDA-2020 basic model over the engine's own R",
+    ddiQualificationModeNote: "the GMFE scorecard over the pasted ratio pairs",
+    ddiAucLeadTemplate: "the predicted AUC ratio {0} — ",
+    ddiRLineTemplate: "R = 1 + I/Ki {0} · CLint multiplier {1} · Ki {2} ({3}) · [I] {4} · fm {5}",
+    ddiKiDerivedNote: "derived through the engine's Cheng-Prusoff lane",
+    ddiKiDirectNote: "direct",
+    ddiGuestWindowTemplate: "the Guest et al. window for the observed {0}: {1}–{2} — {3} · {4}",
+    ddiGuestInsideNote: "the prediction lands INSIDE the Guest window",
+    ddiGuestOutsideNote: "the prediction lands OUTSIDE the Guest window",
+    ddiTwofoldWithinNote: "within the 2-fold band",
+    ddiTwofoldOutsideNote: "outside the 2-fold band",
+    ddiObservedCategoryLead: "the observed anchor's own category: ",
+    ddiNoObservedNote: "no observed ratio given — no Guest-window verdict (the observed input is optional)",
+    ddiScorecardTemplate: "the qualification scorecard ({0} pairs)",
+    ddiGmfeTemplate: "GMFE {0} · {1} within the 2-fold band · {2} within the Guest window — the engine's own `qualification_metrics` scorecard",
+    ddiNetworkLeadTemplate: "the real {0}-record digoxin P-gp network (victim {1}, {2} perpetrator groups — the engine's own `ddi_network_summary` aggregation)",
+    ddiNetworkHeaderPerpetrator: "perpetrator",
+    ddiNetworkHeaderRoute: "route",
+    ddiNetworkHeaderN: "n",
+    ddiNetworkHeaderMedianAuc: "median AUC ratio",
+    ddiNetworkHeaderMin: "min",
+    ddiNetworkHeaderMax: "max",
+    ddiNetworkHeaderMedianCmax: "median Cmax ratio",
+    nlmeTitle: "NLME population estimation",
+    nlmeDescription: "POST /api/v1/pkpd/nlme/fit — the joint-likelihood fit over the demo ground-truth population (the recovery verdict measured, never asserted) or your own observation rows; eta-shrinkage + the Omega condition number ride every fit.",
+    nlmeSourceAria: "nlme data source",
+    nlmeSourceDemoOption: "demo ground truth",
+    nlmeSourceRecordsOption: "records paste",
+    nlmeModeAria: "nlme mode",
+    nlmeModeJobOption: "job mode",
+    nlmeSeedLabel: "Seed",
+    nlmeSeedExplanation: "The RNG seed behind the simulated population — fixing it makes the recovery experiment reproducible.",
+    nlmeSubjectsLabel: "Subjects",
+    nlmeSubjectsExplanation: "Simulated subjects in the demo population — more subjects pin the random effects tighter.",
+    nlmeIterationsLabel: "Iterations",
+    nlmeIterationsExplanation: "Adam steps over the joint likelihood — more iterations refine the theta/eta estimates at a linear cost.",
+    nlmeRecordsLabel: "records — one row per observation (ID, TIME_H, CONC_MG_L, DOSE_MG, WEIGHT_KG; ≥ 6 rows)",
+    nlmeRecordsAria: "nlme records paste",
+    nlmeRunButton: "Run estimation",
+    nlmeEstimatingLabel: "estimating…",
+    nlmeCancelNote: "cancellation lands between Adam steps (CANCELLED, never FAILED)",
+    nlmeFitRelayLabel: "the fit body relay",
+    nlmeFitHeaderTemplate: "the fit (ofv {0} · AIC {1} · BIC {2} · {3} iterations)",
+    nlmeTableHeaderTheta: "theta",
+    nlmeTableHeaderFit: "fit",
+    nlmeTableHeaderTruth: "truth",
+    nlmeTableHeaderDelta: "|Δ|",
+    nlmeEtaShrinkageTemplate: "η-shrinkage: eta_ka {0}% · eta_cl {1}% · eta_v {2}% · Ω condition number {3}",
+    nlmeCountsTemplate: "{0} subjects · {1} observations · the first {2} PRED/IPRED/CWRES rows in the answer",
+    nlmeEmptyState: "run the estimation — the demo lane answers the ground truth + the measured recovery (the pre-registered acceptance), the paste lane fits your rows with no fabricated truth.",
+    poppkTitle: "poppk diagnostics over your parameter tables",
+    poppkEtasLabel: "etas (one row per subject)",
+    poppkEtasAria: "poppk etas",
+    poppkOmegaLabel: "omega variances (one per eta column)",
+    poppkOmegaAria: "poppk omega",
+    poppkListsLabel: "observed / predicted / IWRES (one list each)",
+    poppkObservedAria: "poppk observed",
+    poppkPredictedAria: "poppk predicted",
+    poppkIwresAria: "poppk iwres",
+    poppkComputeButton: "Compute diagnostics",
+    poppkComputingLabel: "computing…",
+    poppkComputedLead: "computed: ",
+    poppkEtaSuffixTemplate: " · η-shrinkage {0}",
+    poppkEpsilonSuffixTemplate: " · ε-shrinkage {0}%",
+  },

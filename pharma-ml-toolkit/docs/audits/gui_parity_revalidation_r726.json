@@ -1,0 +1,41 @@
+{
+  "round": 726,
+  "part": "part30 Phase 1 + Phase 2 section 2.1 — the baseline audit + the historical-source archaeology + the R440 parity-matrix re-validation",
+  "generated": "2026-12-19",
+  "baseline": {
+    "origin_main": "1138529e2ec97a37da94801d7541165074eaf10c",
+    "version": "1.2.297",
+    "branches": ["main (protected)"],
+    "open_prs": 0,
+    "ci_tip": {"runs": [50492889748, 50492888950], "conclusion": "success", "check_runs": "26/26 success"},
+    "tag": {"name": "v1.2.297", "commit": "9a88de44235b40828f4e5dcf3bef323c8c8021e2", "check_runs": "29/29 success", "install_smoke_run": 50491910612},
+    "release_assets_digest_parity": "7/7",
+    "version_carriers_verified": 12,
+    "workflows": 10
+  },
+  "playground_recovered": {
+    "commit": "3d64ad86^ = 199280ad0ee5c49650b4d6d0e68ad2e52e94f60a",
+    "path": "pharma-ml-toolkit/playground.py",
+    "blob": "5f102ebe2ffdfe4ca12cddb6388222641b491670",
+    "lines": 30047,
+    "tabs": 13,
+    "classes": 3,
+    "methods": 502,
+    "decoy_note": "scratch/r337-wip/playground.py is the pre-r297 variant (30,026 lines) — the git blob is authoritative"
+  },
+  "legacy_inventory": {"files": 150, "lines": 32904, "pages": 29, "pages_lines": 22078, "widgets": 27, "tests_ui": 74},
+  "current_surfaces": {"frontend_workspaces": 11, "api_route_modules": 39, "src_tauri_modules": ["backend_manager.rs", "commands.rs", "security.rs", "lib.rs", "main.rs"]},
+  "parity_matrix_revalidation": {
+    "matrix": "docs/QA/R440_PLAYGROUND_STUDIO_PARITY_MATRIX.json",
+    "rows": {"playground_tabs": 13, "studio_capabilities": 62, "cross_cutting_features": 7, "total": 82},
+    "status_histogram": {"already-present": 78, "superseded-by-safer-method": 3, "not-applicable": 1, "missing-but-valid": 0},
+    "guard_suite": "tests/test_parity_matrix_r440.py (15 tests)",
+    "guard_evidence": "CI run 50492889748 @ 1138529e — Python 3.10/3.11/3.12 lanes success",
+    "row_level_interactive_verification": "queued (part30 section 2.2)"
+  },
+  "open_findings": [
+    "next.config.ts:35 typescript.ignoreBuildErrors: true — the section 2.3 repair lane OPEN",
+    "the section 2.2 end-to-end action traces queued",
+    "physical Windows GUI acceptance — owner hardware (the standing list)"
+  ]
+}

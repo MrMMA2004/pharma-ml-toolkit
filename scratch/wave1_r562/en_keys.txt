@@ -1,0 +1,22 @@
+# branch: mlApplicabilityDomain — the r562 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r562 — the aria-label long tail, the thirty-rounds
+# firing r562-r591 opening): the Applicability Domain stage's ten
+# aria-labelled controls ride the live locale — the kNN sub-lane's two
+# matrix textareas + the metric select, the domain-box sub-lane's
+# metadata/rows textareas + the bridge-dataset select, and the drift
+# sub-lane's four selects. English values byte-identical to the page's
+# pre-flight aria literals; the Persian is a real translation (x_train,
+# x_test, kNN, JSON stay Latin inside the Persian prose). Spliced inside
+# the ``mlApplicabilityDomain`` branch of en.ts (69 keys pre-splice,
+# 79 post-splice).
+    knnTrainMatrixAria: "the x_train matrix",
+    knnTestMatrixAria: "the x_test matrix",
+    knnMetricAria: "the kNN metric",
+    boxMetadataAria: "the persisted bundle's metadata JSON",
+    boxRowsAria: "the rows to check",
+    boxBridgeDatasetAria: "the box-bridge dataset",
+    driftReferenceKindAria: "the drift reference kind",
+    driftReferenceModelAria: "the drift reference model",
+    driftReferenceDatasetAria: "the drift reference dataset",
+    driftCurrentDatasetAria: "the drift current dataset",

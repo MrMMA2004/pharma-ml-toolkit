@@ -1,0 +1,47 @@
+  /**
+   * Persian twin of ``amrOrganisms`` (a real translation; the machine
+   * tokens — NCBI, TaxID, WHO BPPL, part24 §2.2, NCBI Taxonomy,
+   * BacDive, aureus, Enterobacterales, gonorrhoeae, 1280,
+   * Staphylococcus aureus, tax_id and the GET
+   * /api/v1/amr/organisms/{tax_id} route — stay Latin inside the
+   * Persian prose; the catalog rows, the detail record's values and
+   * the request payloads stay machine page-local; the numerals stay
+   * machine). The six column headers, the field labels and the two
+   * provenance tails are this page's own chrome, translated; the
+   * ``TaxID`` and ``tax_id`` tokens ride Latin inside their Persian
+   * headers/labels (the ``amrGenomics`` N50 pattern).
+   */
+  amrOrganisms: {
+    title: "کاتالوگِ اندامگان و رده‌بندیِ زیستی",
+    description: "کاتالوگِ بذریِ قابلِ جست‌وجو (خانواده‌هایِ part24 §2.2) — هر ردیف TaxIDِ NCBI، تبار، فراداده‌های گرم/مورفولوژی و خاستگاه را حمل می‌کند. ردهٔ WHO BPPL یک برچسبِ اولویتِ سلامتِ عمومی است، نه هرگز نتیجهٔ حساسیتِ یک جداسازی.",
+    searchLabel: "جست‌وجویِ اندامگان‌ها",
+    searchPlaceholder: "مثلاً aureus، Enterobacterales، gonorrhoeae",
+    searchButton: "جست‌وجو",
+    loadingLabel: "در حالِ بارگیریِ کاتالوگِ اندامگان‌ها…",
+    catalogCaptionTemplate: "کاتالوگِ اندامگان‌ها — {0} نتیجه",
+    scientificNameHeader: "نامِ علمی",
+    taxIdHeader: "شناسهٔ TaxID",
+    gramHeader: "رنگ‌آمیزیِ گرم",
+    oxygenHeader: "اکسیژن",
+    groupHeader: "گروه",
+    bpplHeader: "ردهٔ BPPL",
+    catalogEmpty: "هیچ اندامگان‌ای مطابق نبود — یک پرس‌وجویِ کوتاه‌تر را بیازمایید.",
+    seedNote: "کاتالوگِ خلاصهٔ بذری — هر ردیف با خاستگاه پرچم‌گذاری شده؛ گذرِ درون‌ریزیِ داده‌محورِ پایین آن را با عصاره‌هایِ NCBI Taxonomy / BacDive بازراستی‌آزمایی می‌کند. یک رده‌بندیِ جامع نیست.",
+    detailTitle: "خواندنِ رکوردِ یک اندامگان (گذرِ جزئیات)",
+    detailRouteNote: "GET /api/v1/amr/organisms/{tax_id} — خوانشِ معتبرِ تک‌اندامگانی: تبارِ کامل (خانواده / جنس / گونه)، فراداده‌های مورفولوژی و اکسیژن، مترادف‌ها، ردهٔ WHO BPPL با بافتِ آن، و بلوکِ خاستگاه (فراهم‌آورنده، مجوز، انتساب، چک‌سام).",
+    detailTaxIdLabel: "TaxIDِ NCBI برایِ خواندن",
+    detailTaxIdPlaceholder: "مثلاً 1280 (Staphylococcus aureus)",
+    detailButton: "خواندنِ گذرِ جزئیات",
+    detailBusyLabel: "در حالِ خواندن…",
+    numericTaxIdFirst: "نخست یک TaxIDِ عددیِ NCBI را نام ببرید (ردیف‌هایِ بالا آن‌ها را حمل می‌کنند)",
+    detailScientificNameLabel: "نامِ علمی",
+    detailTaxIdField: "شناسهٔ tax_id",
+    detailLineageLabel: "خانواده / جنس / گونه",
+    detailMorphologyLabel: "گرم · اکسیژن · مورفولوژی",
+    detailBpplLabel: "ردهٔ WHO BPPL",
+    detailSynonymsLabel: "مترادف‌ها",
+    detailSourceLabel: "خاستگاهِ رده‌بندیِ زیستی",
+    detailProvenanceLabel: "خاستگاه",
+    detailDemoTail: "· ردیفِ نمایشیِ مصنوعی",
+    detailLicensedTail: "· درون‌ریزیِ دارایِ مجوز",
+  },

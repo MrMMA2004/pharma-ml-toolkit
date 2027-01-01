@@ -1,0 +1,120 @@
+........................................................................ [  5%]
+........................................................s............... [ 11%]
+........................................................................ [ 17%]
+........................................................................ [ 22%]
+........................................................................ [ 28%]
+........................................................................ [ 34%]
+........................................................................ [ 40%]
+........................................................................ [ 45%]
+........................................................................ [ 51%]
+..............................................................FF.F.F.... [ 57%]
+........................................................................ [ 63%]
+........................................................................ [ 68%]
+........................................................................ [ 74%]
+........................................................................ [ 80%]
+..................................................................FFF... [ 86%]
+..F..................................................................... [ 91%]
+........................................................................ [ 97%]
+.............................                                            [100%]
+=================================== FAILURES ===================================
+__________ test_invalid_and_legacy_files_never_fallback_or_quarantine __________
+tests/test_ga_checkpoint_identity.py:77: in test_invalid_and_legacy_files_never_fallback_or_quarantine
+    optimizer().optimize(checkpoint_dir=home)
+src/pharmaml/generative/_genetic_optimizer.py:1143: in optimize
+    raise PersistenceError("genetic checkpoint identity or version mismatch; "
+E   pharmaml.exceptions.PersistenceError: genetic checkpoint identity or version mismatch; preserve it and choose a new directory
+
+During handling of the above exception, another exception occurred:
+tests/test_ga_checkpoint_identity.py:76: in test_invalid_and_legacy_files_never_fallback_or_quarantine
+    with pytest.raises(PersistenceError, match="invalid genetic checkpoint"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'invalid genetic checkpoint'
+E     Actual message: 'genetic checkpoint identity or version mismatch; preserve it and choose a new directory'
+___________ test_legacy_fingerprint_and_malformed_state_fail_closed ____________
+tests/test_ga_checkpoint_identity.py:102: in test_legacy_fingerprint_and_malformed_state_fail_closed
+    optimizer().optimize(checkpoint_dir=home2)
+src/pharmaml/generative/_genetic_optimizer.py:1143: in optimize
+    raise PersistenceError("genetic checkpoint identity or version mismatch; "
+E   pharmaml.exceptions.PersistenceError: genetic checkpoint identity or version mismatch; preserve it and choose a new directory
+
+During handling of the above exception, another exception occurred:
+tests/test_ga_checkpoint_identity.py:101: in test_legacy_fingerprint_and_malformed_state_fail_closed
+    with pytest.raises(PersistenceError, match="invalid genetic checkpoint state"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'invalid genetic checkpoint state'
+E     Actual message: 'genetic checkpoint identity or version mismatch; preserve it and choose a new directory'
+___________ test_changed_setup_during_run_preserves_prior_checkpoint ___________
+tests/test_ga_checkpoint_identity.py:130: in test_changed_setup_during_run_preserves_prior_checkpoint
+    result = optimizer(LogPBandObjective(1, 3)).optimize(checkpoint_dir=home)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/generative/_genetic_optimizer.py:1143: in optimize
+    raise PersistenceError("genetic checkpoint identity or version mismatch; "
+E   pharmaml.exceptions.PersistenceError: genetic checkpoint identity or version mismatch; preserve it and choose a new directory
+____________ test_malformed_adaptive_book_is_not_partially_restored ____________
+tests/test_ga_checkpoint_identity.py:156: in test_malformed_adaptive_book_is_not_partially_restored
+    optimizer(operator_selection="adaptive").optimize(checkpoint_dir=home)
+src/pharmaml/generative/_genetic_optimizer.py:1143: in optimize
+    raise PersistenceError("genetic checkpoint identity or version mismatch; "
+E   pharmaml.exceptions.PersistenceError: genetic checkpoint identity or version mismatch; preserve it and choose a new directory
+
+During handling of the above exception, another exception occurred:
+tests/test_ga_checkpoint_identity.py:155: in test_malformed_adaptive_book_is_not_partially_restored
+    with pytest.raises(PersistenceError, match="invalid genetic checkpoint state"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: 'invalid genetic checkpoint state'
+E     Actual message: 'genetic checkpoint identity or version mismatch; preserve it and choose a new directory'
+_________ TestGenerativeSearchResume.test_resumed_search_is_bit_exact __________
+tests/test_generative_search_resumability.py:80: in test_resumed_search_is_bit_exact
+    resumed = _ga().optimize(
+src/pharmaml/generative/_genetic_optimizer.py:1143: in optimize
+    raise PersistenceError("genetic checkpoint identity or version mismatch; "
+E   pharmaml.exceptions.PersistenceError: genetic checkpoint identity or version mismatch; preserve it and choose a new directory
+___ TestGenerativeSearchResume.test_partial_checkpoint_resumes_only_the_tail ___
+tests/test_generative_search_resumability.py:108: in test_partial_checkpoint_resumes_only_the_tail
+    report = _ga().optimize(
+src/pharmaml/generative/_genetic_optimizer.py:1143: in optimize
+    raise PersistenceError("genetic checkpoint identity or version mismatch; "
+E   pharmaml.exceptions.PersistenceError: genetic checkpoint identity or version mismatch; preserve it and choose a new directory
+______ TestGenerativeSearchResume.test_adaptive_search_resumes_bit_exact _______
+tests/test_generative_search_resumability.py:133: in test_adaptive_search_resumes_bit_exact
+    ).optimize(
+src/pharmaml/generative/_genetic_optimizer.py:1143: in optimize
+    raise PersistenceError("genetic checkpoint identity or version mismatch; "
+E   pharmaml.exceptions.PersistenceError: genetic checkpoint identity or version mismatch; preserve it and choose a new directory
+_______ TestGenerativeSearchResume.test_checkpoint_every_thins_the_saves _______
+tests/test_generative_search_resumability.py:273: in test_checkpoint_every_thins_the_saves
+    report = _ga(generations=10).optimize(checkpoint_dir=home)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/pharmaml/generative/_genetic_optimizer.py:1143: in optimize
+    raise PersistenceError("genetic checkpoint identity or version mismatch; "
+E   pharmaml.exceptions.PersistenceError: genetic checkpoint identity or version mismatch; preserve it and choose a new directory
+=============================== warnings summary ===============================
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: PythonQtWarning: Selected binding 'pyqt5' could not be found; falling back to 'pyside6'
+    self.loader.exec_module(module)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_ga_checkpoint_identity.py::test_invalid_and_legacy_files_never_fallback_or_quarantine
+FAILED tests/test_ga_checkpoint_identity.py::test_legacy_fingerprint_and_malformed_state_fail_closed
+FAILED tests/test_ga_checkpoint_identity.py::test_changed_setup_during_run_preserves_prior_checkpoint
+FAILED tests/test_ga_checkpoint_identity.py::test_malformed_adaptive_book_is_not_partially_restored
+FAILED tests/test_generative_search_resumability.py::TestGenerativeSearchResume::test_resumed_search_is_bit_exact
+FAILED tests/test_generative_search_resumability.py::TestGenerativeSearchResume::test_partial_checkpoint_resumes_only_the_tail
+FAILED tests/test_generative_search_resumability.py::TestGenerativeSearchResume::test_adaptive_search_resumes_bit_exact
+FAILED tests/test_generative_search_resumability.py::TestGenerativeSearchResume::test_checkpoint_every_thins_the_saves
+
+[gate] leg=f-g files=76 rc=1 duration=166s log=/home/z/my-project/scratch/p27_r474_gate_f-g.txt

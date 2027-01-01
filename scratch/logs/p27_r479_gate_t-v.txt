@@ -1,0 +1,117 @@
+..s..................................................................... [ 12%]
+........................................................................ [ 25%]
+........................................................................ [ 37%]
+........................................................................ [ 50%]
+........................................................................ [ 62%]
+........................................................................ [ 75%]
+........................................................................ [ 87%]
+........................................................................ [100%]
+=============================== warnings summary ===============================
+tests/test_threat_model_surfaces.py::test_import_surface_taxonomy_malformed_line_is_refused
+tests/test_threat_model_surfaces.py::test_import_surface_byte_caps_are_enforced
+tests/test_threat_model_surfaces.py::test_download_surface_digest_header_matches_body
+tests/test_threat_model_surfaces.py::test_dataset_surface_extension_allowlist
+tests/test_threat_model_surfaces.py::test_deletion_surface_bulk_delete_reports_per_id_outcomes
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:245: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_threat_model_surfaces.py: 10 warnings
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:4576: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/test_threat_model_surfaces.py::test_import_surface_taxonomy_malformed_line_is_refused
+tests/test_threat_model_surfaces.py::test_import_surface_byte_caps_are_enforced
+tests/test_threat_model_surfaces.py::test_download_surface_digest_header_matches_body
+tests/test_threat_model_surfaces.py::test_dataset_surface_extension_allowlist
+tests/test_threat_model_surfaces.py::test_deletion_surface_bulk_delete_reports_per_id_outcomes
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:250: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/test_tuner.py::TestRandomSearch::test_search_scores_and_refits_the_best
+tests/test_tuner.py::TestRandomSearch::test_on_trial_progress_payloads
+tests/test_tuner.py::TestTPESearch::test_search_scores_a_learnable_surface
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (700) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_tuner.py::TestRandomSearch::test_failed_trials_are_recorded_not_fatal
+tests/test_tuner.py::TestRandomSearch::test_failed_trials_are_recorded_not_fatal
+tests/test_tuner.py::TestRandomSearch::test_failed_trials_are_recorded_not_fatal
+tests/test_tuner.py::TestRandomSearch::test_failed_trials_are_recorded_not_fatal
+tests/test_tuner.py::TestRandomSearch::test_failed_trials_are_recorded_not_fatal
+tests/test_tuner.py::TestRandomSearch::test_failed_trials_are_recorded_not_fatal
+tests/test_tuner.py::TestRandomSearch::test_failed_trials_are_recorded_not_fatal
+tests/test_tuner.py::TestRandomSearch::test_failed_trials_are_recorded_not_fatal
+tests/test_tuner.py::TestRandomSearch::test_failed_trials_are_recorded_not_fatal
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (50) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_tuner.py::TestRandomSearch::test_classification_objective
+tests/test_tuner.py::TestRandomSearch::test_classification_objective
+tests/test_tuner.py::TestRandomSearch::test_classification_objective
+tests/test_tuner.py::TestTPESearch::test_startup_trials_reproduce_random_search
+tests/test_tuner.py::TestTPESearch::test_startup_trials_reproduce_random_search
+tests/test_tuner.py::TestTPESearch::test_startup_trials_reproduce_random_search
+tests/test_tuner.py::TestTPESearch::test_startup_trials_reproduce_random_search
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (300) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_tuner.py: 54 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (1) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_tuner.py: 48 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (3) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_tuner.py: 39 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (9) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_tuner.py::TestResourceBounds::test_the_declared_grid_sizes_a_real_hyperband
+tests/test_tuner.py::TestResourceBounds::test_the_declared_grid_sizes_a_real_hyperband
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (333) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_tuner.py::TestTPESearch::test_determinism_twin
+tests/test_tuner.py::TestTPESearch::test_determinism_twin
+tests/test_tuner.py::TestTPESearch::test_determinism_twin
+tests/test_tuner.py::TestTPESearch::test_determinism_twin
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (200) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/test_viz.py::TestUnsupervisedPlots::test_manifold_scatter_three_colour_modes
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/manifold/_isomap.py:383: UserWarning: The number of connected components of the neighbors graph is 3 > 1. Completing the graph to fit Isomap might be slow. Increase the number of neighbors to avoid this issue.
+    self._fit_transform(X)
+
+tests/test_viz.py::TestUnsupervisedPlots::test_manifold_scatter_three_colour_modes
+tests/test_viz.py::TestUnsupervisedPlots::test_manifold_scatter_three_colour_modes
+tests/test_viz.py::TestUnsupervisedPlots::test_manifold_scatter_three_colour_modes
+  /home/z/.venv/lib/python3.12/site-packages/scipy/sparse/_index.py:108: SparseEfficiencyWarning: Changing the sparsity structure of a csr_matrix is expensive. lil and dok are more efficient.
+    self._set_intXint(row, col, x.flat[0])
+
+tests/test_viz_md_plots.py::TestPlotMDCorrelation::test_constant_series_nan_disclosure
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2897: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[:, None]
+
+tests/test_viz_md_plots.py::TestPlotMDCorrelation::test_constant_series_nan_disclosure
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2898: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[None, :]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[gate] leg=t-v files=16 rc=0 duration=52s log=/home/z/my-project/scratch/p27_r479_gate_t-v.txt

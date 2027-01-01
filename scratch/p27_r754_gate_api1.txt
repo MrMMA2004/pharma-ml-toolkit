@@ -1,0 +1,159 @@
+........................................................................ [ 13%]
+........................................................................ [ 26%]
+........................................................................ [ 39%]
+........................................................................ [ 52%]
+........................................................................ [ 65%]
+........................................................................ [ 78%]
+........................................................................ [ 91%]
+.................................................                        [100%]
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    self.loader.exec_module(module)
+
+tests/api/test_ad_highdim.py: 13 warnings
+tests/api/test_amr.py: 33 warnings
+tests/api/test_amr_i18n.py: 4 warnings
+tests/api/test_artifact_provenance.py: 15 warnings
+tests/api/test_chemistry_catalog.py: 9 warnings
+tests/api/test_chemistry_sa_score.py: 17 warnings
+tests/api/test_compute_scheduler.py: 4 warnings
+tests/api/test_datasets_endpoint.py: 14 warnings
+tests/api/test_dependency_error_mapping.py: 6 warnings
+tests/api/test_dl_efficiency.py: 7 warnings
+tests/api/test_dl_semi_generative.py: 41 warnings
+tests/api/test_docking_campaign.py: 4 warnings
+tests/api/test_docking_import.py: 18 warnings
+tests/api/test_docking_spacing.py: 2 warnings
+tests/api/test_export_contract_audit.py: 17 warnings
+tests/api/test_generative_selfies.py: 8 warnings
+tests/api/test_md_hbond.py: 13 warnings
+tests/api/test_md_rdf.py: 13 warnings
+tests/api/test_ml_export_e2e.py: 9 warnings
+tests/api/test_ml_pdf_reports.py: 5 warnings
+tests/api/test_ml_registry.py: 10 warnings
+tests/api/test_model_evaluation.py: 30 warnings
+tests/api/test_new_chart_routes_smoke.py: 6 warnings
+tests/api/test_penetration_security.py: 47 warnings
+tests/api/test_pharmacogenomics.py: 15 warnings
+tests/api/test_pkpd_nlme.py: 7 warnings
+tests/api/test_repurposing.py: 10 warnings
+tests/api/test_samples.py: 25 warnings
+tests/api/test_statplots_imported_dataset.py: 10 warnings
+tests/api/test_system_diagnostics.py: 19 warnings
+tests/api/test_system_telemetry.py: 9 warnings
+tests/api/test_visualization_chem.py: 16 warnings
+tests/api/test_visualization_stat_matrix.py: 14 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:256: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+tests/api/test_ad_highdim.py: 26 warnings
+tests/api/test_amr.py: 66 warnings
+tests/api/test_amr_i18n.py: 8 warnings
+tests/api/test_artifact_provenance.py: 30 warnings
+tests/api/test_chemistry_catalog.py: 18 warnings
+tests/api/test_chemistry_sa_score.py: 34 warnings
+tests/api/test_compute_scheduler.py: 8 warnings
+tests/api/test_datasets_endpoint.py: 28 warnings
+tests/api/test_dependency_error_mapping.py: 12 warnings
+tests/api/test_dl_efficiency.py: 14 warnings
+tests/api/test_dl_semi_generative.py: 82 warnings
+tests/api/test_docking_campaign.py: 8 warnings
+tests/api/test_docking_import.py: 36 warnings
+tests/api/test_docking_spacing.py: 4 warnings
+tests/api/test_export_contract_audit.py: 34 warnings
+tests/api/test_generative_selfies.py: 16 warnings
+tests/api/test_md_hbond.py: 26 warnings
+tests/api/test_md_rdf.py: 26 warnings
+tests/api/test_ml_export_e2e.py: 18 warnings
+tests/api/test_ml_pdf_reports.py: 10 warnings
+tests/api/test_ml_registry.py: 20 warnings
+tests/api/test_model_evaluation.py: 60 warnings
+tests/api/test_new_chart_routes_smoke.py: 12 warnings
+tests/api/test_penetration_security.py: 94 warnings
+tests/api/test_pharmacogenomics.py: 30 warnings
+tests/api/test_pkpd_nlme.py: 14 warnings
+tests/api/test_repurposing.py: 20 warnings
+tests/api/test_samples.py: 50 warnings
+tests/api/test_statplots_imported_dataset.py: 20 warnings
+tests/api/test_system_diagnostics.py: 38 warnings
+tests/api/test_system_telemetry.py: 18 warnings
+tests/api/test_visualization_chem.py: 32 warnings
+tests/api/test_visualization_stat_matrix.py: 28 warnings
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/api/test_ad_highdim.py: 13 warnings
+tests/api/test_amr.py: 33 warnings
+tests/api/test_amr_i18n.py: 4 warnings
+tests/api/test_artifact_provenance.py: 15 warnings
+tests/api/test_chemistry_catalog.py: 9 warnings
+tests/api/test_chemistry_sa_score.py: 17 warnings
+tests/api/test_compute_scheduler.py: 4 warnings
+tests/api/test_datasets_endpoint.py: 14 warnings
+tests/api/test_dependency_error_mapping.py: 6 warnings
+tests/api/test_dl_efficiency.py: 7 warnings
+tests/api/test_dl_semi_generative.py: 41 warnings
+tests/api/test_docking_campaign.py: 4 warnings
+tests/api/test_docking_import.py: 18 warnings
+tests/api/test_docking_spacing.py: 2 warnings
+tests/api/test_export_contract_audit.py: 17 warnings
+tests/api/test_generative_selfies.py: 8 warnings
+tests/api/test_md_hbond.py: 13 warnings
+tests/api/test_md_rdf.py: 13 warnings
+tests/api/test_ml_export_e2e.py: 9 warnings
+tests/api/test_ml_pdf_reports.py: 5 warnings
+tests/api/test_ml_registry.py: 10 warnings
+tests/api/test_model_evaluation.py: 30 warnings
+tests/api/test_new_chart_routes_smoke.py: 6 warnings
+tests/api/test_penetration_security.py: 47 warnings
+tests/api/test_pharmacogenomics.py: 15 warnings
+tests/api/test_pkpd_nlme.py: 7 warnings
+tests/api/test_repurposing.py: 10 warnings
+tests/api/test_samples.py: 25 warnings
+tests/api/test_statplots_imported_dataset.py: 10 warnings
+tests/api/test_system_diagnostics.py: 19 warnings
+tests/api/test_system_telemetry.py: 9 warnings
+tests/api/test_visualization_chem.py: 16 warnings
+tests/api/test_visualization_stat_matrix.py: 14 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:263: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/api/test_ad_highdim.py: 4 warnings
+tests/api/test_model_evaluation.py: 6 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2830: UserWarning: X does not have valid feature names, but SimpleImputer was fitted with feature names
+    warnings.warn(
+
+tests/api/test_artifact_provenance.py: 10 warnings
+tests/api/test_export_contract_audit.py: 8 warnings
+tests/api/test_penetration_security.py: 2 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/viz/figures.py:717: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+    ax.legend(loc="best")
+
+tests/api/test_dl_semi_generative.py::TestSemiSupervisedRoutes::test_train_with_mask_fraction_and_predict_path
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2823: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+tests/api/test_samples.py::TestWorkflowUsability::test_datasets_workflow_profiles_the_demo_library
+tests/api/test_samples.py::TestWorkflowUsability::test_datasets_workflow_profiles_the_demo_library
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/data_profiling.py:78: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+    parsed = pd.to_datetime(sample, errors="coerce")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[gate] leg=api1 files=34 rc=0 duration=492s log=/home/z/my-project/scratch/p27_r754_gate_api1.txt

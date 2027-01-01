@@ -1,0 +1,52 @@
+  /**
+   * Persian twin of ``demoDataSection`` (a real translation; the
+   * machine tokens — examples/data, PK/PD, SMILES, sha256 — stay
+   * Latin inside the Persian prose; the catalog's own titles,
+   * filenames, descriptions, targets and cleanup notes, the sample
+   * ids, the kind ids, the row/column/line counts, the SMILES
+   * payloads, the backend error strings and the byte units stay
+   * machine page-local; the numerals stay machine; the caller's
+   * heading override stays caller-owned).
+   */
+  demoDataSection: {
+    headingDefault: "داده‌هایِ نمونه",
+    descriptionA: "نمونه‌داده‌هایی که همراهِ خودِ برنامه عرضه می‌شوند (پرونده‌هایِ ",
+    descriptionB: "ِ خودِ پس‌زمینه) — نخست پیش‌نمایش بگیرید، سپس یکی را در این گردش‌کار بارگذاری کنید. هیچ داده‌ای از آنِ شما هرگز جایگزین نمی‌شود.",
+    refreshAria: "تازه‌سازیِ فهرستِ نمونه‌ها",
+    catalogFailedTemplate: "فهرست شکست خورد: {0}",
+    loadingCatalog: "در حالِ بارگذاریِ فهرستِ نمونه‌ها…",
+    noDemoData: "نمونه‌ای نیست",
+    emptyWorkspace: "هنوز هیچ نمونه‌داده‌ای به این فضای کاری نمی‌رسد",
+    previewButton: "پیش‌نمایش",
+    hidePreview: "پنهان‌کردنِ پیش‌نمایش",
+    loadingBusy: "در حالِ بارگذاری…",
+    confirmLoad: "تأییدِ بارگذاری",
+    cancelAria: "لغوِ بارگذاریِ نمونه",
+    cancel: "لغو",
+    loadDemo: "بارگذاریِ نمونه",
+    unavailable: "در دسترس نیست",
+    kindTabular: "جدول ← مجموعه‌داده",
+    kindSeries: "سری ← آرایه‌هایِ PK/PD",
+    kindLibrary: "کتابخانه ← فهرستِ SMILES",
+    kindTextFile: "پرونده ← محتوا",
+    targetTemplate: " · هدف {0}",
+    confirmTabular: "این پرونده را از طریقِ موتورِ درون‌ریزیِ خودِ پس‌زمینه به‌عنوانِ یک رکوردِ تازهٔ مجموعه‌داده درون‌ریزی می‌کند — هیچ چیزِ متعلق به شما جایگزین نمی‌شود؛ مجموعه‌داده‌هایِ نمونهٔ بارگذاری‌شده در میزکارِ مجموعه‌داده‌ها قابلِ حذف‌اند.",
+    confirmSeries: "دو ستونِ عددیِ پرونده را به‌صورتِ آرایه‌هایِ زمان/غلظت که فرم‌هایِ این گردش‌کار می‌گیرند می‌رساند — هیچ چیزی ثبت یا جایگزین نمی‌شود.",
+    confirmLibrary: "ستون‌هایِ نام + SMILES پرونده را به‌صورتِ فهرستی که ورودی‌هایِ این گردش‌کار می‌گیرند می‌رساند — هیچ چیزی ثبت یا جایگزین نمی‌شود.",
+    confirmTextFile: "محتوایِ پرونده را واژه‌به‌واژه (با sha256 سنجاق‌شده) برایِ گذرهایِ چسباندنِ این گردش‌کار می‌رساند — هیچ چیزی ثبت یا جایگزین نمی‌شود.",
+    loadFailedTemplate: "بارگذاری شکست خورد: {0}",
+    previewFailedTemplate: "پیش‌نمایش شکست خورد: {0}",
+    resultTabularTemplate: "مجموعه‌دادهٔ {0} ثبت شد",
+    resultSeriesTemplate: "{0} نقطهٔ زمان/غلظت تحویل شد",
+    resultLibraryTemplate: "{0} ترکیب (نام + SMILES) تحویل شد",
+    resultTextFileTemplate: "{0} از محتوایِ {1} تحویل شد ({2} خط)",
+    copied: "کپی شد",
+    copyContent: "کپیِ محتوا در کلیپ‌بورد",
+    clipboardUnavailable: "کلیپ‌بورد در دسترس نیست — متن را دستی انتخاب کنید",
+    loadingPreview: "در حالِ بارگذاریِ پیش‌نمایشِ خام…",
+    textPreviewTemplate: "{0} خط در مجموع؛ نخست {1}:",
+    textPreviewTruncatedTemplate: "{0} خط در مجموع؛ نخست {1} (بریده):",
+    framePreviewTemplate: "{0} ردیف × {1} ستون — سرِ خام:",
+    framePreviewTruncatedTemplate: "{0} ردیف × {1} ستون — سرِ خام (نخست {2}):",
+    moreColumnsTemplate: "+{0} بیشتر",
+  },

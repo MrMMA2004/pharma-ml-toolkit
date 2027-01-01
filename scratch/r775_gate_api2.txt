@@ -1,0 +1,30 @@
+........................................................................ [  8%]
+........................................................................ [ 17%]
+........................................................................ [ 26%]
+........................................................................ [ 35%]
+.....s.................................................................. [ 44%]
+........................................................................ [ 53%]
+........................................................................ [ 61%]
+........................................................................ [ 70%]
+........................................................................ [ 79%]
+........................................................................ [ 88%]
+........................................................................ [ 97%]
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    self.loader.exec_module(module)
+
+tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_on_the_demo_frame
+tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_on_the_demo_frame
+tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_on_the_demo_frame
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:783: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (120) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+tests/api/test_runs.py::TestCompletedRun::test_requested_hyperparameters_and_seed_are_recorded
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+    warnings.warn(depr_msg, FutureWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[gate] leg=api2 files=46 rc=0 duration=302s log=/home/z/my-project/scratch/r772_gate_api2.txt

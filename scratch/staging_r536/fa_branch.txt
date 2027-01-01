@@ -1,0 +1,21 @@
+  /**
+   * Persian twin of ``mlAdMethodCatalog`` (a real translation; the
+   * machine tokens — the method entry point names, the engine names,
+   * the default parameter keys, the route, Williams — stay Latin
+   * inside the Persian prose; every registry VALUE the card renders
+   * stays machine in the component, page-local, never localized).
+   */
+  mlAdMethodCatalog: {
+    title: "کاتالوگِ روش‌های دامنهٔ کاربرد",
+    description: "پاسخِ خودِ رجیستری — چهار نقطهٔ ورودِ AD با موتورهایِ پس‌زمینه و پارامترهایِ پیش‌فرضشان، ستون‌هایِ مشترکِ نتیجه و ستون‌هایِ خودِ نمودارِ Williams. انتخاب‌گرهایِ روشِ کارت‌هایِ AD در بالا در برابرِ همین بررسی می‌شوند، هرگز برعکس.",
+    readButton: "خواندنِ کاتالوگ",
+    readingLabel: "در حالِ خواندن…",
+    tableLabel: "نقطه‌هایِ ورودِ AD",
+    headerEntryPoint: "نقطهٔ ورود",
+    headerBackendEngine: "موتورِ پس‌زمینه",
+    headerDefaults: "پیش‌فرض‌ها",
+    resultColumnsLabel: "ستون‌هایِ مشترکِ نتیجه",
+    williamsColumnsLabel: "ستون‌هایِ نمودارِ Williams",
+    busyState: "در حالِ خواندنِ کاتالوگِ AD…",
+    emptyState: "کاتالوگ را بخوانید تا پاسخِ زندهٔ رجیستری برایِ چهار مسیرِ تحلیل دیده شود (مسیرها، موتورها، پیش‌فرض‌ها، ستون‌هایِ نتیجه).",
+  },

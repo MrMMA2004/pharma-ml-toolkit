@@ -1,0 +1,5 @@
+
+> pharmaml-studio-frontend@1.2.301 typecheck
+> tsc --noEmit
+
+sh: 1: tsc: not found

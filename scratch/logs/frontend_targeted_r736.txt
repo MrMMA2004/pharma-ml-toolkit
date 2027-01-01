@@ -1,0 +1,332 @@
+
+added 217 packages in 8s
+
+> pharmaml-studio-frontend@1.2.301 test
+> vitest run --testTimeout=30000 --hookTimeout=30000 src/features/ml/__tests__/RsmLane.test.tsx src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx src/features/datasets/__tests__/DatasetsVisualize.i18n.test.tsx src/features/datasets/__tests__/DatasetsPage.test.tsx
+
+
+ RUN  v5.1.2 /home/z/my-project/pharma-ml-toolkit/frontend
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ ✓ src/features/datasets/__tests__/DatasetsPage.test.tsx (44 tests) 3651ms
+ ❯ src/features/ml/__tests__/RsmLane.test.tsx (9 tests | 1 failed) 2185ms
+   ❯ the Experimental Design & Response Surface lane of the Machine Learning workspace (9)
+     ✓ renders the stage with the registry vocabulary and the factor editor 234ms
+     ✓ generates a design and renders the run table with the assumptions 243ms
+     ✓ runs the demo fit round trip and renders the coefficient surface 118ms
+     ✓ renders the prediction round trip with the zone vocabulary 131ms
+     ✓ renders the contour round trip through the Plotly lane 109ms
+     ✓ renders the desirability optimisation round trip 107ms
+     ✓ surfaces the backend's own hard 422 verbatim through the banner 58ms
+     ✓ gates an invalid factor row client-side — no request fires 80ms
+     × exports the fitted bundle through the joblib artifact lane 1103ms
+Not implemented: navigation to another Document
+ ✓ src/features/datasets/__tests__/DatasetsVisualize.i18n.test.tsx (9 tests) 942ms
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx (7 tests) 627ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/ml/__tests__/RsmLane.test.tsx > the Experimental Design & Response Surface lane of the Machine Learning workspace > exports the fitted bundle through the joblib artifact lane
+TestingLibraryElementError: Found multiple elements with the text: /rsm-rsm-test000001\.joblib/
+
+Here are the matching elements:
+
+Ignored nodes: comments, script, style
+[36m<p[39m
+  [33mclass[39m=[32m"mt-1 text-xs text-[var(--color-muted-foreground)]"[39m
+[36m>[39m
+  [0martifact rsm-rsm-test000001.joblib · 4096 B · digest ab12cd34ef56ab12…[0m
+[36m</p>[39m
+
+Ignored nodes: comments, script, style
+[36m<p[39m
+  [33mclass[39m=[32m"text-xs text-[var(--color-muted-foreground)]"[39m
+[36m>[39m
+  [0mrsm-rsm-test000001.joblib[0m
+  [0m · [0m
+  [0mapplication/octet-stream[0m
+[36m</p>[39m
+
+(If this is intentional, then use the `*AllBy*` variant of the query (like `queryAllByText`, `getAllByText`, or `findAllByText`)).
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8"[39m
+      [33mdata-workflow[39m=[32m"machine-learning"[39m
+    [36m>[39m
+      [36m<header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative inline-block"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"text-3xl font-bold tracking-tight text-[var(--color-foreground)]"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33maria-expanded[39m=[32m"false"[39m
+              [33maria-haspopup[39m=[32m"menu"[39m
+              [33mclass[39m=[32m"inline-flex items-center gap-2 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"[39m
+              [33mtitle[39m=[32m"Machine Learning — show sections"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mMachine Learning[0m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-chevron-down h-5 w-5 shrink-0 text-[var(--color-muted-foreground)] transition-transform"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"m6 9 6 6 6-6"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+          [36m</h1>[39m
+        [36m</div>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"mt-1 text-sm text-[var(--color-muted-foreground)]"[39m
+        [36m>[39m
+          [0mSelect Dataset → Target & Features → Preprocess → Configure Split/CV → Select Algorithm → Configure Hyperparameters → Train → Evaluate → Compare → Applicability Domain → Explainability & Uncertainty → Export — with the specialist modeling lanes (ADMET, DTI, repurposing, drug response, pharmacogenomics, multi-objective, workflow builder, semi-supervised, multi-response, experimental design) and the catalog annexes.[0m
+        [36m</p>[39m
+      [36m</header>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3"[39m
+        [33mdata-workflow-boundary[39m=[32m"true"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"lucide lucide-circle-alert mt-0.5 h-4 w-4 shrink-0 text-[var(--color-foreground)]"[39m
+          [33mfill[39m=[32m"none"[39m
+          [33mheight[39m=[32m"24"[39m
+          [33mstroke[39m=[32m"currentColor"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"2"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"24"[39m
+          [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+        [36m>[39m
+          [36m<circle[39m
+            [33mcx[39m=[32m"12"[39m
+            [33mcy[39m=[32m"12"[39m
+            [33mr[39m=[32m"10"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"12"[39m
+            [33mx2[39m=[32m"12"[39m
+            [33my1[39m=[32m"8"[39m
+            [33my2[39m=[32m"12"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"12"[39m
+            [33mx2[39m=[32m"12.01"[39m
+            [33my1[39m=[32m"16"[39m
+            [33my2[39m=[32m"16"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-xs leading-relaxed text-[var(--color-muted-foreground)]"[39m
+        [36m>[39m
+          [0mResearch modeling only — a fitted model is only as good as its split and its applicability domain: trust predictions inside the domain, treat extrapolation as a hypothesis rather than a result, and never use these outputs for clinical or regulatory decisions.[0m
+        [36m</p>[39m
+      [36m</div>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"Machine Learning stages"[39m
+        [33mclass[39m=[32m"mt-5 flex flex-wrap items-center gap-2"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mOverview[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"[39m
+          [33mtitle[39m=[32m"Pick the prepared dataset — the session registry, one dataset selected."[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"font-semibold"[39m
+          [36m>[39m
+            [0m1[0m
+            [0m · [0m
+            [0mSelect Dataset[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"[39m
+          [33mtitle[39m=[32m"The read-only target and feature columns, from the registered dataset's own loader policy."[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"font-semibold"[39m
+          [36m>[39m
+            [0m2[0m
+            [0m · [0m
+            [0mTarget & Features[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-n...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8"[39m
+      [33mdata-workflow[39m=[32m"machine-learning"[39m
+    [36m>[39m
+      [36m<header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative inline-block"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"text-3xl font-bold tracking-tight text-[var(--color-foreground)]"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33maria-expanded[39m=[32m"false"[39m
+              [33maria-haspopup[39m=[32m"menu"[39m
+              [33mclass[39m=[32m"inline-flex items-center gap-2 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"[39m
+              [33mtitle[39m=[32m"Machine Learning — show sections"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mMachine Learning[0m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-chevron-down h-5 w-5 shrink-0 text-[var(--color-muted-foreground)] transition-transform"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"m6 9 6 6 6-6"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+          [36m</h1>[39m
+        [36m</div>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"mt-1 text-sm text-[var(--color-muted-foreground)]"[39m
+        [36m>[39m
+          [0mSelect Dataset → Target & Features → Preprocess → Configure Split/CV → Select Algorithm → Configure Hyperparameters → Train → Evaluate → Compare → Applicability Domain → Explainability & Uncertainty → Export — with the specialist modeling lanes (ADMET, DTI, repurposing, drug response, pharmacogenomics, multi-objective, workflow builder, semi-supervised, multi-response, experimental design) and the catalog annexes.[0m
+        [36m</p>[39m
+      [36m</header>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3"[39m
+        [33mdata-workflow-boundary[39m=[32m"true"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"lucide lucide-circle-alert mt-0.5 h-4 w-4 shrink-0 text-[var(--color-foreground)]"[39m
+          [33mfill[39m=[32m"none"[39m
+          [33mheight[39m=[32m"24"[39m
+          [33mstroke[39m=[32m"currentColor"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"2"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"24"[39m
+          [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+        [36m>[39m
+          [36m<circle[39m
+            [33mcx[39m=[32m"12"[39m
+            [33mcy[39m=[32m"12"[39m
+            [33mr[39m=[32m"10"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"12"[39m
+            [33mx2[39m=[32m"12"[39m
+            [33my1[39m=[32m"8"[39m
+            [33my2[39m=[32m"12"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"12"[39m
+            [33mx2[39m=[32m"12.01"[39m
+            [33my1[39m=[32m"16"[39m
+            [33my2[39m=[32m"16"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-xs leading-relaxed text-[var(--color-muted-foreground)]"[39m
+        [36m>[39m
+          [0mResearch modeling only — a fitted model is only as good as its split and its applicability domain: trust predictions inside the domain, treat extrapolation as a hypothesis rather than a result, and never use these outputs for clinical or regulatory decisions.[0m
+        [36m</p>[39m
+      [36m</div>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"Machine Learning stages"[39m
+        [33mclass[39m=[32m"mt-5 flex flex-wrap items-center gap-2"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mOverview[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"[39m
+          [33mtitle[39m=[32m"Pick the prepared dataset — the session registry, one dataset selected."[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"font-semibold"[39m
+          [36m>[39m
+            [0m1[0m
+            [0m · [0m
+            [0mSelect Dataset[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"[39m
+          [33mtitle[39m=[32m"The read-only target and feature columns, from the registered dataset's own loader policy."[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"font-semibold"[39m
+          [36m>[39m
+            [0m2[0m
+            [0m · [0m
+            [0mTarget & Features[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-n...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/features/ml/__tests__/RsmLane.test.tsx:989:20
+    987|     });
+    988|     expect(
+    989|       await screen.findByText(/rsm-rsm-test000001\.joblib/),
+       |                    ^
+    990|     ).toBeInTheDocument();
+    991|     expect(screen.getByText(/4096 B/)).toBeInTheDocument();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 68 passed (69)
+   Start at  10:12:51
+   Duration  12.85s (tests 60%, transform 16%, environment 14%, import 7%, setup 3%)
+
+    Isolate  4 workers spawned · ~541ms startup each (spawn + environment, per file)
+             at least ~1.62s faster with isolate: false — reuses workers across files instead of one per file
+
+
+> pharmaml-studio-frontend@1.2.301 typecheck
+> tsc --noEmit
+

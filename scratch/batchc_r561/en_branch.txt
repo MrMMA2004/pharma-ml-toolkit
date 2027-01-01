@@ -1,0 +1,38 @@
+  /**
+   * part27 Phase 6 (r561 — the thirty-rounds firing continuing, the
+   * firing's final lane) — the Visualization page-body's Inspect
+   * stage lane rides the live locale through this branch: the
+   * verdict card's title and description, the stat verdict's
+   * two-slot summary template, the VIZ-4 echo's one-slot aria
+   * template, the interactive branch's three-slot summary template
+   * with the sha256 digest template, the express row-cap note and
+   * the exported-figure aria, the table branch's one-slot summary
+   * template, the report branch's title/figures summary template
+   * with the stages template, and the honest empty state. The
+   * English values are byte-identical to the stage's pre-flight
+   * literals (the JSX `&apos;` entities and the multi-line prose
+   * normalized to the rendered characters — the frozen anchors in
+   * the twin); every VALUE stays machine — the figure/trace
+   * vocabulary (the stat kind, the trace_types, the traces/express
+   * source), the stats dict's own keys and numbers (the column
+   * names from the backend), the sha256 fingerprint and the byte
+   * count, the 5000-row cap number, the report's own title, stages
+   * and figure count, the request keys, and the backend's own route
+   * paths — so only the chrome localizes; the Persian is a real
+   * translation under the flight-1 rules (the machine tokens stay
+   * Latin inside the Persian prose).
+   */
+  vizInspect: {
+    resultTitle: "The result",
+    resultDescription: "Every number below is the backend's own verdict — the statplots stats dict (type-aware, bounded), the report's own stages and figure count. Nothing is client-side imputed.",
+    statSummaryTemplate: "{0} stats — {1} points",
+    statEchoAriaTemplate: "the {0} figure's own arrays, inline",
+    interactiveSummaryTemplate: "interactive figure — {0} trace(s) · {1} · {2} lane",
+    interactiveDigestTemplate: "sha256 {0}… · {1} B — byte-identical across identical requests (the engine's determinism pin)",
+    rowCapNote: " · the express lane capped the frame at 5000 rows",
+    interactiveExportAria: "the exported interactive figure's own traces, inline",
+    tableSummaryTemplate: "table — {0} rows",
+    reportSummaryTemplate: "report “{0}” · {1} figures",
+    reportStagesTemplate: "stages: {0}",
+    emptyState: "generate a figure first (stage four)",
+  },

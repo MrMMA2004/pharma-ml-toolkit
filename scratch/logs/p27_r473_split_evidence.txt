@@ -1,0 +1,12 @@
+R473 rsm.py split evidence
+orig lines=2037
+boundaries: doc_close=86 imports=88-101 all=103-128 core=130-1172 desc_banner=1175-1177 desc=1175-2037
+CORE_EXPORT_TO_DESC=['ALPHA_TYPES', 'FactorSpec', 'GOALS', 'MAX_CONSTRAINTS', 'MAX_DESIGN_RUNS', 'MAX_FACTORS', 'MAX_GRID_POINTS', 'MAX_RESPONSES', 'MIN_FACTORS', 'MIN_GRID_POINTS', 'ResponseSurfaceBundle', '_MAX_SEED', '_factorial_rows', 'build_design', 'build_terms', 'model_matrix']
+runtime=['ALPHA_TYPES', 'FactorSpec', 'GOALS', 'MAX_CONSTRAINTS', 'MAX_DESIGN_RUNS', 'MAX_FACTORS', 'MAX_GRID_POINTS', 'MAX_RESPONSES', 'MIN_FACTORS', 'MIN_GRID_POINTS', 'ResponseSurfaceBundle', '_MAX_SEED', '_factorial_rows', 'build_design', 'build_terms', 'model_matrix'] doctest_only=[]
+core_needs=['platform', 'time', 'dataclass', 'field', 'Any', 'np', 'pd', 'scipy', 'matrix_rank', 'sps', '_qr_pivot'] desc_needs=['Any', 'Literal', 'np', 'pd', 'minimize'] core_dataclass=True desc_dataclass=False
+core_public=18 desc_public=6 probed_privates=['_DEMO_COEFS', '_d_value', '_individual_desirability', '_validate_goals']
+core half verbatim: VERBATIM-OK sha=06ca309ccc9a9694
+desirability half verbatim: VERBATIM-OK sha=5a13a946bb07bf59
+__all__ verbatim in hub: VERBATIM-OK sha=54b2583cbb151d67
+hub=158 core=1076 desc=909 __all__=24
+doctest lines old=0 new=0

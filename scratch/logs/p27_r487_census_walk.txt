@@ -1,0 +1,4 @@
+files 2384 totalLines 714084 dirs 221 bytes 176445624
+[r487 census walk — the local mirror of the dev-server fresh API walk] pre-ship measured
+files 2384 totalLines 714086 dirs 221 bytes 176467027
+pre-ship: files 2384 totalLines 714084 | post-ship terminal above

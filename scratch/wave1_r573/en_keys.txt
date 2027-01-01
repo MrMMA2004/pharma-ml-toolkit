@@ -1,0 +1,21 @@
+# branch: dlGnn
+    explainMethodAria: "the explain method",
+    graphsToExplainAria: "the graphs to explain",
+    itersLabel: "iters (optimizer methods)",
+    labelsInputLabel: "labels (pgexplainer only — JSON list)",
+
+# branch: dlMpnn
+    molecularDatasetAria: "the molecular lane's dataset",
+    smilesColumnAria: "the SMILES column",
+    smilesPredictAria: "the SMILES to predict",
+
+# branch: dlSequence
+    cnnSourceAria: "cnn source",
+    cnnTaskAria: "cnn task",
+    workflowArtifactsTitle: "Deep-learning workflow artifacts",
+
+# branch: dlAutoencoder
+    latentDimAria: "autoencoder latent dim",
+
+# branch: dlSelectDataset
+    requestFailedPrefix: "Request failed:",

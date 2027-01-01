@@ -1,0 +1,59 @@
+{
+ "openers": [
+  [
+   "1",
+   "Select Dataset",
+   "the session registry, one dataset selected"
+  ],
+  [
+   "2",
+   "Validate",
+   "read-only, from the registered dataset's own loader policy"
+  ],
+  [
+   "3",
+   "Preprocess",
+   "the torch estimator's own standardisation, fitted on the training rows"
+  ],
+  [
+   "4",
+   "Select Architecture",
+   "the live torch catalog, task-matched"
+  ],
+  [
+   "5",
+   "Configure Model",
+   "the architecture overrides (hidden layers, dropout, activation, batchnorm)"
+  ],
+  [
+   "6",
+   "Configure Training",
+   "epochs, batch size, optimiser, early stopping, the validation split, seed, device"
+  ],
+  [
+   "7",
+   "Train",
+   "job mode — the torch network's own fit, tracked live"
+  ],
+  [
+   "8",
+   "Monitor",
+   "the live loss and validation curves — the REAL per-epoch telemetry"
+  ],
+  [
+   "9",
+   "Evaluate — Inspect Predictions",
+   "the SINGLE session prediction path, dataset mode, sync"
+  ],
+  [
+   "10",
+   "Visualize",
+   "the loss-curve figure artifact through the real export stack"
+  ],
+  [
+   "11",
+   "Save Checkpoint / Export",
+   "the joblib bundle with the metadata sidecar + the digest-verified table export"
+  ]
+ ]
+}

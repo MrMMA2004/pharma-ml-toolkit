@@ -1,0 +1,32 @@
+# branch: systemLedger — the r585 aria-label lane (wave 3)
+#
+# part27 Phase 6 (r585 — the aria-label long tail, the thirty-rounds
+# firing r562-r591): the Introduction page's studio database section
+# rides its two chrome literals — the region's own aria label
+# ("Studio database") and the restore input's prose placeholder
+# ("backup artifact id", a noun-phrase hint naming what to type, never
+# a value example). The page file bound nothing before this lane (the
+# region genuinely had no binding), so the section binds the page's
+# most-local branch judged honestly: the systemLedger cluster — the
+# startup-recovery notice rendered INSIDE this section already rides
+# systemLedger.startupRecovery, the branch's own jobCenter prose
+# already cross-references the studio database card as the durable
+# counterpart of the session ledger, and every other database-stage
+# card rides the same cluster or its sibling branches. The keys land
+# as a new studioDatabase SUB-BRANCH of systemLedger (the r582
+# auditTrail nested-append precedent for the cluster's growth — a flat
+# append would shape-mix the three-sub-branch cluster).
+#
+# Splice: inside the ``systemLedger`` branch of en.ts, after the
+# ``startupRecovery`` sub-branch's closing brace (the last member of
+# the cluster), before systemLedger's own closing brace. English
+# values byte-identical to the page's pre-flight literals; every
+# VALUE around them stays machine (the database path/name/schema/
+# journal/integrity tokens, the table counts, the persisted job rows,
+# the backup artifact id/size/sha256). The section's remaining prose
+# (the status line, the card titles, the buttons, the sr-only restore
+# label) is NOT this lane's — it stays page-local until its own lane.
+    studioDatabase: {
+      sectionAria: "Studio database",
+      restoreIdPlaceholder: "backup artifact id",
+    },

@@ -1,0 +1,189 @@
+"""r762 — the trained-model import lane (the save/import/apply ask).
+
+The user's ask: a section that SAVES the trained model (the artifacts'
+export lane already rides ``pharmaml.ml.persistence.save_model``) and
+another section that IMPORTS a trained model and applies it to a NEW
+dataset.  This suite pins the import lane's contract end-to-end:
+
+* a real round trip — fit → ``save_model`` → ``POST /api/v1/ml/import``
+  → the registry → ``POST /api/v1/ml/predict`` on a freshly
+  registered dataset (the apply-to-new-dataset flow, one lane);
+* the honesty rails — a non-PharmaML joblib, a bundle without its
+  feature contract, a bundle with a task the predict lane cannot
+  serve, a wrong-suffix upload: each the typed 422 with its own words,
+  never a silent failure;
+* the version-skew warning rides the answer verbatim (never silently).
+"""
+
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sklearn.linear_model import Ridge
+
+from pharmaml.api import create_app
+from pharmaml.ml.persistence import save_model
+
+TEST_TOKEN = "test-session-token-0123456789"
+
+
+@pytest.fixture()
+def client():
+    app = create_app(token=TEST_TOKEN)
+    with TestClient(app, base_url="http://127.0.0.1") as tc:
+        yield tc
+
+
+def auth_headers():
+    return {"X-Session-Token": TEST_TOKEN}
+
+
+def _ridge_bundle(tmp_path: Path, **overrides) -> bytes:
+    """A REAL fitted Ridge bundle saved through the persistence engine."""
+    model = Ridge(alpha=1.0)
+    X = [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0], [3.0, 3.0]]
+    y = [0.0, 1.0, 2.0, 3.0]
+    model.fit(X, y)
+    kwargs = {
+        "features": ["a", "b"],
+        "task": "regression",
+        "best_params": {"alpha": 1.0},
+        "metrics": {"cv_mean": 0.99},
+        "target": "c",
+    }
+    kwargs.update(overrides)
+    target = tmp_path / "ridge.joblib"
+    save_model(
+        model,
+        target,
+        name="ridge-import-test",
+        **kwargs,
+    )
+    return target.read_bytes()
+
+
+def _register_dataset(client, csv_text: str) -> str:
+    response = client.post(
+        "/api/v1/datasets",
+        headers=auth_headers(),
+        files={"file": ("new_batch.csv", csv_text.encode("utf-8"), "text/csv")},
+        data={"mode": "sync", "target": "c"},
+    )
+    assert response.status_code == 200, response.text
+    return response.json()["dataset"]["dataset_id"]
+
+
+def test_import_round_trip_then_predict_on_new_dataset(
+    client, tmp_path: Path
+):
+    """THE user flow: import a saved model, apply it to a new dataset."""
+    bundle = _ridge_bundle(tmp_path)
+    response = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={"file": ("ridge.joblib", bundle, "application/octet-stream")},
+    )
+    assert response.status_code == 200, response.text
+    answer = response.json()
+    assert answer["imported"] is True
+    view = answer["model"]
+    assert view["name"] == "ridge-import-test"
+    assert view["task"] == "regression"
+    assert view["features"] == ["a", "b"]
+    assert view["dataset_id"] is None
+    assert answer["bundle"]["target"] == "c"
+    assert answer["bundle"]["best_params"] == {"alpha": 1.0}
+    assert answer["bundle"]["metrics"]["cv_mean"] == 0.99
+    assert answer["version_warning"] is None
+
+    # the apply lane: a NEW registered dataset (a,b,c) predicted on
+    csv = "a,b,c\n4.0,4.0,4.0\n5.0,5.0,5.0\n6.0,6.0,6.0\n7.0,7.0,7.0\n"
+    dataset_id = _register_dataset(client, csv)
+    predict = client.post(
+        "/api/v1/ml/predict",
+        headers=auth_headers(),
+        json={"model_id": view["model_id"], "dataset_id": dataset_id},
+    )
+    assert predict.status_code == 200, predict.text
+    payload = predict.json()
+    assert payload["n_rows"] == 4
+    assert len(payload["predictions"]) == 4
+    assert "evaluation" in payload  # the target rides the new dataset
+
+
+def test_import_refuses_the_wrong_suffix(client):
+    response = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={"file": ("model.txt", b"not a bundle", "text/plain")},
+    )
+    assert response.status_code == 422
+    assert ".joblib/.pkl" in response.json()["detail"]
+
+
+def test_import_refuses_a_non_pharmaml_joblib(client):
+    import joblib
+
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = Path(tmp) / "junk.joblib"
+        joblib.dump({"junk": 1}, raw)
+        response = client.post(
+            "/api/v1/ml/import",
+            headers=auth_headers(),
+            files={"file": ("junk.joblib", raw.read_bytes(), "application/octet-stream")},
+        )
+    assert response.status_code == 422
+    assert "not a PharmaML model bundle" in response.json()["detail"]
+
+
+def test_import_refuses_a_bundle_without_the_feature_contract(
+    client, tmp_path: Path
+):
+    bundle = _ridge_bundle(tmp_path, features=None)
+    response = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={"file": ("ridge.joblib", bundle, "application/octet-stream")},
+    )
+    assert response.status_code == 422
+    assert "feature contract" in response.json()["detail"]
+
+
+def test_import_refuses_a_task_the_predict_lane_cannot_serve(
+    client, tmp_path: Path
+):
+    bundle = _ridge_bundle(tmp_path, task="autoencoder")
+    response = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={"file": ("ridge.joblib", bundle, "application/octet-stream")},
+    )
+    assert response.status_code == 422
+    assert "'autoencoder'" in response.json()["detail"]
+
+
+def test_import_round_trips_the_version_skew_warning(client, tmp_path: Path):
+    """A bundle whose recorded sklearn version differs from the runtime
+    imports WITH the explicit warning — never silently, never refused."""
+    bundle = _ridge_bundle(tmp_path)
+    import joblib
+
+    with tempfile.TemporaryDirectory() as tmp:
+        staged = Path(tmp) / "skewed.joblib"
+        bundle_dict = joblib.load(__import__("io").BytesIO(bundle))
+        bundle_dict["metadata"]["sklearn_version"] = "0.0.0-fake"
+        joblib.dump(bundle_dict, staged, compress=3)
+        skewed = staged.read_bytes()
+    response = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={"file": ("skewed.joblib", skewed, "application/octet-stream")},
+    )
+    assert response.status_code == 200, response.text
+    warning = response.json()["version_warning"]
+    assert warning is not None
+    assert "0.0.0-fake" in warning
+    assert "re-validate" in warning

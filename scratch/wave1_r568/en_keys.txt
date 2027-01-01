@@ -1,0 +1,32 @@
+# branch: mlMultiresponse — the r568 aria-label lane (wave 1)
+#
+# part27 Phase 6 (r568 — the aria-label long tail, the thirty-rounds
+# firing continuing): the multi-response regression stage's sixteen
+# aria-labelled controls ride the live locale — the fourteen static
+# labels (strategy, base estimator, missing strategy, dataset, cv folds,
+# test size, random seed, group column, target weights, preprocess,
+# target scaling, residual target, predict rows, predict model id) plus
+# the two per-column checkbox templates (feature column / target
+# column with the machine column names in the {0} slots). English
+# values byte-identical to the page's pre-flight aria literals; the
+# Persian is a real translation (the CV machine token stays Latin
+# inside the Persian prose). The predict-rows textarea's JSON
+# placeholder is a pure machine VALUE — untouched, no key staged for
+# it. Spliced inside the ``mlMultiresponse`` branch of en.ts (45 keys
+# pre-splice, 61 post-splice).
+    strategyAria: "multiresponse strategy",
+    baseEstimatorAria: "multiresponse base estimator",
+    missingStrategyAria: "multiresponse missing strategy",
+    datasetAria: "multiresponse dataset",
+    cvFoldsAria: "multiresponse cv folds",
+    testSizeAria: "multiresponse test size",
+    randomSeedAria: "multiresponse random seed",
+    groupColumnAria: "multiresponse group column",
+    targetWeightsAria: "multiresponse target weights",
+    preprocessAria: "multiresponse preprocess",
+    targetScalingAria: "multiresponse target scaling",
+    residualTargetAria: "multiresponse residual target",
+    predictRowsAria: "multiresponse predict rows",
+    predictModelIdAria: "multiresponse predict model id",
+    featureColumnAriaTemplate: "feature column {0}",
+    targetColumnAriaTemplate: "target column {0}",

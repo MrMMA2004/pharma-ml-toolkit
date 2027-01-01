@@ -1,0 +1,195 @@
+............F.FF......F..sFF............................................ [ 38%]
+F...........F..F..F..F..F............................................... [ 77%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+___________ TestSessionReportContract.test_session_report_round_trip ___________
+tests/test_web_parity.py:464: in test_session_report_round_trip
+    _run([BUN, "run", "scratch/probe_session_report_127.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_127.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_127.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+________ TestSessionReportSections.test_collector_section_control_pins _________
+tests/test_web_parity.py:583: in test_collector_section_control_pins
+    _run([BUN, "run", "scratch/probe_session_report_131.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_131.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_131.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+___ TestSessionReportSections.test_bridge_composes_the_surgery_image_section ___
+tests/test_web_parity.py:624: in test_bridge_composes_the_surgery_image_section
+    payload = json.loads(Path("/tmp/sr_payload_131.json").read_text())
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/tmp/sr_payload_131.json'
+___________ TestSessionReportOrder.test_collector_walking_order_pins ___________
+tests/test_web_parity.py:762: in test_collector_walking_order_pins
+    _run([BUN, "run", "scratch/probe_session_report_132.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_132.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_132.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+___________ TestSessionReportPreview.test_figure_sketch_bounds_pins ____________
+tests/test_web_parity.py:888: in test_figure_sketch_bounds_pins
+    _run([BUN, "run", "scratch/probe_session_report_133.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+______ TestSessionReportPreview.test_preview_caps_and_section_stream_pins ______
+tests/test_web_parity.py:913: in test_preview_caps_and_section_stream_pins
+    _run([BUN, "run", "scratch/probe_session_report_133.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+____________ TestSessionReportInspect.test_trace_inspect_text_pins _____________
+tests/test_web_parity.py:2005: in test_trace_inspect_text_pins
+    _run([BUN, "run", "scratch/probe_session_report_134.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_134.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_134.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+_______________ TestPreviewContentsTwin.test_the_derivation_pins _______________
+tests/test_web_parity.py:2290: in test_the_derivation_pins
+    _run([BUN, "run", "scratch/probe_session_report_137.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_137.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_137.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+________________ TestPreviewContentsCensus.test_the_census_pins ________________
+tests/test_web_parity.py:2373: in test_the_census_pins
+    _run([BUN, "run", "scratch/probe_session_report_138.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_138.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_138.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+________ TestPreviewContentsSpotlight.test_the_legs_and_confession_pin _________
+tests/test_web_parity.py:2449: in test_the_legs_and_confession_pin
+    _run([BUN, "run", "scratch/probe_session_report_139.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_139.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_139.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+___________ TestPreviewKeyboardSpotlight.test_the_keyboard_map_pins ____________
+tests/test_web_parity.py:2538: in test_the_keyboard_map_pins
+    _run([BUN, "run", "scratch/probe_session_report_140.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_140.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_140.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+_____ TestLigandReportContract.test_the_collector_walks_the_ligands_group ______
+tests/test_web_parity.py:2615: in test_the_collector_walks_the_ligands_group
+    _run([BUN, "run", "scratch/probe_session_report_r30a.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_r30a.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_r30a.ts'], returncode=1, stdout='', ...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+=========================== short test summary info ============================
+FAILED tests/test_web_parity.py::TestSessionReportContract::test_session_report_round_trip
+FAILED tests/test_web_parity.py::TestSessionReportSections::test_collector_section_control_pins
+FAILED tests/test_web_parity.py::TestSessionReportSections::test_bridge_composes_the_surgery_image_section
+FAILED tests/test_web_parity.py::TestSessionReportOrder::test_collector_walking_order_pins
+FAILED tests/test_web_parity.py::TestSessionReportPreview::test_figure_sketch_bounds_pins
+FAILED tests/test_web_parity.py::TestSessionReportPreview::test_preview_caps_and_section_stream_pins
+FAILED tests/test_web_parity.py::TestSessionReportInspect::test_trace_inspect_text_pins
+FAILED tests/test_web_parity.py::TestPreviewContentsTwin::test_the_derivation_pins
+FAILED tests/test_web_parity.py::TestPreviewContentsCensus::test_the_census_pins
+FAILED tests/test_web_parity.py::TestPreviewContentsSpotlight::test_the_legs_and_confession_pin
+FAILED tests/test_web_parity.py::TestPreviewKeyboardSpotlight::test_the_keyboard_map_pins
+FAILED tests/test_web_parity.py::TestLigandReportContract::test_the_collector_walks_the_ligands_group
+
+[gate] leg=w-z files=7 rc=1 duration=176s log=/home/z/my-project/scratch/p27_r470_gate_w-z.txt

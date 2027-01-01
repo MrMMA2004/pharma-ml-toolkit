@@ -1,0 +1,76 @@
+  /**
+   * part27 Phase 6 (r547 — the thirty-rounds firing continuing) — the
+   * Molecular Dynamics page-body's Inspect stage lane rides the live
+   * locale through this branch: the stage card's title and description,
+   * the metric-bundle summary template with its first/last-suffixed row
+   * templates, the contact-map & PCA block's title and unavailable
+   * fallback, the rmsf curve card with its note, the g(r) card's
+   * five-slot header with its normalization note, the dihedral card
+   * with its table headers, the `.xvg` stats card, the ANM card, the
+   * standalone-PCA card with its preview note and the two chart
+   * titles, the H-bond card's six-slot header with its zero-timeline
+   * note and pairs empty verdict, the PLIF card with its census
+   * headers and honest-zero verdict, the CV card with its COLVAR
+   * reveal, the study block's title templates, and the pre-run empty
+   * state. The English values are byte-identical to the stage's
+   * pre-flight literals (the JSX `&apos;`/`&amp;` entities normalized
+   * to the rendered characters — the frozen anchors in the twin);
+   * every VALUE stays machine — the analysis names
+   * (trajectory-metrics, xvg-stats, enm, pca, hbond, plif, cv, study),
+   * the trajectory vocabulary (the rmsd/rmsf/Rg/native-contact series
+   * names, the counts, the cutoffs in Å and deg, the source-lane
+   * tokens, the chart axis labels), the backend's own route paths
+   * (/analyze, /xvg, /enm, /pca, /hbond, /plif, /cv, /study) and
+   * metric keys (n_frames, n_atoms, rmsf_max, contact_map.n_pairs,
+   * pca.explained_variance_ratio[i], mean/std/cv, the PLIF
+   * interaction families) — so only the chrome localizes; the Persian
+   * is a real translation under the flight-1 rules (RMSD, RMSF, Rg,
+   * PCA, ANM, g(r), r_max, `.xvg`, H-bond, salt-bridge, hbond, COLVAR,
+   * PLUMED, PRINT, CV, MD-4 stay Latin inside the Persian prose).
+   */
+  mdInspect: {
+    title: "Analysis results",
+    description: "Every number below is the backend's own verdict — RMSD / RMSF / Rg / native-contact series, the contact-map occupancy summary, the PCA explained variance; the study lane adds its own summary block. Nothing is client-side imputed.",
+    bundleSummaryTemplate: "metric bundle summary ({0} lane)",
+    firstLastRowTemplate: "{0} first / last",
+    lastRowTemplate: "{0} last",
+    contactPcaTitle: "contact map & PCA",
+    pcaUnavailableFallback: "unavailable for this trajectory",
+    rmsfCurveTitleTemplate: "RMSF per atom (Å) — {0} atoms",
+    rmsfCurveNote: "the engine's rmsf is per-atom (the synthetic lane carries N/CA/C per residue) — the x axis is the atom index, the flexible-loop amplification the trajectory was built with is the curve's own verdict",
+    rdfTitleTemplate: "g(r) — time-averaged over {0} frames · groups {1}/{2} atoms · {3} bins · r_max {4} Å",
+    rdfNote: "the engine's own finite-system normalization (the r_max reference sphere, no periodic box); the groups may overlap — a self g(r) honestly includes its zero-distance pairs.",
+    dihedralTitleTemplate: "dihedral distributions — {0} selected torsion(s), per-frame series + histograms",
+    dihedralAtomsHeader: "atoms",
+    dihedralFirstLastHeader: "first / last (deg)",
+    dihedralMinMaxHeader: "min / max",
+    xvgTitleTemplate: "`.xvg` series — {0} · {1} points",
+    anmTitleTemplate: "ANM fluctuations — {0} atoms · cutoff {1} Å · gamma {2}",
+    anmAtomHeader: "atom",
+    anmFluctuationHeader: "fluctuation",
+    pcaTitleTemplate: "trajectory PCA — {0} · {1} frames × {2} components",
+    pcaFrameHeader: "frame",
+    pcaPreviewNoteTemplate: "{0} rows total · the first {1} shown (the export carries every row)",
+    pcaProjectionTitle: "PC1 × PC2 projection — one marker per frame",
+    pcaVarianceTitle: "explained variance ratio per component",
+    hbondTitleTemplate: "H-bond / salt-bridge timeline — {0} lane · {1} frames × {2} atoms · cutoffs {3} Å / {4} deg / {5} Å",
+    hbondMeanMinMaxLabel: "hbond mean / min / max",
+    saltBridgeMeanLabel: "salt-bridge mean",
+    donorHeader: "donor",
+    acceptorHeader: "acceptor",
+    framesHeader: "frames",
+    occupancyHeader: "occupancy",
+    hbondZeroNoteTemplate: "the engine honestly answers a zero timeline — no donor-acceptor pair satisfies the {0} Å / {1} deg criterion in any frame (the flat zero line is the verdict, never an error)",
+    hbondEmptyState: "no donor-acceptor pair held a bond under the cutoffs — the engine's own verdict",
+    plifTitleTemplate: "interaction fingerprint — {0} frames · {1} ligand rows × {2} protein rows ({3} lane, the engine's own order)",
+    plifLigandHeader: "ligand row",
+    plifProteinHeader: "protein row",
+    plifInteractionHeader: "interaction",
+    plifEmptyState: "no interaction family registered in any frame — the engine's own honest zero verdict",
+    cvTitleTemplate: "collective variables — {0} CVs over {1} frames ({2} declarations, {3} lane)",
+    cvColvarSummary: "the COLVAR text (PLUMED's own PRINT output)",
+    studyTitleTemplate: "study “{0}” · seed {1}",
+    studyRdfTitleTemplate: "the study's g(r) (MD-4 include, {0} frames averaged)",
+    studyDihedralTitle: "the study's dihedral histograms (MD-4 include)",
+    emptyState: "run an analysis first (stage four)",
+  },

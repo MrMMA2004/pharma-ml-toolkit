@@ -1,0 +1,2 @@
+$ eslint .
+[BABEL] Note: The code generator has deoptimised the styling of /home/z/.fe-r466/pharma-ml-toolkit/frontend/src/types/api.d.ts as it exceeds the max of 500KB.

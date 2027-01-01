@@ -1,0 +1,42 @@
+........................................................................ [ 12%]
+........................................................................ [ 24%]
+...........F............................................................ [ 37%]
+......................................F................................. [ 49%]
+........................................................................ [ 62%]
+........................................................................ [ 74%]
+........................................................................ [ 86%]
+........................................................................ [ 99%]
+....                                                                     [100%]
+=================================== FAILURES ===================================
+__ TestTheLocaleCompleteness.test_the_temperature_keys_exist_in_both_locales ___
+tests/test_phase17_consistency.py:197: in test_the_temperature_keys_exist_in_both_locales
+    assert "cpuTemperatureUnavailable:" in doc
+E   assert 'cpuTemperatureUnavailable:' in 'import type { WorkspaceId } from "@/app/workspaces";\nimport type { SettingsErrorCode } from "@/services/settings/typ...e build.\nconst _errorCodeCoverage: Record<SettingsErrorCode, string> = en.settingsErrors;\nvoid _errorCodeCoverage;\n'
+_________________________ test_version_carriers_agree __________________________
+tests/test_phase6_readiness.py:69: in test_version_carriers_agree
+    assert versions["CHANGELOG.md leads with"] == versions["VERSION"]
+E   AssertionError: assert '1.2.307' == '1.2.308'
+E     
+E     - 1.2.308
+E     ?       ^
+E     + 1.2.307
+E     ?       ^
+=============================== warnings summary ===============================
+../../pml-venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /home/z/pml-venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_phase6_observability_durability.py::TestRestoreBundleGuards::test_duplicate_entries_are_rejected
+  /home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/zipfile/__init__.py:1650: UserWarning: Duplicate name: 'studio.db'
+    return self._open_to_write(zinfo, force_zip64=force_zip64)
+
+tests/test_probability_calibration.py: 17 warnings
+  /home/z/pml-venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+    warnings.warn(depr_msg, FutureWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_phase17_consistency.py::TestTheLocaleCompleteness::test_the_temperature_keys_exist_in_both_locales
+FAILED tests/test_phase6_readiness.py::test_version_carriers_agree - Assertio...
+
+[gate] leg=p files=35 rc=1 duration=90s log=/home/z/my-project/scratch/r762_gate_p.txt

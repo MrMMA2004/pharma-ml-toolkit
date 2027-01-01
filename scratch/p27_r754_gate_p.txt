@@ -1,0 +1,32 @@
+........................................................................ [ 15%]
+..F........................F............................................ [ 31%]
+........................................................................ [ 46%]
+........................................................................ [ 62%]
+........................................................................ [ 77%]
+........................................................................ [ 93%]
+...............................                                          [100%]
+=================================== FAILURES ===================================
+__________ TestMol2ImportLane.test_the_mime_and_i18n_lists_carry_mol2 __________
+tests/test_phase11_consistency.py:57: in test_the_mime_and_i18n_lists_carry_mol2
+    assert '"chemical/x-mol2"' in _read(IMPORT_ROUTE)
+E   assert '"chemical/x-mol2"' in '"""``/api/v1/docking`` — the Docking workspace\'s API surface over the\nREAL backend (part10\'s row four).\n\n* ``GET...\n        )\n    return {\n        "campaign_id": campaign_id,\n        "census": _census_view(campaign_dir),\n    }\n'
+E    +  where '"""``/api/v1/docking`` — the Docking workspace\'s API surface over the\nREAL backend (part10\'s row four).\n\n* ``GET...\n        )\n    return {\n        "campaign_id": campaign_id,\n        "census": _census_view(campaign_dir),\n    }\n' = _read(PosixPath('/home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/routes/docking.py'))
+__ TestSharedExportSaveLane.test_only_the_download_service_writes_object_urls __
+tests/test_phase15_16_consistency.py:150: in test_only_the_download_service_writes_object_urls
+    assert offenders == ["services/artifacts/download.ts"]
+E   AssertionError: assert ['components/.../download.ts'] == ['services/ar.../download.ts']
+E     
+E     At index 0 diff: 'components/charts/FigureFamilyLane.tsx' != 'services/artifacts/download.ts'
+E     Left contains one more item: 'services/artifacts/download.ts'
+E     Use -v to get more diff
+=============================== warnings summary ===============================
+tests/test_probability_calibration.py: 17 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py:1556: FutureWarning: 'C' was deprecated in version 1.10 and will be removed in 1.14. Use alpha instead. Note that setting the new parameter alpha=1/C gives the same results as the old C. You can avoid this warning by setting alpha and leaving C to its default.
+    warnings.warn(depr_msg, FutureWarning)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_phase11_consistency.py::TestMol2ImportLane::test_the_mime_and_i18n_lists_carry_mol2
+FAILED tests/test_phase15_16_consistency.py::TestSharedExportSaveLane::test_only_the_download_service_writes_object_urls
+
+[gate] leg=p files=23 rc=1 duration=104s log=/home/z/my-project/scratch/p27_r754_gate_p.txt

@@ -1,0 +1,25 @@
+#808 id=50193692748 event=push status=completed conclusion=failure
+jobs: 200
+  'Studio frontend': failure
+    step 7 'Type-check and build the offline Studio frontend' -> failure
+  'GitHub page': success
+  'Web console': success
+  'Windows bundled engine smoke': success
+  'Studio MD': success
+  'Python 3.10': success
+  'Studio browser smoke': failure
+    step 6 'Build the Studio frontend' -> failure
+  'Wheel installs cleanly': success
+  'API surface (tests/api)': success
+  'Windows docking integration (synthetic)': success
+  'Generative SA': success
+  'scikit-learn 1.8.0': success
+  'Docstring examples': success
+  'Python 3.13 (experimental, non-gating)': success
+  'Chemistry and docking preparation': success
+  'Docker image builds and runs': success
+  'Python 3.12': success
+  'scikit-learn 1.3.0': success
+  'NSIS hook syntax': success
+  'Python 3.11': success
+  'scikit-learn 1.5.2': success

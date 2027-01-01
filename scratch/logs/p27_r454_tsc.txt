@@ -1,0 +1,743 @@
+$ cd /home/z/my-project/pharma-ml-toolkit/frontend && bun run typecheck
+$ tsc --noEmit
+src/app/__tests__/App.test.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/app/__tests__/App.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/app/__tests__/App.test.tsx(3,42): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/app/__tests__/App.test.tsx(19,42): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/app/__tests__/App.test.tsx(20,24): error TS2347: Untyped function calls may not accept type arguments.
+src/app/__tests__/StartupGate.test.tsx(1,37): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/app/__tests__/StartupGate.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/app/__tests__/StartupGate.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/app/__tests__/StartupGate.test.tsx(25,42): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/app/__tests__/StartupGate.test.tsx(26,24): error TS2347: Untyped function calls may not accept type arguments.
+src/app/__tests__/stage_d_width_guard.test.tsx(3,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/app/__tests__/workspaces.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/artifacts/__tests__/WorkflowArtifactsCard.test.tsx(1,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/artifacts/__tests__/WorkflowArtifactsCard.test.tsx(2,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/artifacts/__tests__/WorkflowArtifactsCard.test.tsx(3,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/artifacts/__tests__/WorkflowArtifactsCard.test.tsx(41,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/components/artifacts/__tests__/WorkflowArtifactsCard.test.tsx(42,24): error TS2347: Untyped function calls may not accept type arguments.
+src/components/artifacts/__tests__/WorkflowArtifactsCard.test.tsx(49,49): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/components/artifacts/__tests__/WorkflowArtifactsCard.test.tsx(50,24): error TS2347: Untyped function calls may not accept type arguments.
+src/components/brand/__tests__/MineralMark.test.tsx(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/brand/__tests__/MineralMark.test.tsx(2,24): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/charts/__tests__/PlotlyFigure.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/charts/__tests__/PlotlyFigure.test.tsx(2,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/datasets/__tests__/BulkActionBar.test.tsx(1,42): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/datasets/__tests__/BulkActionBar.test.tsx(2,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/datasets/__tests__/BulkActionBar.test.tsx(3,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/datasets/__tests__/BulkActionBar.test.tsx(137,18): error TS7006: Parameter 'row' implicitly has an 'any' type.
+src/components/datasets/__tests__/BulkActionBar.test.tsx(140,18): error TS7006: Parameter 'row' implicitly has an 'any' type.
+src/components/demo/__tests__/DemoDataSection.test.tsx(1,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/demo/__tests__/DemoDataSection.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/demo/__tests__/DemoDataSection.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/docking/GridBoxViewer.tsx(42,24): error TS2307: Cannot find module 'three' or its corresponding type declarations.
+src/components/docking/GridBoxViewer.tsx(43,31): error TS2307: Cannot find module 'three/addons/controls/OrbitControls.js' or its corresponding type declarations.
+src/components/docking/GridBoxViewer.tsx(371,28): error TS7006: Parameter 'child' implicitly has an 'any' type.
+src/components/docking/__tests__/GridBoxViewer.test.tsx(29,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/docking/__tests__/GridBoxViewer.test.tsx(30,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/docking/__tests__/GridBoxViewer.test.tsx(31,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/evaluation/__tests__/EvaluationCharts.test.tsx(26,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/evaluation/__tests__/EvaluationCharts.test.tsx(27,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/evaluation/__tests__/EvaluationCharts.test.tsx(28,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/evaluation/__tests__/EvaluationCharts.test.tsx(566,37): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/components/help/__tests__/HelpTerm.test.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/help/__tests__/HelpTerm.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/help/__tests__/HelpTerm.test.tsx(3,65): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/inputs/__tests__/DeviceSelector.test.tsx(1,42): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/inputs/__tests__/DeviceSelector.test.tsx(2,51): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/inputs/__tests__/DeviceSelector.test.tsx(107,26): error TS7006: Parameter 'option' implicitly has an 'any' type.
+src/components/inputs/__tests__/DeviceSelector.test.tsx(122,13): error TS7006: Parameter 'option' implicitly has an 'any' type.
+src/components/inputs/__tests__/DeviceSelector.test.tsx(223,13): error TS7006: Parameter 'option' implicitly has an 'any' type.
+src/components/inputs/__tests__/SuggestedTextValueInput.test.tsx(1,42): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/inputs/__tests__/SuggestedTextValueInput.test.tsx(2,43): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/inputs/__tests__/SuggestedTextValueInput.test.tsx(3,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/inputs/__tests__/SuggestedValueInput.test.tsx(1,42): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/inputs/__tests__/SuggestedValueInput.test.tsx(2,43): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/layout/WorkspaceNav.tsx(1,24): error TS2307: Cannot find module 'motion/react' or its corresponding type declarations.
+src/components/layout/__tests__/BackToTop.test.tsx(13,48): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/layout/__tests__/BackToTop.test.tsx(14,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/layout/__tests__/BackToTop.test.tsx(15,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/molecular3d/Molecule3D.tsx(28,24): error TS2307: Cannot find module 'three' or its corresponding type declarations.
+src/components/molecular3d/Molecule3D.tsx(29,31): error TS2307: Cannot find module 'three/addons/controls/OrbitControls.js' or its corresponding type declarations.
+src/components/molecular3d/Molecule3D.tsx(127,12): error TS2339: Property 'position' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(129,12): error TS2339: Property 'position' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(149,21): error TS2339: Property 'position' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(150,19): error TS2339: Property 'position' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(175,10): error TS2339: Property 'material' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(391,12): error TS2339: Property 'material' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(402,12): error TS2339: Property 'scale' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(403,12): error TS2339: Property 'position' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(481,46): error TS2339: Property 'position' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(488,44): error TS2339: Property 'position' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(489,44): error TS2339: Property 'position' does not exist on type 'AtomMesh'.
+src/components/molecular3d/Molecule3D.tsx(490,44): error TS2339: Property 'position' does not exist on type 'AtomMesh'.
+src/components/quality/__tests__/DataQualityCard.test.tsx(23,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/quality/__tests__/DataQualityCard.test.tsx(24,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/quality/__tests__/DataQualityCard.test.tsx(25,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/registry/__tests__/ModelRegistry.report.test.tsx(14,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/registry/__tests__/ModelRegistry.report.test.tsx(15,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/registry/__tests__/ModelRegistry.report.test.tsx(16,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/registry/__tests__/ModelRegistry.test.tsx(30,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/registry/__tests__/ModelRegistry.test.tsx(31,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/registry/__tests__/ModelRegistry.test.tsx(32,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/runs/__tests__/RunLineage.g7g9.test.tsx(20,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/runs/__tests__/RunLineage.g7g9.test.tsx(21,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/runs/__tests__/RunLineage.g7g9.test.tsx(22,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/runs/__tests__/RunLineage.test.tsx(25,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/runs/__tests__/RunLineage.test.tsx(26,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/runs/__tests__/RunLineage.test.tsx(27,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/settings/__tests__/ExecutionPresets.test.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/settings/__tests__/ExecutionPresets.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/settings/__tests__/ExecutionPresets.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/settings/__tests__/JobCompletionToasts.test.tsx(1,37): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/settings/__tests__/JobCompletionToasts.test.tsx(2,65): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/settings/__tests__/SettingsPanel.test.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/settings/__tests__/SettingsPanel.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/settings/__tests__/SettingsPanel.test.tsx(3,50): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/system/__tests__/AuditTrailCard.test.tsx(18,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/system/__tests__/AuditTrailCard.test.tsx(19,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/system/__tests__/AuditTrailCard.test.tsx(20,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/system/__tests__/CapabilityCensusCard.detail.test.tsx(18,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/system/__tests__/CapabilityCensusCard.detail.test.tsx(19,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/system/__tests__/CapabilityCensusCard.detail.test.tsx(20,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/system/__tests__/CapabilityCensusCard.test.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/system/__tests__/CapabilityCensusCard.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/system/__tests__/CapabilityCensusCard.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/system/__tests__/DatabasePreferences.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/system/__tests__/DatabasePreferences.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/system/__tests__/DatabasePreferences.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/system/__tests__/DatabasePreferences.test.tsx(42,46): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/components/system/__tests__/DatabasePreferences.test.tsx(44,11): error TS2347: Untyped function calls may not accept type arguments.
+src/components/system/__tests__/DatabasePreferences.verify.test.tsx(19,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/system/__tests__/DatabasePreferences.verify.test.tsx(20,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/system/__tests__/DatabasePreferences.verify.test.tsx(21,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/system/__tests__/DiagnosticsCard.test.tsx(25,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/system/__tests__/DiagnosticsCard.test.tsx(26,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/system/__tests__/DiagnosticsCard.test.tsx(27,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/system/__tests__/JobCenterCard.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/system/__tests__/JobCenterCard.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/system/__tests__/JobCenterCard.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/system/__tests__/ResourceMonitor.test.tsx(24,57): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/system/__tests__/ResourceMonitor.test.tsx(25,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/system/__tests__/ResourceMonitor.test.tsx(26,65): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/system/__tests__/StartupRecoveryNotice.test.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/system/__tests__/StartupRecoveryNotice.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/system/__tests__/StartupRecoveryNotice.test.tsx(3,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/training/__tests__/LossCurveChart.test.tsx(17,40): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/training/__tests__/LossCurveChart.test.tsx(18,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/training/__tests__/LossCurveChart.test.tsx(19,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/training/__tests__/LossCurveChart.test.tsx(143,27): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/components/ui/__tests__/atoms.test.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/ui/__tests__/atoms.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/ui/__tests__/atoms.test.tsx(3,42): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/workflow/__tests__/WorkflowSectionSearch.test.tsx(1,51): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/workflow/__tests__/WorkflowSectionSearch.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/workflow/__tests__/WorkflowSectionSearch.test.tsx(3,42): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/workflow/__tests__/WorkflowShell.test.tsx(1,51): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/components/workflow/__tests__/WorkflowShell.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/components/workflow/__tests__/WorkflowShell.test.tsx(3,42): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/components/workflow/__tests__/WorkflowShell.test.tsx(245,23): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx(29,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx(30,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx(31,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx(27,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx(28,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx(29,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.genomeUpload.test.tsx(26,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.genomeUpload.test.tsx(27,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.genomeUpload.test.tsx(28,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.test.tsx(33,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.test.tsx(34,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.test.tsx(35,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.test.tsx(222,62): error TS7006: Parameter 'els' implicitly has an 'any' type.
+src/features/bacteriology/__tests__/BacteriologyPage.test.tsx(416,8): error TS7006: Parameter 'b' implicitly has an 'any' type.
+src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx(20,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx(21,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx(22,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx(241,32): error TS7006: Parameter 'el' implicitly has an 'any' type.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(1,60): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(98,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(103,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(130,51): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(132,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(176,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(177,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(1771,14): error TS7006: Parameter 'node' implicitly has an 'any' type.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(1977,18): error TS7006: Parameter 'node' implicitly has an 'any' type.
+src/features/datasets/__tests__/DatasetsPage.test.tsx(2113,18): error TS7006: Parameter 'node' implicitly has an 'any' type.
+src/features/datasets/__tests__/DescriptorCatalogPanel.test.tsx(1,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/datasets/__tests__/DescriptorCatalogPanel.test.tsx(2,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx(1,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx(66,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx(67,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx(88,51): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx(89,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx(100,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx(101,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/CnnAutoencoderLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/CnnAutoencoderLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/dl/__tests__/CnnAutoencoderLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/CnnAutoencoderLane.test.tsx(62,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/CnnAutoencoderLane.test.tsx(64,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/CnnAutoencoderLane.test.tsx(93,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/CnnAutoencoderLane.test.tsx(95,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/DLPagePlumbing.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/DLPagePlumbing.test.tsx(2,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/DLPagePlumbing.test.tsx(29,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/DLPagePlumbing.test.tsx(30,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/DLPagePlumbing.test.tsx(41,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/DLPagePlumbing.test.tsx(42,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/DeviceSelectorLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/DeviceSelectorLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/dl/__tests__/DeviceSelectorLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/DeviceSelectorLane.test.tsx(46,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/DeviceSelectorLane.test.tsx(48,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/DeviceSelectorLane.test.tsx(74,44): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/DeviceSelectorLane.test.tsx(76,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/DeviceSelectorLane.test.tsx(266,11): error TS7006: Parameter 'option' implicitly has an 'any' type.
+src/features/dl/__tests__/EfficiencyLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/EfficiencyLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/dl/__tests__/EfficiencyLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/EfficiencyLane.test.tsx(59,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/EfficiencyLane.test.tsx(61,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/EfficiencyLane.test.tsx(87,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/EfficiencyLane.test.tsx(89,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/EvaluateStageCharts.test.tsx(29,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/EvaluateStageCharts.test.tsx(30,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/dl/__tests__/EvaluateStageCharts.test.tsx(31,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/EvaluateStageCharts.test.tsx(60,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/EvaluateStageCharts.test.tsx(62,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/EvaluateStageCharts.test.tsx(91,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/EvaluateStageCharts.test.tsx(93,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/GnnExplainLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/GnnExplainLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/dl/__tests__/GnnExplainLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/GnnExplainLane.test.tsx(64,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/GnnExplainLane.test.tsx(66,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/GnnExplainLane.test.tsx(94,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/GnnExplainLane.test.tsx(96,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/GnnLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/GnnLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/dl/__tests__/GnnLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/GnnLane.test.tsx(65,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/GnnLane.test.tsx(67,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/GnnLane.test.tsx(94,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/GnnLane.test.tsx(100,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/GnnLane.test.tsx(209,23): error TS18046: 'option' is of type 'unknown'.
+src/features/dl/__tests__/GnnLane.test.tsx(214,23): error TS18046: 'option' is of type 'unknown'.
+src/features/dl/__tests__/MpnnLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/MpnnLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/dl/__tests__/MpnnLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/MpnnLane.test.tsx(60,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/MpnnLane.test.tsx(62,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/ResultExplainabilityLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/ResultExplainabilityLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/dl/__tests__/ResultExplainabilityLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/ResultExplainabilityLane.test.tsx(59,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/ResultExplainabilityLane.test.tsx(61,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/ResultExplainabilityLane.test.tsx(90,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/ResultExplainabilityLane.test.tsx(92,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/ResultExplainabilityLane.test.tsx(305,38): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/features/dl/__tests__/ResultExplainabilityLane.test.tsx(308,36): error TS7006: Parameter 't' implicitly has an 'any' type.
+src/features/dl/__tests__/ResultExplainabilityLane.test.tsx(334,9): error TS18046: 'label' is of type 'unknown'.
+src/features/dl/__tests__/StageDSuggestedInputs.test.tsx(1,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/StageDSuggestedInputs.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/dl/__tests__/StageDSuggestedInputs.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/StageDSuggestedInputs.test.tsx(53,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/StageDSuggestedInputs.test.tsx(55,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/TuneLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/TuneLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/dl/__tests__/TuneLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/dl/__tests__/TuneLane.test.tsx(65,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/TuneLane.test.tsx(67,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/TuneLane.test.tsx(94,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/dl/__tests__/TuneLane.test.tsx(96,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/dl/__tests__/dlStageNav.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/dl/__tests__/dlStageNav.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/BadResidueLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/BadResidueLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/BadResidueLane.test.tsx(4,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/BadResidueLane.test.tsx(33,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/BadResidueLane.test.tsx(35,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/CampaignLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/CampaignLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/CampaignLane.test.tsx(4,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/CampaignLane.test.tsx(55,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/CampaignLane.test.tsx(57,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/CampaignLane.test.tsx(155,14): error TS7006: Parameter 'box' implicitly has an 'any' type.
+src/features/docking/__tests__/DockFigureLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/DockFigureLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/DockFigureLane.test.tsx(4,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/DockFigureLane.test.tsx(39,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/DockFigureLane.test.tsx(41,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/DockingLifecycleLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/DockingLifecycleLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/DockingLifecycleLane.test.tsx(4,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/DockingLifecycleLane.test.tsx(37,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/DockingLifecycleLane.test.tsx(39,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/DockingLifecycleLane.test.tsx(51,42): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/DockingLifecycleLane.test.tsx(53,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/DockingPagePlumbing.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/DockingPagePlumbing.test.tsx(2,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/DockingPagePlumbing.test.tsx(23,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/DockingPagePlumbing.test.tsx(25,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx(1,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx(4,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx(69,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx(71,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx(205,16): error TS7006: Parameter 'el' implicitly has an 'any' type.
+src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx(206,43): error TS7006: Parameter 'el' implicitly has an 'any' type.
+src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx(209,41): error TS7006: Parameter 'el' implicitly has an 'any' type.
+src/features/docking/__tests__/PosePlifCharts.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/PosePlifCharts.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/PosePlifCharts.test.tsx(4,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/PosePlifCharts.test.tsx(45,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/PosePlifCharts.test.tsx(47,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/PosesVsControlLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/PosesVsControlLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/PosesVsControlLane.test.tsx(4,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/PosesVsControlLane.test.tsx(32,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/PosesVsControlLane.test.tsx(34,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/ReceptorFormatLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/ReceptorFormatLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/ReceptorFormatLane.test.tsx(4,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/ReceptorFormatLane.test.tsx(31,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/ReceptorFormatLane.test.tsx(33,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/StageDSuggestedInputs.test.tsx(1,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/StageDSuggestedInputs.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/StageDSuggestedInputs.test.tsx(4,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/StageDSuggestedInputs.test.tsx(55,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/StageDSuggestedInputs.test.tsx(57,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/StructureImportLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/StructureImportLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/docking/__tests__/StructureImportLane.test.tsx(4,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/docking/__tests__/StructureImportLane.test.tsx(41,45): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/docking/__tests__/StructureImportLane.test.tsx(43,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/docking/__tests__/dockStageNav.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/docking/__tests__/dockStageNav.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/generative/__tests__/FeatureGenerativeLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/FeatureGenerativeLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/generative/__tests__/FeatureGenerativeLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/generative/__tests__/FeatureGenerativeLane.test.tsx(48,48): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/FeatureGenerativeLane.test.tsx(50,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/GenerativePagePlumbing.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/GenerativePagePlumbing.test.tsx(2,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/generative/__tests__/GenerativePagePlumbing.test.tsx(29,48): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/GenerativePagePlumbing.test.tsx(31,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/GenerativePagePlumbing.test.tsx(67,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/GenerativePagePlumbing.test.tsx(69,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/GenerativePagePlumbing.test.tsx(76,51): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/GenerativePagePlumbing.test.tsx(78,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/MctsLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/MctsLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/generative/__tests__/MctsLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/generative/__tests__/MctsLane.test.tsx(51,48): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/MctsLane.test.tsx(53,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/MctsLane.test.tsx(163,16): error TS18046: 'o' is of type 'unknown'.
+src/features/generative/__tests__/MetricsLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/MetricsLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/generative/__tests__/MetricsLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/generative/__tests__/MetricsLane.test.tsx(55,48): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/MetricsLane.test.tsx(57,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/OperatorModesLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/OperatorModesLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/generative/__tests__/OperatorModesLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/generative/__tests__/OperatorModesLane.test.tsx(51,48): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/OperatorModesLane.test.tsx(53,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/OperatorModesLane.test.tsx(119,16): error TS18046: 'o' is of type 'unknown'.
+src/features/generative/__tests__/OperatorModesLane.test.tsx(130,16): error TS18046: 'o' is of type 'unknown'.
+src/features/generative/__tests__/ResultCharts.test.tsx(1,46): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/ResultCharts.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/generative/__tests__/ResultCharts.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/generative/__tests__/ResultCharts.test.tsx(62,48): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/ResultCharts.test.tsx(64,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/ResultCharts.test.tsx(82,51): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/ResultCharts.test.tsx(84,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/RlLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/RlLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/generative/__tests__/RlLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/generative/__tests__/RlLane.test.tsx(49,48): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/RlLane.test.tsx(51,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/RlLane.test.tsx(157,16): error TS18046: 'o' is of type 'unknown'.
+src/features/generative/__tests__/SelfiesLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/SelfiesLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/generative/__tests__/SelfiesLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/generative/__tests__/SelfiesLane.test.tsx(57,48): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/SelfiesLane.test.tsx(59,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/Stage3SuggestedTextInputs.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/Stage3SuggestedTextInputs.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/generative/__tests__/Stage3SuggestedTextInputs.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/generative/__tests__/Stage3SuggestedTextInputs.test.tsx(52,48): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/Stage3SuggestedTextInputs.test.tsx(54,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/StageDSuggestedInputs.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/StageDSuggestedInputs.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/generative/__tests__/StageDSuggestedInputs.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/generative/__tests__/StageDSuggestedInputs.test.tsx(57,48): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/generative/__tests__/StageDSuggestedInputs.test.tsx(59,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/generative/__tests__/genStageNav.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/generative/__tests__/genStageNav.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/introduction/__tests__/DesignDirectionsCard.test.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/introduction/__tests__/DesignDirectionsCard.test.tsx(2,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/introduction/__tests__/IntroductionPage.test.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/introduction/__tests__/IntroductionPage.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/introduction/__tests__/IntroductionPage.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/introduction/__tests__/IntroductionPage.test.tsx(62,46): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/introduction/__tests__/IntroductionPage.test.tsx(64,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/introduction/__tests__/IntroductionPage.test.tsx(78,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/introduction/__tests__/IntroductionPage.test.tsx(80,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/introduction/__tests__/IntroductionPage.test.tsx(91,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/introduction/__tests__/IntroductionPage.test.tsx(92,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/introduction/__tests__/IntroductionPage.test.tsx(225,21): error TS7006: Parameter 'b' implicitly has an 'any' type.
+src/features/md/__tests__/CvSeriesCard.test.tsx(1,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/md/__tests__/CvSeriesCard.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/md/__tests__/CvSeriesCard.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/md/__tests__/CvSeriesCard.test.tsx(35,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/md/__tests__/CvSeriesCard.test.tsx(36,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/md/__tests__/HbondTimelineCard.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/md/__tests__/HbondTimelineCard.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/md/__tests__/HbondTimelineCard.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/md/__tests__/HbondTimelineCard.test.tsx(44,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/md/__tests__/HbondTimelineCard.test.tsx(45,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/md/__tests__/MovingAverageWindowLane.test.tsx(1,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/md/__tests__/MovingAverageWindowLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/md/__tests__/MovingAverageWindowLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/md/__tests__/MovingAverageWindowLane.test.tsx(44,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/md/__tests__/MovingAverageWindowLane.test.tsx(45,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/md/__tests__/PlifOccupancyCard.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/md/__tests__/PlifOccupancyCard.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/md/__tests__/PlifOccupancyCard.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/md/__tests__/PlifOccupancyCard.test.tsx(35,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/md/__tests__/PlifOccupancyCard.test.tsx(36,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/md/__tests__/RdfDihedralLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/md/__tests__/RdfDihedralLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/md/__tests__/RdfDihedralLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/md/__tests__/RdfDihedralLane.test.tsx(37,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/md/__tests__/RdfDihedralLane.test.tsx(38,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/md/__tests__/RdfDihedralLane.test.tsx(276,15): error TS7006: Parameter 'el' implicitly has an 'any' type.
+src/features/md/__tests__/RdfDihedralLane.test.tsx(321,15): error TS7006: Parameter 'el' implicitly has an 'any' type.
+src/features/md/__tests__/ResultCharts.test.tsx(1,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/md/__tests__/ResultCharts.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/md/__tests__/ResultCharts.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/md/__tests__/ResultCharts.test.tsx(41,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/md/__tests__/ResultCharts.test.tsx(42,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/md/__tests__/SuggestedAnalysisOptions.test.tsx(1,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/md/__tests__/SuggestedAnalysisOptions.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/md/__tests__/SuggestedAnalysisOptions.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/md/__tests__/SuggestedAnalysisOptions.test.tsx(35,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/md/__tests__/SuggestedAnalysisOptions.test.tsx(36,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/md/__tests__/TrajectoryUploadLane.test.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/md/__tests__/TrajectoryUploadLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/md/__tests__/TrajectoryUploadLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/md/__tests__/TrajectoryUploadLane.test.tsx(39,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/md/__tests__/TrajectoryUploadLane.test.tsx(40,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/AdCatalogLane.test.tsx(11,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/AdCatalogLane.test.tsx(12,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/AdCatalogLane.test.tsx(13,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/AdDistanceBoxLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/AdDistanceBoxLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/AdDistanceBoxLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/AdDistanceBoxLane.test.tsx(78,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/AdDistanceBoxLane.test.tsx(80,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx(69,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx(71,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx(390,12): error TS7006: Parameter 'el' implicitly has an 'any' type.
+src/features/ml/__tests__/AdmetLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/AdmetLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/AdmetLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/AdmetLane.test.tsx(48,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/AdmetLane.test.tsx(50,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx(35,50): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx(37,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/CleaningSamplingLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/CleaningSamplingLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/CleaningSamplingLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/CleaningSamplingLane.test.tsx(51,46): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/CleaningSamplingLane.test.tsx(53,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/ConformalLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/ConformalLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/ConformalLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/ConformalLane.test.tsx(60,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/ConformalLane.test.tsx(62,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/DistributionsLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/DistributionsLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/DistributionsLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/DistributionsLane.test.tsx(49,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/DistributionsLane.test.tsx(51,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/DistributionsLane.test.tsx(201,19): error TS18046: 'option' is of type 'unknown'.
+src/features/ml/__tests__/DriftLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/DriftLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/DriftLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/DriftLane.test.tsx(74,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/DriftLane.test.tsx(76,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/DrugResponseLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/DrugResponseLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/DrugResponseLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/DrugResponseLane.test.tsx(60,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/DrugResponseLane.test.tsx(62,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/DtaLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/DtaLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/DtaLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/DtaLane.test.tsx(54,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/DtaLane.test.tsx(56,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/FeatureSelectionLane.test.tsx(22,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/FeatureSelectionLane.test.tsx(23,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/FeatureSelectionLane.test.tsx(24,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/MLPagePlumbing.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/MLPagePlumbing.test.tsx(2,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/MLPagePlumbing.test.tsx(30,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/MLPagePlumbing.test.tsx(32,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/MultiobjectiveLane.test.tsx(1,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/MultiobjectiveLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/MultiobjectiveLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/MultiobjectiveLane.test.tsx(69,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/MultiobjectiveLane.test.tsx(71,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/MultiresponseLane.test.tsx(1,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/MultiresponseLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/MultiresponseLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/MultiresponseLane.test.tsx(74,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/MultiresponseLane.test.tsx(76,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/MultiresponseLane.test.tsx(956,9): error TS7006: Parameter 'node' implicitly has an 'any' type.
+src/features/ml/__tests__/PharmacogenomicsLane.test.tsx(1,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/PharmacogenomicsLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/PharmacogenomicsLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/PharmacogenomicsLane.test.tsx(65,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/PharmacogenomicsLane.test.tsx(67,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/RepurposingLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/RepurposingLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/RepurposingLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/RepurposingLane.test.tsx(57,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/RepurposingLane.test.tsx(59,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/ResultExplainabilityLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/ResultExplainabilityLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/ResultExplainabilityLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/ResultExplainabilityLane.test.tsx(66,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/ResultExplainabilityLane.test.tsx(68,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/ResultExplainabilityLane.test.tsx(96,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/ResultExplainabilityLane.test.tsx(98,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/ResultExplainabilityLane.test.tsx(578,9): error TS18046: 'label' is of type 'unknown'.
+src/features/ml/__tests__/RsmLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/RsmLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/RsmLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/RsmLane.test.tsx(79,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/RsmLane.test.tsx(81,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx(50,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx(52,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/StageDParamsTables.test.tsx(1,60): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/StageDParamsTables.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/StageDParamsTables.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/StageDParamsTables.test.tsx(54,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/StageDParamsTables.test.tsx(56,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/StageDSuggestedInputs.test.tsx(1,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/StageDSuggestedInputs.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/StageDSuggestedInputs.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/StageDSuggestedInputs.test.tsx(65,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/StageDSuggestedInputs.test.tsx(67,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/TrainSplitLane.test.tsx(1,33): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/TrainSplitLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/TrainSplitLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/TrainSplitLane.test.tsx(57,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/TrainSplitLane.test.tsx(59,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/TrainSplitLane.test.tsx(466,9): error TS18046: 'label' is of type 'unknown'.
+src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx(48,46): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx(50,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx(55,46): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx(57,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/WorkflowBuilderLane.test.tsx(1,44): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/WorkflowBuilderLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/ml/__tests__/WorkflowBuilderLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/ml/__tests__/WorkflowBuilderLane.test.tsx(95,40): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/ml/__tests__/WorkflowBuilderLane.test.tsx(97,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/ml/__tests__/WorkflowBuilderLane.test.tsx(1023,19): error TS18046: 'option' is of type 'unknown'.
+src/features/ml/__tests__/mlStageNav.tsx(1,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/ml/__tests__/mlStageNav.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/pkpd/__tests__/ConcentrationTimeCharts.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/pkpd/__tests__/ConcentrationTimeCharts.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/pkpd/__tests__/ConcentrationTimeCharts.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/pkpd/__tests__/ConcentrationTimeCharts.test.tsx(43,42): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/pkpd/__tests__/ConcentrationTimeCharts.test.tsx(44,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/pkpd/__tests__/DatasetBridgeLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/pkpd/__tests__/DatasetBridgeLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/pkpd/__tests__/DatasetBridgeLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/pkpd/__tests__/DatasetBridgeLane.test.tsx(55,42): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/pkpd/__tests__/DatasetBridgeLane.test.tsx(59,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/pkpd/__tests__/DdiVerdictCard.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/pkpd/__tests__/DdiVerdictCard.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/pkpd/__tests__/DdiVerdictCard.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/pkpd/__tests__/DdiVerdictCard.test.tsx(38,42): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/pkpd/__tests__/DdiVerdictCard.test.tsx(39,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx(1,52): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx(39,42): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx(40,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/pkpd/__tests__/OdeModelCard.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/pkpd/__tests__/OdeModelCard.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/pkpd/__tests__/OdeModelCard.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/pkpd/__tests__/OdeModelCard.test.tsx(36,42): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/pkpd/__tests__/OdeModelCard.test.tsx(37,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/pkpd/__tests__/SensitivityTornadoCard.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/pkpd/__tests__/SensitivityTornadoCard.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/pkpd/__tests__/SensitivityTornadoCard.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/pkpd/__tests__/SensitivityTornadoCard.test.tsx(40,42): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/pkpd/__tests__/SensitivityTornadoCard.test.tsx(41,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/pkpd/__tests__/StageDSuggestedInputs.test.tsx(1,49): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/pkpd/__tests__/StageDSuggestedInputs.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/pkpd/__tests__/StageDSuggestedInputs.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/pkpd/__tests__/StageDSuggestedInputs.test.tsx(39,42): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/pkpd/__tests__/StageDSuggestedInputs.test.tsx(40,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/DatasetColumnBridge.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/visualization/__tests__/DatasetColumnBridge.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/visualization/__tests__/DatasetColumnBridge.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/visualization/__tests__/DatasetColumnBridge.test.tsx(63,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/DatasetColumnBridge.test.tsx(65,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/DatasetColumnBridge.test.tsx(87,51): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/DatasetColumnBridge.test.tsx(89,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/DatasetColumnBridge.test.tsx(131,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/DatasetColumnBridge.test.tsx(132,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(36,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(38,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(56,46): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(58,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(81,51): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(83,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(121,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/InteractiveFigureLane.test.tsx(122,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(3,32): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(4,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(5,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(44,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(46,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(66,51): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(68,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(83,46): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(85,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(115,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx(116,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/StatMatrixKinds.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/visualization/__tests__/StatMatrixKinds.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/visualization/__tests__/StatMatrixKinds.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/visualization/__tests__/StatMatrixKinds.test.tsx(35,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/StatMatrixKinds.test.tsx(37,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/StatMatrixKinds.test.tsx(59,51): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/StatMatrixKinds.test.tsx(61,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/StatMatrixKinds.test.tsx(116,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/StatMatrixKinds.test.tsx(117,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(49,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(51,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(76,51): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(78,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(114,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(115,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(286,22): error TS7006: Parameter 'alert' implicitly has an 'any' type.
+src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx(392,23): error TS7006: Parameter 'banner' implicitly has an 'any' type.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(1,41): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(2,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(3,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(43,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(45,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(69,51): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(71,11): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(107,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(108,24): error TS2347: Untyped function calls may not accept type arguments.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(208,21): error TS7006: Parameter 'b' implicitly has an 'any' type.
+src/features/visualization/__tests__/VisualizationPage.test.tsx(311,21): error TS7006: Parameter 'b' implicitly has an 'any' type.
+src/features/workflows/__tests__/definitions.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/features/workflows/__tests__/search.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/hooks/__tests__/useActiveRun.test.tsx(15,50): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+src/hooks/__tests__/useActiveRun.test.tsx(16,23): error TS2307: Cannot find module '@testing-library/user-event' or its corresponding type declarations.
+src/hooks/__tests__/useActiveRun.test.tsx(17,53): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/hooks/__tests__/useActiveRun.test.tsx(68,6): error TS7006: Parameter 'state' implicitly has an 'any' type.
+src/hooks/__tests__/useActiveRun.test.tsx(75,6): error TS7006: Parameter 'state' implicitly has an 'any' type.
+src/lib/__tests__/uiuxEcosystem.test.ts(23,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/api/__tests__/startup.test.ts(1,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/api/__tests__/startup.test.ts(27,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/services/api/__tests__/startup.test.ts(30,24): error TS2347: Untyped function calls may not accept type arguments.
+src/services/api/__tests__/startup.test.ts(38,24): error TS2307: Cannot find module '@tauri-apps/api/core' or its corresponding type declarations.
+src/services/api/startup.ts(29,24): error TS2307: Cannot find module '@tauri-apps/api/core' or its corresponding type declarations.
+src/services/artifacts/__tests__/download.test.ts(1,65): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/artifacts/__tests__/download.test.ts(55,47): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/services/artifacts/__tests__/download.test.ts(56,24): error TS2347: Untyped function calls may not accept type arguments.
+src/services/artifacts/download.ts(28,24): error TS2307: Cannot find module '@tauri-apps/api/core' or its corresponding type declarations.
+src/services/audit/__tests__/audit-client.test.ts(10,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/capabilities/__tests__/capabilities-client.test.ts(1,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/chemistry/__tests__/sa-score-client.test.ts(1,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/datasets/__tests__/client.test.ts(11,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/design/__tests__/canvasTokens.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/dl/__tests__/dl-efficiency.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/dl/__tests__/dl-tune.test.ts(1,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/dl/__tests__/dl-tune.test.ts(29,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/services/dl/__tests__/dl-tune.test.ts(30,24): error TS2347: Untyped function calls may not accept type arguments.
+src/services/dl/__tests__/gnn-explain.test.ts(1,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/dl/__tests__/gnn-explain.test.ts(27,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/services/dl/__tests__/gnn-explain.test.ts(28,24): error TS2347: Untyped function calls may not accept type arguments.
+src/services/dl/__tests__/mpnn-client.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/docking/__tests__/campaign-client.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/docking/__tests__/gridBox.test.ts(9,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/docking/__tests__/gridSite.test.ts(10,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/generative/__tests__/mcts-client.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/generative/__tests__/rl-client.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/glossary/__tests__/glossary-client.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/md/__tests__/cv-client.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/md/__tests__/hbond-client.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/md/__tests__/plif-client.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/ml/__tests__/ad-distance-box.test.ts(1,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/ml/__tests__/ad-distance-box.test.ts(28,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/services/ml/__tests__/ad-distance-box.test.ts(29,24): error TS2347: Untyped function calls may not accept type arguments.
+src/services/ml/__tests__/drift.test.ts(1,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/ml/__tests__/drift.test.ts(32,41): error TS7006: Parameter 'importOriginal' implicitly has an 'any' type.
+src/services/ml/__tests__/drift.test.ts(33,24): error TS2347: Untyped function calls may not accept type arguments.
+src/services/ml/__tests__/model-evaluation.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/ml/__tests__/registry.test.ts(11,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/ml/__tests__/train-split.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/pkpd/__tests__/ddi-client.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/pkpd/__tests__/sensitivity-client.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/quality/__tests__/types.test.ts(15,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/runs/__tests__/client.test.ts(13,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/settings/__tests__/store.test.ts(1,50): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/system/__tests__/client.test.ts(12,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/system/__tests__/compute.test.ts(13,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/system/__tests__/diagnostics.test.ts(14,54): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/system/__tests__/panelState.test.ts(12,50): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/system/__tests__/presets.test.ts(1,38): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/services/websocket/__tests__/client.test.ts(1,65): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/test/setup.ts(2,31): error TS2307: Cannot find module 'vitest' or its corresponding type declarations.
+src/test/setup.ts(3,25): error TS2307: Cannot find module '@testing-library/react' or its corresponding type declarations.
+vite.config.ts(1,30): error TS2307: Cannot find module 'vite' or its corresponding type declarations.
+vite.config.ts(2,19): error TS2307: Cannot find module '@vitejs/plugin-react' or its corresponding type declarations.
+vite.config.ts(3,25): error TS2307: Cannot find module '@tailwindcss/vite' or its corresponding type declarations.
+vitest.config.ts(1,30): error TS2307: Cannot find module 'vitest/config' or its corresponding type declarations.
+vitest.config.ts(2,19): error TS2307: Cannot find module '@vitejs/plugin-react' or its corresponding type declarations.
+tsc_exit=2
+=== ATTEMPT 2 (quiet window: node_modules re-provisioned in same call) ===
+
+216 packages installed [1154.00ms]
+--- tsc re-run ---
+$ tsc --noEmit
+tsc_exit=0

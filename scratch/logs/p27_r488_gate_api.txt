@@ -1,0 +1,380 @@
+........................................................................ [  4%]
+........................................................................ [  9%]
+........................................................................ [ 14%]
+........................................................................ [ 19%]
+........................................................................ [ 24%]
+........................................................................ [ 28%]
+........................................................................ [ 33%]
+........................................................................ [ 38%]
+........................................................................ [ 43%]
+..................................................................ssss.. [ 48%]
+........................................................................ [ 53%]
+........................................................................ [ 57%]
+........................................................................ [ 62%]
+........................................................................ [ 67%]
+........................................s............................... [ 72%]
+........................................................................ [ 77%]
+........................................................................ [ 82%]
+........................................................................ [ 86%]
+........................................................................ [ 91%]
+........................................................................ [ 96%]
+..................................................                       [100%]
+=============================== warnings summary ===============================
+tests/api/test_admet.py: 8 warnings
+tests/api/test_algorithms.py: 10 warnings
+tests/api/test_amr.py: 33 warnings
+tests/api/test_amr_figures.py: 20 warnings
+tests/api/test_artifact_cors_exposure.py: 5 warnings
+tests/api/test_artifact_provenance.py: 15 warnings
+tests/api/test_backend_service.py: 29 warnings
+tests/api/test_bulk_lifecycle.py: 16 warnings
+tests/api/test_chemistry_catalog.py: 9 warnings
+tests/api/test_chemistry_compute_rejects.py: 4 warnings
+tests/api/test_chemistry_feature_frames.py: 9 warnings
+tests/api/test_chemistry_sa_score.py: 17 warnings
+tests/api/test_cleaning.py: 13 warnings
+tests/api/test_contracts.py: 2 warnings
+tests/api/test_data_quality.py: 22 warnings
+tests/api/test_datasets_endpoint.py: 14 warnings
+tests/api/test_datasets_ml_artifacts.py: 109 warnings
+tests/api/test_datasets_molecules.py: 7 warnings
+tests/api/test_dependency_error_mapping.py: 6 warnings
+tests/api/test_distributions.py: 14 warnings
+tests/api/test_dl_architectures.py: 31 warnings
+tests/api/test_dl_efficiency.py: 7 warnings
+tests/api/test_dl_gnn_explain.py: 5 warnings
+tests/api/test_dl_mpnn.py: 5 warnings
+tests/api/test_dl_semi_generative.py: 41 warnings
+tests/api/test_dl_tune.py: 6 warnings
+tests/api/test_docking_bad_res.py: 13 warnings
+tests/api/test_docking_campaign.py: 4 warnings
+tests/api/test_docking_figures.py: 19 warnings
+tests/api/test_docking_grid_site.py: 25 warnings
+tests/api/test_docking_import.py: 15 warnings
+tests/api/test_docking_pkpd_md_viz_ad.py: 66 warnings
+tests/api/test_docking_receptor_format.py: 5 warnings
+tests/api/test_docking_spacing.py: 2 warnings
+tests/api/test_drugresponse.py: 11 warnings
+tests/api/test_dta.py: 10 warnings
+tests/api/test_generative_mcts.py: 5 warnings
+tests/api/test_generative_rl.py: 4 warnings
+tests/api/test_generative_selfies.py: 8 warnings
+tests/api/test_glossary.py: 5 warnings
+tests/api/test_md_cv.py: 14 warnings
+tests/api/test_md_hbond.py: 13 warnings
+tests/api/test_md_load.py: 5 warnings
+tests/api/test_md_plif.py: 12 warnings
+tests/api/test_md_rdf.py: 13 warnings
+tests/api/test_ml_drift.py: 6 warnings
+tests/api/test_ml_feature_selection.py: 5 warnings
+tests/api/test_ml_parallelism_safety.py: 1 warning
+tests/api/test_ml_pdf_reports.py: 5 warnings
+tests/api/test_ml_predict_evaluation_curves.py: 10 warnings
+tests/api/test_ml_registry.py: 10 warnings
+tests/api/test_ml_worker_termination.py: 6 warnings
+tests/api/test_model_evaluation.py: 30 warnings
+tests/api/test_multiobjective.py: 20 warnings
+tests/api/test_multiresponse.py: 34 warnings
+tests/api/test_optional_import_guards.py: 2 warnings
+tests/api/test_penetration_security.py: 47 warnings
+tests/api/test_persistence.py: 27 warnings
+tests/api/test_persistence_database.py: 18 warnings
+tests/api/test_pharmacogenomics.py: 15 warnings
+tests/api/test_pkpd_chart_contract.py: 12 warnings
+tests/api/test_pkpd_ddi.py: 16 warnings
+tests/api/test_pkpd_nlme.py: 7 warnings
+tests/api/test_pkpd_ode.py: 9 warnings
+tests/api/test_pkpd_sensitivity.py: 14 warnings
+tests/api/test_repurposing.py: 10 warnings
+tests/api/test_rsm.py: 34 warnings
+tests/api/test_runs.py: 29 warnings
+tests/api/test_samples.py: 25 warnings
+tests/api/test_samples_packaging.py: 4 warnings
+tests/api/test_sampling.py: 13 warnings
+tests/api/test_system.py: 10 warnings
+tests/api/test_system_compute_devices.py: 19 warnings
+tests/api/test_system_diagnostics.py: 19 warnings
+tests/api/test_system_presets.py: 6 warnings
+tests/api/test_system_telemetry.py: 7 warnings
+tests/api/test_trusted_origins.py: 33 warnings
+tests/api/test_unsupervised_reinforce.py: 33 warnings
+tests/api/test_visualization_chem.py: 16 warnings
+tests/api/test_visualization_data_echo.py: 7 warnings
+tests/api/test_visualization_interactive.py: 24 warnings
+tests/api/test_visualization_stat_matrix.py: 14 warnings
+tests/api/test_workflow.py: 17 warnings
+tests/api/test_ws_origin.py: 11 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:245: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/api/test_admet.py: 16 warnings
+tests/api/test_algorithms.py: 20 warnings
+tests/api/test_amr.py: 66 warnings
+tests/api/test_amr_figures.py: 40 warnings
+tests/api/test_artifact_cors_exposure.py: 10 warnings
+tests/api/test_artifact_provenance.py: 30 warnings
+tests/api/test_backend_service.py: 58 warnings
+tests/api/test_bulk_lifecycle.py: 32 warnings
+tests/api/test_chemistry_catalog.py: 18 warnings
+tests/api/test_chemistry_compute_rejects.py: 8 warnings
+tests/api/test_chemistry_feature_frames.py: 18 warnings
+tests/api/test_chemistry_sa_score.py: 34 warnings
+tests/api/test_cleaning.py: 26 warnings
+tests/api/test_contracts.py: 4 warnings
+tests/api/test_data_quality.py: 44 warnings
+tests/api/test_datasets_endpoint.py: 28 warnings
+tests/api/test_datasets_ml_artifacts.py: 218 warnings
+tests/api/test_datasets_molecules.py: 14 warnings
+tests/api/test_dependency_error_mapping.py: 12 warnings
+tests/api/test_distributions.py: 28 warnings
+tests/api/test_dl_architectures.py: 62 warnings
+tests/api/test_dl_efficiency.py: 14 warnings
+tests/api/test_dl_gnn_explain.py: 10 warnings
+tests/api/test_dl_mpnn.py: 10 warnings
+tests/api/test_dl_semi_generative.py: 82 warnings
+tests/api/test_dl_tune.py: 12 warnings
+tests/api/test_docking_bad_res.py: 26 warnings
+tests/api/test_docking_campaign.py: 8 warnings
+tests/api/test_docking_figures.py: 38 warnings
+tests/api/test_docking_grid_site.py: 50 warnings
+tests/api/test_docking_import.py: 30 warnings
+tests/api/test_docking_pkpd_md_viz_ad.py: 132 warnings
+tests/api/test_docking_receptor_format.py: 10 warnings
+tests/api/test_docking_spacing.py: 4 warnings
+tests/api/test_drugresponse.py: 22 warnings
+tests/api/test_dta.py: 20 warnings
+tests/api/test_generative_mcts.py: 10 warnings
+tests/api/test_generative_rl.py: 8 warnings
+tests/api/test_generative_selfies.py: 16 warnings
+tests/api/test_glossary.py: 10 warnings
+tests/api/test_md_cv.py: 28 warnings
+tests/api/test_md_hbond.py: 26 warnings
+tests/api/test_md_load.py: 10 warnings
+tests/api/test_md_plif.py: 24 warnings
+tests/api/test_md_rdf.py: 26 warnings
+tests/api/test_ml_drift.py: 12 warnings
+tests/api/test_ml_feature_selection.py: 10 warnings
+tests/api/test_ml_parallelism_safety.py: 2 warnings
+tests/api/test_ml_pdf_reports.py: 10 warnings
+tests/api/test_ml_predict_evaluation_curves.py: 20 warnings
+tests/api/test_ml_registry.py: 20 warnings
+tests/api/test_ml_worker_termination.py: 12 warnings
+tests/api/test_model_evaluation.py: 60 warnings
+tests/api/test_multiobjective.py: 40 warnings
+tests/api/test_multiresponse.py: 68 warnings
+tests/api/test_optional_import_guards.py: 4 warnings
+tests/api/test_penetration_security.py: 94 warnings
+tests/api/test_persistence.py: 54 warnings
+tests/api/test_persistence_database.py: 36 warnings
+tests/api/test_pharmacogenomics.py: 30 warnings
+tests/api/test_pkpd_chart_contract.py: 24 warnings
+tests/api/test_pkpd_ddi.py: 32 warnings
+tests/api/test_pkpd_nlme.py: 14 warnings
+tests/api/test_pkpd_ode.py: 18 warnings
+tests/api/test_pkpd_sensitivity.py: 28 warnings
+tests/api/test_repurposing.py: 20 warnings
+tests/api/test_rsm.py: 68 warnings
+tests/api/test_runs.py: 58 warnings
+tests/api/test_samples.py: 50 warnings
+tests/api/test_samples_packaging.py: 8 warnings
+tests/api/test_sampling.py: 26 warnings
+tests/api/test_system.py: 20 warnings
+tests/api/test_system_compute_devices.py: 38 warnings
+tests/api/test_system_diagnostics.py: 38 warnings
+tests/api/test_system_presets.py: 12 warnings
+tests/api/test_system_telemetry.py: 14 warnings
+tests/api/test_trusted_origins.py: 66 warnings
+tests/api/test_unsupervised_reinforce.py: 66 warnings
+tests/api/test_visualization_chem.py: 32 warnings
+tests/api/test_visualization_data_echo.py: 14 warnings
+tests/api/test_visualization_interactive.py: 48 warnings
+tests/api/test_visualization_stat_matrix.py: 28 warnings
+tests/api/test_workflow.py: 34 warnings
+tests/api/test_ws_origin.py: 22 warnings
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:4576: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)
+
+tests/api/test_admet.py: 8 warnings
+tests/api/test_algorithms.py: 10 warnings
+tests/api/test_amr.py: 33 warnings
+tests/api/test_amr_figures.py: 20 warnings
+tests/api/test_artifact_cors_exposure.py: 5 warnings
+tests/api/test_artifact_provenance.py: 15 warnings
+tests/api/test_backend_service.py: 29 warnings
+tests/api/test_bulk_lifecycle.py: 16 warnings
+tests/api/test_chemistry_catalog.py: 9 warnings
+tests/api/test_chemistry_compute_rejects.py: 4 warnings
+tests/api/test_chemistry_feature_frames.py: 9 warnings
+tests/api/test_chemistry_sa_score.py: 17 warnings
+tests/api/test_cleaning.py: 13 warnings
+tests/api/test_contracts.py: 2 warnings
+tests/api/test_data_quality.py: 22 warnings
+tests/api/test_datasets_endpoint.py: 14 warnings
+tests/api/test_datasets_ml_artifacts.py: 109 warnings
+tests/api/test_datasets_molecules.py: 7 warnings
+tests/api/test_dependency_error_mapping.py: 6 warnings
+tests/api/test_distributions.py: 14 warnings
+tests/api/test_dl_architectures.py: 31 warnings
+tests/api/test_dl_efficiency.py: 7 warnings
+tests/api/test_dl_gnn_explain.py: 5 warnings
+tests/api/test_dl_mpnn.py: 5 warnings
+tests/api/test_dl_semi_generative.py: 41 warnings
+tests/api/test_dl_tune.py: 6 warnings
+tests/api/test_docking_bad_res.py: 13 warnings
+tests/api/test_docking_campaign.py: 4 warnings
+tests/api/test_docking_figures.py: 19 warnings
+tests/api/test_docking_grid_site.py: 25 warnings
+tests/api/test_docking_import.py: 15 warnings
+tests/api/test_docking_pkpd_md_viz_ad.py: 66 warnings
+tests/api/test_docking_receptor_format.py: 5 warnings
+tests/api/test_docking_spacing.py: 2 warnings
+tests/api/test_drugresponse.py: 11 warnings
+tests/api/test_dta.py: 10 warnings
+tests/api/test_generative_mcts.py: 5 warnings
+tests/api/test_generative_rl.py: 4 warnings
+tests/api/test_generative_selfies.py: 8 warnings
+tests/api/test_glossary.py: 5 warnings
+tests/api/test_md_cv.py: 14 warnings
+tests/api/test_md_hbond.py: 13 warnings
+tests/api/test_md_load.py: 5 warnings
+tests/api/test_md_plif.py: 12 warnings
+tests/api/test_md_rdf.py: 13 warnings
+tests/api/test_ml_drift.py: 6 warnings
+tests/api/test_ml_feature_selection.py: 5 warnings
+tests/api/test_ml_parallelism_safety.py: 1 warning
+tests/api/test_ml_pdf_reports.py: 5 warnings
+tests/api/test_ml_predict_evaluation_curves.py: 10 warnings
+tests/api/test_ml_registry.py: 10 warnings
+tests/api/test_ml_worker_termination.py: 6 warnings
+tests/api/test_model_evaluation.py: 30 warnings
+tests/api/test_multiobjective.py: 20 warnings
+tests/api/test_multiresponse.py: 34 warnings
+tests/api/test_optional_import_guards.py: 2 warnings
+tests/api/test_penetration_security.py: 47 warnings
+tests/api/test_persistence.py: 27 warnings
+tests/api/test_persistence_database.py: 18 warnings
+tests/api/test_pharmacogenomics.py: 15 warnings
+tests/api/test_pkpd_chart_contract.py: 12 warnings
+tests/api/test_pkpd_ddi.py: 16 warnings
+tests/api/test_pkpd_nlme.py: 7 warnings
+tests/api/test_pkpd_ode.py: 9 warnings
+tests/api/test_pkpd_sensitivity.py: 14 warnings
+tests/api/test_repurposing.py: 10 warnings
+tests/api/test_rsm.py: 34 warnings
+tests/api/test_runs.py: 29 warnings
+tests/api/test_samples.py: 25 warnings
+tests/api/test_samples_packaging.py: 4 warnings
+tests/api/test_sampling.py: 13 warnings
+tests/api/test_system.py: 10 warnings
+tests/api/test_system_compute_devices.py: 19 warnings
+tests/api/test_system_diagnostics.py: 19 warnings
+tests/api/test_system_presets.py: 6 warnings
+tests/api/test_system_telemetry.py: 7 warnings
+tests/api/test_trusted_origins.py: 33 warnings
+tests/api/test_unsupervised_reinforce.py: 33 warnings
+tests/api/test_visualization_chem.py: 16 warnings
+tests/api/test_visualization_data_echo.py: 7 warnings
+tests/api/test_visualization_interactive.py: 24 warnings
+tests/api/test_visualization_stat_matrix.py: 14 warnings
+tests/api/test_workflow.py: 17 warnings
+tests/api/test_ws_origin.py: 11 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:250: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/api/test_artifact_cors_exposure.py: 3 warnings
+tests/api/test_artifact_provenance.py: 10 warnings
+tests/api/test_bulk_lifecycle.py: 1 warning
+tests/api/test_datasets_ml_artifacts.py: 7 warnings
+tests/api/test_penetration_security.py: 2 warnings
+tests/api/test_persistence.py: 1 warning
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/viz/figures.py:717: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+    ax.legend(loc="best")
+
+tests/api/test_artifact_provenance.py::TestOwnershipFilters::test_reference_filters_narrow_to_one_calculation
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/viz/figures.py:697: RuntimeWarning: More than 20 figures have been opened. Figures created through the pyplot interface (`matplotlib.pyplot.figure`) are retained until explicitly closed and may consume too much memory. (To control this warning, see the rcParam `figure.max_open_warning`). Consider using `matplotlib.pyplot.close()`.
+    fig, ax = plt.subplots(figsize=(8.0, 6.0))
+
+tests/api/test_backend_service.py::TestStartupHandshake::test_port0_serve_binds_loopback_and_emits_handshake
+  /home/z/.venv/lib/python3.12/site-packages/websockets/legacy/__init__.py:6: DeprecationWarning: websockets.legacy is deprecated; see https://websockets.readthedocs.io/en/stable/howto/upgrade.html for upgrade instructions
+    warnings.warn(  # deprecated in 14.0 - 2024-11-09
+
+tests/api/test_backend_service.py::TestStartupHandshake::test_port0_serve_binds_loopback_and_emits_handshake
+  /home/z/.venv/lib/python3.12/site-packages/uvicorn/protocols/websockets/websockets_impl.py:17: DeprecationWarning: websockets.server.WebSocketServerProtocol is deprecated
+    from websockets.server import WebSocketServerProtocol
+
+tests/api/test_backend_service.py::TestGracefulShutdownPush::test_shutdown_envelope_reaches_open_sockets
+  /home/z/.venv/lib/python3.12/site-packages/websockets/legacy/server.py:1178: DeprecationWarning: remove second argument of ws_handler
+    warnings.warn("remove second argument of ws_handler", DeprecationWarning)
+
+tests/api/test_data_quality.py: 16 warnings
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2742: RuntimeWarning: invalid value encountered in subtract
+    X -= avg[:, None]
+
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_samples.py::TestWorkflowUsability::test_datasets_workflow_profiles_the_demo_library
+tests/api/test_samples.py::TestWorkflowUsability::test_datasets_workflow_profiles_the_demo_library
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/data_profiling.py:78: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+    parsed = pd.to_datetime(sample, errors="coerce")
+
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:4658: RuntimeWarning: invalid value encountered in subtract
+    subtract(b, diff_b_a * (1 - t), out=lerp_interpolation, where=t >= 0.5,
+
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1256: RuntimeWarning: invalid value encountered in subtract
+    adjusted = values - mean
+
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+tests/api/test_data_quality.py::TestReadOnlyGuarantee::test_the_profile_and_view_are_unchanged_by_the_scan
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1344: RuntimeWarning: invalid value encountered in subtract
+    adjusted = values - mean
+
+tests/api/test_dl_mpnn.py::test_the_rejected_rows_ride_their_own_accounting
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2897: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[:, None]
+
+tests/api/test_dl_mpnn.py::test_the_rejected_rows_ride_their_own_accounting
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2898: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[None, :]
+
+tests/api/test_dl_semi_generative.py::TestSemiSupervisedRoutes::test_train_with_mask_fraction_and_predict_path
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+tests/api/test_docking_pkpd_md_viz_ad.py: 11 warnings
+tests/api/test_model_evaluation.py: 6 warnings
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but SimpleImputer was fitted with feature names
+    warnings.warn(
+
+tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_on_the_demo_frame
+tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_on_the_demo_frame
+tests/api/test_multiresponse.py::TestStrategies::test_every_strategy_key_trains_on_the_demo_frame
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/neural_network/_multilayer_perceptron.py:690: ConvergenceWarning: Stochastic Optimizer: Maximum iterations (120) reached and the optimization hasn't converged yet.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[gate] leg=api files=1 rc=0 duration=729s log=/home/z/my-project/scratch/p27_r488_gate_api.txt

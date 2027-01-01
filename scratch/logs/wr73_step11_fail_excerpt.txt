@@ -1,0 +1,23 @@
+﻿2026-12-15T21:25:07.0012567Z Current runner version: '2.338.2'
+2026-12-15T21:25:07.0043154Z ##[group]Runner Image Provisioner
+2026-12-15T21:25:07.0043930Z Hosted Compute Agent
+2026-12-15T21:25:07.0044441Z Version: 20261207.648
+2026-12-15T21:25:07.0044998Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-15T21:25:07.0045681Z Build Date: 2026-12-07T12:11:09Z
+2026-12-15T21:25:07.0046320Z Worker ID: {5bc21d68-3e82-4a22-a77a-10731e8ede19}
+2026-12-15T21:25:07.0046979Z Region: eastus2
+2026-12-15T21:25:07.0047443Z Cloud: Azure
+2026-12-15T21:25:07.0047880Z ##[endgroup]
+2026-12-15T21:25:07.0048997Z ##[group]Operating System
+2026-12-15T21:25:07.0049551Z Microsoft Windows Server 2022
+2026-12-15T21:25:07.0050054Z 10.0.20348
+2026-12-15T21:25:07.0050497Z Datacenter
+2026-12-15T21:25:07.0050936Z ##[endgroup]
+2026-12-15T21:25:07.0051405Z ##[group]Runner Image
+[...] the run header + setup + steps 1-10 (all green) omitted [...]
+2026-12-15T21:29:38.0888628Z [36;1m    print('SHAP-IMPORT-PROBE: FAILED -- full chain follows')[0m
+2026-12-15T21:49:27.1214212Z E   AssertionError: contracts/openapi.json is stale: re-run tools/export_openapi.py
+2026-12-15T21:49:27.1689436Z E     Differing items:
+2026-12-15T21:49:27.1744585Z E                       '``source`` names the engine module so a stale projection is\n'
+2026-12-15T21:49:27.6287994Z FAILED tests/api/test_contracts.py::TestContractDrift::test_committed_contract_matches_the_live_schema - AssertionError: contracts/openapi.json is stale: re-run tools/export_openapi.py\n  115 difference(s) between the live schema a
+2026-12-15T21:49:28.6091608Z FAILED tests/api/test_contracts.py::TestContractDrift::test_served_openapi_matches_the_committed_contract - assert {'openapi': '...uest'}, ...}}} == {'openapi': '...uest'}, ...}}}\n  \n  Omitting 2 identical items, use -vv to show\

@@ -1,0 +1,21 @@
+# branch: NONE — the r586 verification-only lane (wave 3, Persian side)
+#
+# The Persian counterpart of the zero-key record: no fa keys staged —
+# the four judged literals are machine VALUES that stay page-local in
+# both locales ("smiles", "MolWt, LogP", "mol_id", "CCO\nCCC\nc1ccccc1"),
+# and the PERSIAN labels that wrap them already ride the live
+# dictionary, keeping their machine tokens Latin inside the Persian
+# prose exactly as the flight-1 rules require:
+#   * fa.datasetsVisualize.chemSmilesLabel = «ستونِ smiles
+#     (similarity-heatmap)» — the smiles column stays Latin inside
+#     the Persian label;
+#   * fa.datasetsDescriptorGeneration.directInputLabel = «ورودیِ
+#     مستقیمِ SMILES (هر خط یکی)» — SMILES stays Latin.
+#
+# The lane's Persian verification (the twin's runtime-switch and
+# from-start drives) asserts exactly that state: the labels follow the
+# live locale, the four placeholders stay the page-local machine
+# literals verbatim, and neither dictionary ever carries the machine
+# examples as values.
+#
+# Splice: NOTHING — the branch inventory did not grow on the fa side.

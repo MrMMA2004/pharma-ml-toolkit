@@ -1,0 +1,87 @@
+  /**
+   * part27 Phase 6 (r555 — the thirty-rounds firing continuing) — the
+   * PK/PD page-body's Fit/Simulate stage lane rides the live locale
+   * through this branch: the run-model card's title with its three
+   * model-branch descriptions (the population lane, the PD
+   * effect_table, the analytic template), the simulate pair with its
+   * busy label, the population mode/grid-point meta templates, the
+   * population job relay's label with its progress template and idle
+   * note, the five analytic lanes' report templates (IV bolus,
+   * bateman, superposition, PBPK, PD) with the population report
+   * template and its p5/p95-envelope + subject-profile headers, the
+   * seven CurveFigure call-sites' axis labels (time, concentration,
+   * C_plasma, effect, the subject-1 profile, the ODE column
+   * template), the PBPK frame table's headers with the population
+   * summary table's, and the PK-2 custom compartmental card's chrome
+   * (its title and description, the model-source and event-list
+   * labels with their arias, the NCA-column label with its aria, the
+   * run pair with its busy label, the grid note, the states/outputs/
+   * points report leads, and the NCA readout's lead). The English
+   * values are byte-identical to the stage's pre-flight literals (the
+   * JSX `&apos;` entity and the multi-line prose normalized to the
+   * rendered characters — the frozen anchors in the twin); every
+   * VALUE stays machine — the parameter names (the c0/ka/ke/dose/V/τ
+   * class, e0/emax/ec50/hill, the measured report values), the model
+   * names (iv-bolus/bateman/superposition/pbpk/pd/population and the
+   * iv/oral route tokens), the response's own column names (the
+   * PBPK compartments, C_plasma, the ODE states/outputs and the NCA
+   * summary's metric keys, the population summary's mean/p5/p95
+   * series names), the request vocabulary, and the backend's own
+   * route paths (POST /api/v1/pkpd/iv-bolus, /bateman,
+   * /superposition, /pbpk, /pd, /population and /ode) — so only the
+   * chrome localizes; the Persian is a real translation under the
+   * flight-1 rules (IV bolus, bateman, superposition, PBPK, Emax, c0,
+   * ka, ke, e0, emax, ec50, hill, τ, dose/V, C_plasma, job.progress,
+   * RK4, NCA, ODE, ODEModel, solve_ode, d/dt(...), ii, addl, amt,
+   * rate, cmt, simulate_population, IIV, CANCELLED, FAILED,
+   * effect_table, mean, p5, p95, seed, mg/L, 1/h, (h), (model units)
+   * and the POST /api/v1/pkpd/* route paths stay Latin inside the
+   * Persian prose).
+   */
+  pkpdFit: {
+    title: "Run the model",
+    descriptionPopulation: "POST /api/v1/pkpd/population — the seeded simulate_population with IIV on ka; job mode batches 50 subjects per progress envelope, cancelling is native (CANCELLED, never FAILED).",
+    descriptionPd: "POST /api/v1/pkpd/pd — the sigmoid Emax effect_table (the response curve is the engine's own verdict).",
+    descriptionAnalyticTemplate: "POST /api/v1/pkpd/{0} — the analytical model curve over the configured grid.",
+    simulateButton: "Simulate",
+    runningLabel: "running…",
+    popMetaTemplate: "{0} subjects · {1} mode",
+    gridPointsTemplate: "{0} grid points",
+    popRelayLabel: "the population body relay",
+    popProgressTemplate: "{0} job.progress envelopes · last: {1}% · {2}",
+    popProgressIdleNote: "the backend's own progress callback drives one job.progress envelope per 50-subject batch",
+    ivReportTemplate: "one-compartment IV bolus · c0 {0} mg/L · ke {1} 1/h · {2} points · time (h) → concentration (mg/L) · POST /api/v1/pkpd/iv-bolus",
+    batReportTemplate: "one-compartment oral (bateman) · dose/V {0} mg/L · ka {1} 1/h · ke {2} 1/h · {3} points · time (h) → concentration (mg/L) · POST /api/v1/pkpd/bateman",
+    supReportTemplate: "oral superposition · τ {0} h · {1} doses · {2} points · time (h) → concentration (mg/L) · POST /api/v1/pkpd/superposition",
+    pbReportTemplate: "minimal PBPK ({0}) · {1} mg · {2} + C_plasma · {3} rows · time (h) → C_plasma (mg/L) · POST /api/v1/pkpd/pbpk",
+    pdReportTemplate: "sigmoid Emax · e0 {0} · emax {1} · ec50 {2} · hill {3} · {4} points · concentration (mg/L) → effect (model units) · POST /api/v1/pkpd/pd",
+    popReportTemplate: "population simulation · {0} subjects · {1} grid points · seed {2} · mean/p5/p95 + {3} subject profiles · time (h) → concentration (mg/L)",
+    xTimeLabel: "time (h)",
+    concLabel: "concentration (mg/L)",
+    yCplasmaLabel: "C_plasma (mg/L)",
+    yEffectLabel: "effect (model units)",
+    ySubjectOneConcLabel: "subject 1 concentration (mg/L)",
+    yModelUnitsTemplate: "{0} (model units)",
+    tableHeaderTime: "time",
+    tableHeaderCPlasma: "C_plasma",
+    popEnvelopeHeader: "the p5/p95 envelope (the first/last third of the grid)",
+    tableHeaderP5: "p5",
+    tableHeaderMean: "mean",
+    tableHeaderP95: "p95",
+    subjectProfilesTemplate: "subject profiles ({0} shown)",
+    odeTitle: "Custom compartmental model",
+    odeDescription: "POST /api/v1/pkpd/ode — the REAL `ODEModel` + `solve_ode` engines over the engine's own model grammar (`d/dt(...)` lines, parameter assignments, declared outputs) and its event table (bolus, infusion, `ii`/`addl` regimens, missed doses as zero-`amt` rows); the NCA-on-top rides the column you name.",
+    odeModelLabel: "the model source (the engine's own grammar)",
+    odeModelAria: "the ODE model source",
+    odeEventsLabel: "the dosing event list (one record per line: time amt [rate= cmt= ii= addl=])",
+    odeEventsAria: "the ODE dosing event list",
+    odeNcaLabel: "NCA column (blank = none)",
+    odeNcaAria: "the ODE NCA column",
+    odeRunButton: "Simulate ODE",
+    odeSimulatingLabel: "simulating…",
+    odeGridTemplate: "the grid rides the stage-4 time grid ({0} points) · RK4",
+    odeStatesLeadTemplate: "states {0}",
+    odeOutputsSuffixTemplate: " · outputs {0}",
+    odePointsSuffixTemplate: "· {0} points · POST /api/v1/pkpd/ode",
+    ncaLeadTemplate: "NCA over {0} — ",
+  },

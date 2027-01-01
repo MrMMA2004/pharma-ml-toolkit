@@ -1,0 +1,19 @@
+{"group": "qrs", "files": 44, "exit": 0, "secs": 118.0, "counts": {}, "summary": ".....                                                                    [100%]"}
+{"group": "tuv", "files": 17, "exit": 0, "secs": 131.7, "counts": {}, "summary": "....                                                                     [100%]"}
+{"group": "wapi", "exit": "timeout-580s", "counts": {}, "summary": "hit the 580s tool-window guard"}
+{"group": "w-only", "files": 6, "exit": 1, "secs": 115.3, "counts": {}, "summary": "FAILED tests/test_web_parity.py::TestLigandReportContract::test_the_collector_walks_the_ligands_group"}
+{"group": "x-only", "files": 1, "exit": 0, "secs": 5.4, "counts": {}, "summary": "...........                                                              [100%]"}
+{"group": "api-a1", "files": 16, "exit": 0, "secs": 102.8, "counts": {}, "xdist": "serial", "summary": ".......................................................                  [100%]"}
+{"group": "api-a2", "files": 15, "exit": 0, "secs": 144.0, "counts": {}, "xdist": "serial", "summary": "..........                                                               [100%]"}
+{"group": "api-a3", "files": 15, "exit": 0, "secs": 164.6, "counts": {}, "xdist": "serial", "summary": "........sssss.........................................                   [100%]"}
+{"group": "api-a4", "files": 15, "exit": 0, "secs": 373.2, "counts": {}, "xdist": "serial", "summary": "....................................................                     [100%]"}
+{"group": "api-n1", "files": 15, "exit": 0, "secs": 84.1, "counts": {}, "xdist": "serial", "summary": ".....................................................................    [100%]"}
+{"group": "api-n2", "files": 14, "exit": 0, "secs": 65.1, "counts": {}, "xdist": "serial", "summary": ".................................                                        [100%]"}
+{"group": "six", "files": 2, "exit": 4, "secs": 11.0, "counts": {}, "xdist": "4", "summary": "bringing up nodes... | stderr: ERROR: file or directory not found: /home/z/my-project/pharma-ml-toolkit/--doctest-modules"}
+{"group": "six", "files": 2, "exit": 0, "secs": 167.6, "counts": {}, "xdist": "4", "summary": "..................................                                       [100%]"}
+{"group": "four-a", "files": 6, "exit": 0, "secs": 34.2, "counts": {}, "xdist": "serial", "summary": ".........................                                                [100%]"}
+{"group": "four-b", "files": 3, "exit": 0, "secs": 28.2, "counts": {}, "xdist": "serial", "summary": "...................................................                      [100%]"}
+{"group": "four-c", "files": 9, "exit": 0, "secs": 14.9, "counts": {}, "xdist": "serial", "summary": "......................................................                   [100%]"}
+{"group": "four-d", "files": 4, "exit": 0, "secs": 148.5, "counts": {}, "xdist": "serial", "summary": "......................................................                   [100%]"}
+{"group": "four-e", "files": 13, "exit": 1, "secs": 159.5, "counts": {}, "xdist": "serial", "summary": "upervised_page.py::test_mini_batch_kmeans - As... | stderr: -packages/pyqtgraph/graphicsItems/ViewBox/ViewBox.py:1798: RuntimeWarning: Failed to disconnect (NoneType) from signal \"destroyed()\".\n  k.destroyed.disconnect()"}
+{"group": "four-f", "files": 1, "exit": 0, "secs": 28.2, "counts": {}, "xdist": "serial", "summary": "..........................                                               [100%]"}

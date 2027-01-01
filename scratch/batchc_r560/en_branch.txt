@@ -1,0 +1,80 @@
+  /**
+   * part27 Phase 6 (r560 — the thirty-rounds firing continuing) — the
+   * Visualization page-body's Compare stage lane rides the live locale
+   * through this branch: the Filter & compare card's title and
+   * description, the kind-filter chips (the "all" chip with its count,
+   * the per-kind chip template, the refresh button), the compare pair's
+   * latest/previous header template with the four record-field row
+   * labels and the digest-verified download button, the two honest
+   * empty states, and the Cross-workflow card (title and description,
+   * the empty state, the sr-only caption, the six table headers, the
+   * unowned row template over the machine ownership token, the
+   * select/deselect pair with the aria template and the two button
+   * labels, the comparison-set heading with the two-slot gate note, the
+   * per-workflow picker with its busy and no-rows notes, its label and
+   * aria template, the empty option and the filename/kind option
+   * template, the compare button, the build-a-set empty state, and the
+   * comparison view's two-slot heading and record-caption templates with
+   * the nine field row labels and the not-stated fallback). The English
+   * values are byte-identical to the stage's pre-flight literals (the
+   * JSX `&apos;`/`&quot;`/`&amp;` entities normalized to the rendered
+   * characters — the frozen anchors in the twin); every VALUE stays
+   * machine — the chart kind vocabulary (the registry's own artifact
+   * kinds), the column names from the backend, the request keys
+   * (unowned, workflow, limit), and the backend's own route paths — so
+   * only the chrome localizes; the Persian is a real translation under
+   * the flight-1 rules (the machine tokens stay Latin inside the
+   * Persian prose).
+   */
+  vizCompare: {
+    filterCompareTitle: "Filter & compare",
+    filterCompareDescription: "This pane compares THIS page's own generated (unowned) artifacts — the registry filter narrows the session's unowned set by kind and the compare pane is honest: only the artifacts that actually arrived, side by side, with the backend's own sha256 promises. It is not the cross-workflow comparison — stage 7 owns that lane (and its two-distinct-workflows gate).",
+    allKindsChipTemplate: "all ({0})",
+    kindChipTemplate: "{0} ({1})",
+    refreshButton: "Refresh",
+    latestLabel: "latest",
+    previousLabel: "previous",
+    pairRoleKindTemplate: "{0} — {1}",
+    filenameLabel: "filename",
+    sizeLabel: "size",
+    shaRowLabel: "sha256",
+    createdLabel: "created",
+    downloadVerifiedButton: "Download (digest-verified)",
+    needOneMoreEmptyState: "generate one more artifact to compare (two are needed)",
+    needTwoEmptyState: "generate artifacts first — the compare pane needs two",
+    crossWorkflowTitle: "Cross-workflow comparison",
+    crossWorkflowDescription: "Workflow-owned artifacts live under their producing workflows' result cards (the ML, deep-learning, docking and MD pages); this rollup compares them across families. Unowned artifacts (this page's own outputs) roll up under \"unowned\" and are never classified as cross-workflow. The comparison requires artifacts from at least TWO distinct workflow IDs — select workflows in the table, pick one artifact each, and compare.",
+    noWorkflowArtifactsEmptyState: "no workflow-owned artifacts yet — train a model, run a dock or load a trajectory, and its outputs appear in that workflow's card and in this rollup.",
+    rollupCaption: "The cross-workflow artifact rollup",
+    headerWorkflow: "Workflow",
+    headerArtifacts: "Artifacts",
+    headerKinds: "Kinds",
+    headerBytes: "Bytes",
+    headerNewest: "Newest",
+    headerCompare: "Compare",
+    unownedRowTemplate: "{0} (this page)",
+    selectWord: "select",
+    deselectWord: "deselect",
+    selectWorkflowAriaTemplate: "{0} the {1} workflow for comparison",
+    selectButton: "Select",
+    selectedButton: "Selected",
+    comparisonSetHeading: "The comparison set — one artifact per selected workflow",
+    gateNoteTemplate: "the gate: {0} artifact(s) picked across {1} workflow(s) — the comparison requires artifacts from at least TWO distinct workflow IDs",
+    loadingWorkflowArtifactsLabel: "loading this workflow's artifacts…",
+    noRowsLoadedNote: "no rows loaded (deselect and reselect to retry)",
+    workflowOwnsNothingNote: "this workflow owns no registered artifacts yet — run a computation there and refresh",
+    artifactToCompareLabel: "the artifact to compare",
+    artifactToCompareAriaTemplate: "the {0} artifact to compare",
+    pickOneOption: "— pick one —",
+    artifactOptionTemplate: "{0} ({1})",
+    compareAcrossWorkflowsButton: "Compare across workflows",
+    buildSetEmptyState: "select one or more workflows in the table above to build a comparison set — the comparison itself needs at least two distinct workflow IDs",
+    comparisonHeadingTemplate: "The comparison — {0} artifacts across {1} workflows",
+    comparisonRecordCaptionTemplate: "The {0} comparison record",
+    sourceIdLabel: "source id",
+    runIdLabel: "run id",
+    kindLabel: "kind",
+    familyLabel: "family",
+    unitsLabel: "units",
+    notStatedLabel: "not stated",
+  },

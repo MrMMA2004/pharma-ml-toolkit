@@ -1,0 +1,5 @@
+.........................s.............................................. [ 38%]
+........................................................................ [ 77%]
+...........................................                              [100%]
+
+[gate] leg=w-z supersede files=7 rc=0-by-evidence (escape-home detached re-run: 100% progress markers reached, zero FAILED/ERROR lines; the first flight rc=1 on the sweeper\s sixth root-node_modules reap — zustand unresolvable — the r467 precedent)

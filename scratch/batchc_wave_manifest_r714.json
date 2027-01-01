@@ -1,0 +1,890 @@
+{
+ "family": "batchc_r544-561 + wave1-4_r562-591 (the bilingual-flight evidence)",
+ "generated": "r714 (2026-12-17)",
+ "rule": "CONSOLIDATE per the part28 brief §7.2: the artifacts stay in place; this index represents the family. 147 files / 146 distinct contents (the one duplicate group fa.keys==en.keys is the referenced pair pinned by the frontend i18n test — KEEP_EVIDENCE per the r713 rule).",
+ "secret_scan": "zero hits",
+ "files": [
+  {
+   "path": "batchc_r544/en_branch.txt",
+   "bytes": 6125,
+   "sha256": "755c7e1f58ded908634066cb0e24e9ca4a074b576e0e0b76370f8de218d18975",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r544/fa_branch.txt",
+   "bytes": 6398,
+   "sha256": "a968564d38b2bbd448459fae0572664a6d1732b00778ae811bb603debec9e119",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r544/guards.py",
+   "bytes": 17477,
+   "sha256": "82f2c180eba1a1634b965e746c70b6857f0fb3a8fcd3f9250baa9d6532608ebd",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r544/sanity_r544.py",
+   "bytes": 12738,
+   "sha256": "706f8bc1deecb0c90ac24945b76209899484510a13574b5d7fb66589f4fbdb65",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r547/en_branch.txt",
+   "bytes": 5329,
+   "sha256": "e103d99ae53eeb7ff53461690b28bb959530c6f36c699cbd32f106309fc0e408",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r547/fa_branch.txt",
+   "bytes": 5208,
+   "sha256": "fd5cd8331117524fe4883f37fafb473a17a4412b173a99f84a2dc1f51d104f8b",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r547/guards.py",
+   "bytes": 17323,
+   "sha256": "02c1e6915c80b5ed5c5af44cee76b43a485f400df33d3c865642eb31bb4f65fa",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r548/en_branch.txt",
+   "bytes": 11367,
+   "sha256": "1b20b1497f17d4e536118a9d94e38af9c7e814bf8af4c13ebce6794f58feb566",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r548/fa_branch.txt",
+   "bytes": 13433,
+   "sha256": "5954255cfc76a10b72dc8fa0f478daebbc9acd3dba005157b210c2186cb72083",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r548/guards.py",
+   "bytes": 21968,
+   "sha256": "342dc115f0494f2e36eedff56d32c957eed604024d188b69472f281332869f9c",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r549/en_branch.txt",
+   "bytes": 5072,
+   "sha256": "07edfdbb0160a79cef2fea65dda279aa85c27ae1a97641e578250f3df9a83c85",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r549/fa_branch.txt",
+   "bytes": 5204,
+   "sha256": "b7d9b995abf8948fd625b395ac55b604a7fae2942715caee4620590ada9166f6",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r549/guards.py",
+   "bytes": 16209,
+   "sha256": "28e4d4fac6e9edb2f02d11a97adb1787b74ab2aec140224f587425daa7eefb73",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r549/sanity_r549.py",
+   "bytes": 9130,
+   "sha256": "38e027c2b9d941f53a46c76860107abc95b5e21a49f9771c27f855fba1f025d1",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r550/en_branch.txt",
+   "bytes": 7398,
+   "sha256": "00269d7b258dc43e46f65b909a896e71373cf19fa4de7427bb588973150ef1bd",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r550/fa_branch.txt",
+   "bytes": 8404,
+   "sha256": "606caa31ddeacf6d7d4a86d52c5822eaa691bc8706f9e824f1347755d85fb921",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r550/guards.py",
+   "bytes": 21567,
+   "sha256": "ae938aad1cc08be1dd2ee1344696dbf1a202b926ae590de1433f1a27beaf21a3",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r551/en.keys",
+   "bytes": 1195,
+   "sha256": "714ee3684e2b8fb74fac68277dfdf94bd2cacdad04920b26f2ee126fed1fca54",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r551/en_branch.txt",
+   "bytes": 7066,
+   "sha256": "08eb2413df60c23535692ad525e2863cdbf2933698732f8b4f28c77ad4934139",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r551/fa.keys",
+   "bytes": 1195,
+   "sha256": "714ee3684e2b8fb74fac68277dfdf94bd2cacdad04920b26f2ee126fed1fca54",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r551/fa_branch.txt",
+   "bytes": 8429,
+   "sha256": "5aac2e734aee57340b4584ead9e3562fc66b25bf2c2f4d0df144e1a7c31cedfd",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r551/guards.py",
+   "bytes": 19880,
+   "sha256": "92e067571d532da97900a3eb2c8ca9872f483ec6a8464273448bd671269736c9",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r552/en_branch.txt",
+   "bytes": 5083,
+   "sha256": "aa0edd0cdd2b02ed469ce6535ecfdb0a7b219bd907839e333fe4afb2cadbdc58",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r552/fa_branch.txt",
+   "bytes": 4822,
+   "sha256": "044f974b8d232e59c0e8c0edec7bef8eba430e222d396d4f8c13ef8f3df2b048",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r552/guards.py",
+   "bytes": 19418,
+   "sha256": "7fd10edbf4e6e2d171f0fa4dca42899696494d5badcdb68b5f78f29cd390f5a9",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r553/en_branch.txt",
+   "bytes": 10583,
+   "sha256": "7781f3a6a99b30c8a65de6d280bb87c188249882b1ae7ef222e87f51dec40fb5",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r553/fa_branch.txt",
+   "bytes": 11471,
+   "sha256": "b67c9176a5dfb496ab6db17569ee616ba0ed728beacbaadc61922caa82611492",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r553/guards.py",
+   "bytes": 19945,
+   "sha256": "30a7951b1be9f95deca466aa32a294cf80a6c2799441a97e111f82e52508621b",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r554/en_branch.txt",
+   "bytes": 5769,
+   "sha256": "c511787e366294b4cf6d5922762c5d29c29c1ddf7076ec43ab44f602777163e3",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r554/fa_branch.txt",
+   "bytes": 5206,
+   "sha256": "f5b230c2e08f7e4b6b589f84e156e2f2ff3db78b3849e5598363aa73b1ebd934",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r554/guards.py",
+   "bytes": 18366,
+   "sha256": "3181a6e6bcbb22f7b13bee08e9186d350679e368786aabe8e7e6969096d54434",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r555/anchor_check.py",
+   "bytes": 1733,
+   "sha256": "0201b3c7f8e875069a7b36775d85bfc4b1d485087b966cf6c056642eafa0e8f2",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r555/en_branch.txt",
+   "bytes": 6024,
+   "sha256": "b02be1f85435b679e11f50dc38e99b4cf22d2f1602201f39d138b0d225bfd27a",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r555/fa_branch.txt",
+   "bytes": 5214,
+   "sha256": "ad9128d8ab961084175338a7c0e0b829ac7e37a60ce9fd2705d9a3738295a854",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r555/guards.py",
+   "bytes": 21896,
+   "sha256": "d7e9d9ddba646be21aa33127ddeebe5dfb41e20b5cd76d9c1b9ea29857e2f487",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r555/sanity_r555.py",
+   "bytes": 5701,
+   "sha256": "13ca45cbaa3116978589583dd9e165fad770b1c027b82e9ce5926c35da9c9ecb",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r556/en_branch.txt",
+   "bytes": 8742,
+   "sha256": "d0b1932b893f2ac18beb0ceb186bc2fb0a3b1c2a2bfdef394fb7b0a8b1a329e9",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r556/fa_branch.txt",
+   "bytes": 10853,
+   "sha256": "9a3284c271bec607d01447132d173eae035afb20ea09d1677d33bf9f286c4430",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r556/guards.py",
+   "bytes": 20465,
+   "sha256": "bd3b6640d706c2f496fe49c12be227cb291959fb3e9f4a8a87f1c141ff81a42d",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r557/en_branch.txt",
+   "bytes": 4203,
+   "sha256": "7c2c49ed9bba302ad295970942bef8811f7a9d88d30ce5027e1cf501f1c7eb6a",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r557/fa_branch.txt",
+   "bytes": 3952,
+   "sha256": "d8271a68ca5aefd65d7733df743101c6859428df7fa01cc715db64afdc36c53b",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r557/guards.py",
+   "bytes": 13926,
+   "sha256": "9ee2d3ef75966d05ea5229efbcc20b190c484614a0e4cc14072f8a70e59fef6d",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r558/en_branch.txt",
+   "bytes": 4006,
+   "sha256": "a82e6611e4577cad86d65e25a8f7650795baaeaad30833a3fc48df69735713ea",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r558/fa_branch.txt",
+   "bytes": 3786,
+   "sha256": "17de0a774eeb739d009cc8ee652252b4f3ae77a9bf8d888ad355daf2a0008fae",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r558/guards.py",
+   "bytes": 14000,
+   "sha256": "79db7aa79c83d83653d3fd32698797897fa1206d1d28747ba7cd0d97287403e3",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r559/en_branch.txt",
+   "bytes": 6158,
+   "sha256": "8460cbad42526f85b1074020e915f2010f835860aa26aa2faf981f9befda3c00",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r559/fa_branch.txt",
+   "bytes": 7215,
+   "sha256": "a3af87990fb5bf9055211a1e1df401d29d093ad8042c6aeadeb9b6ac025b8a4f",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r559/guards.py",
+   "bytes": 16641,
+   "sha256": "157a6a177867494f1c8edb15e3369d49c76b0bea61787581b1c6fda44d69a885",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r560/en_branch.txt",
+   "bytes": 5220,
+   "sha256": "36b6065d6b1e881241ca645b394661460e5b60378e620a850628c61e20b169f0",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r560/fa_branch.txt",
+   "bytes": 5724,
+   "sha256": "abf0f6799519dceaed4f51096c3163482329904440109a6986400e64851dcb9f",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r560/guards.py",
+   "bytes": 15369,
+   "sha256": "2f2fbcaa15b4dc6a2c3e2dd1313648c8ef1fd577a25f221c6c2c1473eadb9fae",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r561/en_branch.txt",
+   "bytes": 2393,
+   "sha256": "4039286d4473434a711975159b9b9e51d8417da469ad6bc4cbeb703e1313ca84",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r561/fa_branch.txt",
+   "bytes": 1864,
+   "sha256": "75afe219eaa5c080b084b06433d00eab5661652a53fa5a73fcfdf0266a163483",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "batchc_r561/guards.py",
+   "bytes": 11656,
+   "sha256": "27524e7a35ca949a7a209e9978d42569bc1d058e17183b198a019c1a24a98cc5",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r562/en_keys.txt",
+   "bytes": 1233,
+   "sha256": "91c2da3cfeda3eb9d859853075e3d7d78c9efb24d7951117b3251bef3bd124c4",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r562/fa_keys.txt",
+   "bytes": 943,
+   "sha256": "f6b0a402fc707dcef09c140cd52655e486c6901853b9ef53bfca910466c9be6c",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r562/guards.py",
+   "bytes": 6526,
+   "sha256": "da069c25ec93839c1b0bd271c4087f8b0ad1de04836ac08a5300f3c889811e48",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r563/en_keys.txt",
+   "bytes": 823,
+   "sha256": "f6bcb34eee6eac232b5c4a084525ce519d915ea6739366aff96acd06b87d0baf",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r563/fa_keys.txt",
+   "bytes": 543,
+   "sha256": "bd24f32e03588d70796ed051e3ee4d0642b37e71019f0c280668443afff5147b",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r563/guards.py",
+   "bytes": 4563,
+   "sha256": "55302ec36e0907504ef9dff24ade55ab9b903873a469323dc4bc34633abce6bc",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r564/en_keys.txt",
+   "bytes": 835,
+   "sha256": "f0ff23a7830f736859eaf3029cfc35daa3b0246cc17f28d68c7f5dd6a38047fd",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r564/fa_keys.txt",
+   "bytes": 456,
+   "sha256": "07b042b5a3cd4111fd8ecc3d1bf5038e28efe1bf7e592f8c984169429de3351f",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r564/guards.py",
+   "bytes": 4881,
+   "sha256": "8e5b651c74e4f730c3cd765629fda077d96b692406ab1d1b333f1543646faa71",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r565/en_keys.txt",
+   "bytes": 842,
+   "sha256": "acd0db3cf32e1323ed231f1a2337449e747de822d0d080479e12e23f187f1dd4",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r565/fa_keys.txt",
+   "bytes": 543,
+   "sha256": "5f9a81212d8f8f105b729c35c54b4a9d0a29f0c6ab47bb6d91f3809fddc480b3",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r565/guards.py",
+   "bytes": 4815,
+   "sha256": "eb52526614859d9e9954a7f183900eb823b9470f8f835d20ea9a718ae29228f0",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r566/en_keys.txt",
+   "bytes": 1312,
+   "sha256": "b75c115452cfc42f2141ec25f66052726e596536f71fe30ee0ff921a59669662",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r566/fa_keys.txt",
+   "bytes": 913,
+   "sha256": "7783145ab3528c485c78bcbc43a999146732210690428417a052a58fe6506185",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r566/guards.py",
+   "bytes": 6428,
+   "sha256": "61d5c19b23a84dc845b3f75f40813ec27797f1582e009afc09d3e6296b456a6f",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r567/en_keys.txt",
+   "bytes": 1270,
+   "sha256": "d879647f7bcf3c22ea7e9a27711ea5efe7f9055fa73401bd90a32c4066dde1e6",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r567/fa_keys.txt",
+   "bytes": 861,
+   "sha256": "0f94b75438d584790c9ee207e5c77a791f4a853f1b9a317ee736b5e6041b42aa",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r567/guards.py",
+   "bytes": 6201,
+   "sha256": "4331dcf8b66404efe1eb57e7e8f3f226b22692d6d9ef4dda078dbc5ab638d078",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r568/en_keys.txt",
+   "bytes": 1803,
+   "sha256": "fca6b9b5135ae5fe4b0d12a3e64527774c8851c68ffcb8c7292be46e71501013",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r568/fa_keys.txt",
+   "bytes": 1334,
+   "sha256": "f97382b05edd312eadaba5108542285833f2931c98d3b20ef97fa359f3c830af",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r568/guards.py",
+   "bytes": 7540,
+   "sha256": "e31e736f0f6d53b39518aee8ef6f525c45d75eea2aa22581f5b38d48d024f145",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r569/en_keys.txt",
+   "bytes": 1592,
+   "sha256": "d514f415da63622578c5e9633d28be2aeba163c3ab8c95b3f751063f8d6d6fb6",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r569/fa_keys.txt",
+   "bytes": 1064,
+   "sha256": "6617b72ed0d289b92f62ccfe92f4b3783c82b710c15d5c33b4a03014f542e219",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r569/guards.py",
+   "bytes": 7098,
+   "sha256": "b98b7e69bf6ad8664ba91cfe28a4aacd5122006715a03539014f03c07bf59af2",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r570/en_keys.txt",
+   "bytes": 2644,
+   "sha256": "1fd00380a8cac3e69e99f13f8d16a3898e72fc3cb21c289ec09afbe13da8eef6",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r570/fa_keys.txt",
+   "bytes": 1974,
+   "sha256": "13e6bed4932eb353ba0f6125e3ecdce983bd23a4badfe17252070e8d46bc0e06",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r570/guards.py",
+   "bytes": 9631,
+   "sha256": "dbef82ec0c384eca20bad231cd92401d06f36540030145c05138dfb714d35b00",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r571/en_keys.txt",
+   "bytes": 391,
+   "sha256": "ad04330db6889262338a7411ad0d290822e8fae40b30c3d88dd977e8f4c0977a",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r571/fa_keys.txt",
+   "bytes": 488,
+   "sha256": "e3a71559ae0d13717875f75b63d3259abd803f7e6f3312be0cf46c6bd0ba0bf3",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r571/guards.py",
+   "bytes": 6752,
+   "sha256": "cfcdbf19afb9aad2ae65c6bf794b0d4eeb4ac965f4fb0e7d4fb4550421f10794",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r572/en_keys.txt",
+   "bytes": 264,
+   "sha256": "310c13c4a96c8962e3d8e783d6a7f6904e0e586f57d27a51df6df2c1660cc648",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r572/fa_keys.txt",
+   "bytes": 288,
+   "sha256": "90db1e6f2a85f100abeac74c7b90c3e862295fe64e26da385e60ddf2611e6b0a",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r572/guards.py",
+   "bytes": 6767,
+   "sha256": "187b3face14e7e0856167cfd118c683e976c475dc15dd20dd8b1cc36a8e98de4",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r573/en_keys.txt",
+   "bytes": 677,
+   "sha256": "6a8d92b9329355abcf21071f4d37b5cf1c0f339c111594301b9e7395b423947b",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r573/fa_keys.txt",
+   "bytes": 857,
+   "sha256": "af235976007389ccd5ee7dbcc8040e86887d67781336492d17867e9322bb32a8",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r573/guards.py",
+   "bytes": 9882,
+   "sha256": "9d6b1b317944581bd3ba92435175021bb729cb3ff67cfbcbadfa4ae86c3a3f0a",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r574/en_keys.txt",
+   "bytes": 730,
+   "sha256": "755e184437d43464985ab94bf77a27274f11c958bc7b3f13040e25a984812d57",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r574/fa_keys.txt",
+   "bytes": 572,
+   "sha256": "8709d606950700ba7765a7f58dcce4ef4bf7a2e6b3102527291cfc78160e5d07",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r574/guards.py",
+   "bytes": 5563,
+   "sha256": "6a9eb9fea6ec38291bb3d44873ca1f90c56e7dfa7f9d9edc8a460293c75b1ece",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r575/en_keys.txt",
+   "bytes": 931,
+   "sha256": "a9518ef70043ee32edf7ef08b1dd09db134f8e5acfddf90cb595dedb1c1e2e85",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r575/fa_keys.txt",
+   "bytes": 756,
+   "sha256": "d55eff74a19625a1d20ac900e54698e26c7a92fd6abcde970a702a69c2fda225",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r575/guards.py",
+   "bytes": 6491,
+   "sha256": "38a19f62212fca4647cb04e67e91515f6bf33b2518b8410240ae5060423c6e6a",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r576/en_keys.txt",
+   "bytes": 982,
+   "sha256": "9a24eaffaef8a38f2d96f58cb642ba94918efb14155ebcc55bcc8830629805b4",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r576/fa_keys.txt",
+   "bytes": 1095,
+   "sha256": "3cc9e868807495bfb385292383f49aef71be2e23611f232770f061dd1cae3621",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave1_r576/guards.py",
+   "bytes": 8412,
+   "sha256": "8c7925e517352c65aa5a4aa2f623bb4f8a6c58c85c2b3f5762f15e5447e7d85a",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r577/en_branch.txt",
+   "bytes": 3673,
+   "sha256": "a7a23a1dbe57a40e8d34b04af5cc7fa5504556efd6224407218960766c6d8ce6",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r577/fa_branch.txt",
+   "bytes": 3270,
+   "sha256": "ad88000795194d80fab1e4eebcad7702caf948558232961d2e3d45525219c2c9",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r577/guards.py",
+   "bytes": 14346,
+   "sha256": "c3d9aad9cf6854d575d24a7b9b754bac7fb8093529aff21a9d89210ec4cb6847",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r578/en_branch.txt",
+   "bytes": 5833,
+   "sha256": "b683f9cdec73c47710cb79f96eb6487cd80dcf5c47ecf6f571c8ce98f6b89e5f",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r578/fa_branch.txt",
+   "bytes": 6540,
+   "sha256": "44244d4e16d5776b0bb8cba93d67cb7fb1d20198dff9f00d2eb81b6002e89b8e",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r578/guards.py",
+   "bytes": 18360,
+   "sha256": "0009029f28ad09747877ca4b79ce88aa4f90680c93b5f885e0cd08deb9a7a060",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r578/sanity_r578.py",
+   "bytes": 6898,
+   "sha256": "863ac479dc67414202df6430b9abfb6030ba4b687eeec4ab0f24e9431c782cb9",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r579/en_branch.txt",
+   "bytes": 6347,
+   "sha256": "75af9a7a7b074b8e7b50064ded99ff3bdda91127b1e3068b15e7e0e2db3a0a1b",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r579/fa_branch.txt",
+   "bytes": 6486,
+   "sha256": "31f74fcc6a3b2a68f670b5bde3a2019388d24bba31039c11ba1b9690dd7559e8",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r579/guards.py",
+   "bytes": 18611,
+   "sha256": "3d427a7be50ecf84a4c99dec01cc4ad132a9dd98de3aad31b9fcd9f48b21f5ba",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r580/en_branch.txt",
+   "bytes": 6014,
+   "sha256": "6c5e76e6bc6b5359801bfd785178d1fc8dff6ae0e85fdec3f477a351e96ea754",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r580/fa_branch.txt",
+   "bytes": 6159,
+   "sha256": "6e09c95abfc6f081391f5b30d984dec75710fffe713ea785382fa7e98266b087",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r580/guards.py",
+   "bytes": 20967,
+   "sha256": "e08cab2e99e0dd1937f581d05032915da253a69343480e94bb326222a85b307c",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r581/en_branch.txt",
+   "bytes": 4096,
+   "sha256": "84afcca953cfd3762e24c15113b7b2fae12adc4b785f1549341a13e27f3de7c6",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r581/fa_branch.txt",
+   "bytes": 4432,
+   "sha256": "6773cd167fd72b3ffd41b854fa13ada830e2e0198649f3cb03ee6d3bfb8db8f6",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r581/guards.py",
+   "bytes": 13856,
+   "sha256": "842c9bd751d492a952cc85a4593029a22797014f39dc945308e8d8e5138a8a67",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r582/en_branch.txt",
+   "bytes": 4846,
+   "sha256": "46dd5ccf6260e11244017d2cb55f66841593e1f2a1715f9d7df915fe68e5bd5e",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r582/en_keys.txt",
+   "bytes": 907,
+   "sha256": "dd8ed8908b212cdb377757c971dc5660caebc8949a853550bc5ab9f1a12af415",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r582/fa_branch.txt",
+   "bytes": 4346,
+   "sha256": "dd977445602c8c15c0d420da7d0a675ddd2dcf7e0aeb0cf8a0437fba19b89383",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r582/fa_keys.txt",
+   "bytes": 663,
+   "sha256": "05a78be07a52ece5c96458345eaee317d7a72e955773e2f4bc82fdbe788a1d96",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave2_r582/guards.py",
+   "bytes": 17224,
+   "sha256": "7bf1a59acc572561ee87e18ab69119fdcd13491449161bd8c756dd6c61335bd1",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r583/en_keys.txt",
+   "bytes": 5735,
+   "sha256": "f013b74ed68f7d494bf1c522675d1c3a3277aae51bb35cd79db7944b71b94317",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r583/fa_keys.txt",
+   "bytes": 2601,
+   "sha256": "5619eebc5cadc3bfb6680c539e0609b32c253ad17f928f978cf4a8ef8eee455d",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r583/guards.py",
+   "bytes": 11887,
+   "sha256": "0cf6a00940b5d79145bf2326813dfc03722885861c41f5ace35fec9a22d148f1",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r584/en_keys.txt",
+   "bytes": 1481,
+   "sha256": "ff2853058b855c25ae8a85b7fbba889e5c8441f7960827d98dddb7efcd9b4ff1",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r584/fa_keys.txt",
+   "bytes": 1085,
+   "sha256": "c9a651aa00ab9c62c544caead3b9cfa9c52502c450cc39156df7c9c8daa46fc8",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r584/guards.py",
+   "bytes": 8112,
+   "sha256": "9cba3ce1a662a162b86577372a00264e7140ee5e5e5e317b50355cfadd4bf4e4",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r585/en_keys.txt",
+   "bytes": 1870,
+   "sha256": "3331fe677c66580972434e3b72b4e6d06edd2986383efbf2db433fbc865bb845",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r585/fa_keys.txt",
+   "bytes": 1327,
+   "sha256": "c7db41b89e48e9471e79b12c19b3b15f14ebfd0f9664d510ba8c97027bf925d8",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r585/guards.py",
+   "bytes": 6492,
+   "sha256": "4dd1b81c577e85410ce3c9f4a2e2820c6d25d109933a53c5ef0c2b3dd8150997",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r586/en_keys.txt",
+   "bytes": 2663,
+   "sha256": "93a61220924c074899574c74b3e8f0d76dbaf44cbbcffa58e886db443d97f815",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r586/fa_keys.txt",
+   "bytes": 1142,
+   "sha256": "2d9a2977dc8bf2f2ffc26dd97843c4ef5d64a4d1bab14c441f099a441d059e50",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r586/guards.py",
+   "bytes": 7146,
+   "sha256": "ff74a013d78ddc15ac948f1101b2c1b36fe60c99d4dde1bbb9a8337df2f6e48a",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r587/en_keys.txt",
+   "bytes": 1724,
+   "sha256": "584a88040838dd81a0c66e142c44e5973a88a5c37520e5a901e9da8af5e4ebff",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r587/fa_keys.txt",
+   "bytes": 1068,
+   "sha256": "28f6da9571dc04a2ec07a98ea173508cf2a2597558639a2d381a8b600400f465",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r587/guards.py",
+   "bytes": 6952,
+   "sha256": "5878834545d50443b41fa841809715e5e2f8879797d784f299a44a0bacef952d",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r588/en_keys.txt",
+   "bytes": 2450,
+   "sha256": "0b8db263ac75d66b59cabde626fab00872fa8e67c7d084c644befc6a48b760ad",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r588/fa_keys.txt",
+   "bytes": 1871,
+   "sha256": "90692b0cf87464ec073d714108c41410598d9fe7c18a2931a74c80e0060b91ac",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave3_r588/guards.py",
+   "bytes": 12197,
+   "sha256": "e4f0b09cab4b6a40c3324469c72eef8c1205b2304db154ae0c1c08e1e5ed4eb4",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave4_r589/en_keys.txt",
+   "bytes": 2433,
+   "sha256": "5992193e293bd925f18fc24ae264cd15906307d86e814670ad9bb725c1b4e3ab",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave4_r589/fa_keys.txt",
+   "bytes": 3106,
+   "sha256": "96684c54f8829729ac45ee0bc3101be707115aace5339dd61bf62d8bd1b51222",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave4_r589/guards.py",
+   "bytes": 14597,
+   "sha256": "2949f61148fb40a4af424b0737b108b2632b12cbd6a617593786d4c54508bf9c",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave4_r590/en_keys.txt",
+   "bytes": 2327,
+   "sha256": "7b73dffceee5bd5408ac4fffe968d4ba87ecad638255b60de6a739dbddd4a95a",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave4_r590/fa_keys.txt",
+   "bytes": 2899,
+   "sha256": "12658c10c5cc8457836a71feaf9386fb82460ab042fd1f994dd87a9398dfd7ab",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave4_r590/guards.py",
+   "bytes": 15955,
+   "sha256": "ef79837919a179628b2592208cfa6f7c5a0e239d428233cf0e91d8d58c8d8bdd",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave4_r591/en_keys.txt",
+   "bytes": 2845,
+   "sha256": "ee162048edd34be7bdd2d56188d71ff0d169b4475a7f62c4b1a0a62e311c2900",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave4_r591/fa_keys.txt",
+   "bytes": 4339,
+   "sha256": "ba2a1fa3f4b96d4ebfbfa85e1df6d0e6072a5321df2501ec7270ac7af878fd8b",
+   "class": "KEEP_EVIDENCE"
+  },
+  {
+   "path": "wave4_r591/guards.py",
+   "bytes": 24379,
+   "sha256": "36aa4657c3959163001fe963c295c5967e73e1f1d4d290f3704d2ea8f3e2d5be",
+   "class": "KEEP_EVIDENCE"
+  }
+ ]
+}

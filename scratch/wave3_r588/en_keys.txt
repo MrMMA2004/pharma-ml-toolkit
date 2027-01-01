@@ -1,0 +1,48 @@
+# branches: mlDistributions / mlFeatureSelection / mlAlgorithmCatalog /
+# mlCleaningSampling / mlExplainability — the r588 aria-tails lane (wave 3)
+#
+# part27 Phase 6 (r588 — the aria-label long tail, the thirty-rounds
+# firing r562-r591): the ML page's five small annex lanes' aria tails
+# ride the live locale through EACH lane's own branch (the components
+# already bind their branches — the appends extend them):
+#
+#   mlDistributions     — the Distributions card's five input arias;
+#   mlFeatureSelection  — the Feature Selection lane's four arias;
+#   mlAlgorithmCatalog  — the Algorithm Catalog lane's section aria +
+#                          its search input's aria;
+#   mlCleaningSampling  — the Cleaning/Sampling lane's section aria;
+#   mlExplainability    — the train result card's two SHAP control arias.
+#
+# English values byte-identical to the lanes' pre-flight aria literals.
+# Every VALUE stays machine — the kind option tokens, the per-parameter
+# aria template `${kind} parameter ${key}` (the backend's own kind and
+# parameter-key vocabulary — NOT staged, stays component-local), the
+# category keys riding ?category=, the design ids, the max-rows default,
+# and the SHAP engine/badge prose. The ResultExplainabilityLane itself
+# bound nothing before this lane (only its two arias are this round's —
+# its prose chrome stays page-local until its own lane).
+#
+# Splice: each block inside its named branch of en.ts, after that
+# branch's last key, before the branch's closing brace. The machine
+# tokens (top-k, fold, cross-validation, part25, SHAP) stay Latin
+# inside the Persian prose (fa twin below).
+#
+# branch: mlDistributions
+    familyKindAria: "Distribution kind",
+    evaluationPointsAria: "Evaluation points",
+    quantileProbabilitiesAria: "Quantile probabilities",
+    sampleSizeAria: "Sample size",
+    randomSeedAria: "Random seed",
+# branch: mlFeatureSelection
+    selectionMethodAria: "The selection method",
+    topKAria: "The top-k bound",
+    cvFoldsAria: "The cross-validation fold count",
+    frequencyTableAria: "The selection frequency table",
+# branch: mlAlgorithmCatalog
+    laneSectionAria: "Algorithm catalog (part25 Phase 15)",
+    searchInputAria: "Search algorithms",
+# branch: mlCleaningSampling
+    laneSectionAria: "Data cleaning and sampling (part25 Phase 14)",
+# branch: mlExplainability
+    maxRowsAria: "SHAP max rows",
+    figureArtifactsAria: "SHAP figure artifacts",

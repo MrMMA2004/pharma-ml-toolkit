@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#076f73" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- part23 Stage D §7.2: the Mineral canvas bowtie mark — the verbatim
+       source path (M48.64 1222.56L44.48 1218.92H52.8Z /
+       M48.64 1222.56L44.48 1226.2H52.8Z, stroke #076F73, width 0.832)
+       normalized to the 24-grid: glyph 16 x 14, apex (12,12) — the same
+       construction as src/components/brand/MineralMark.tsx. -->
+  <path d="M12 12L4 5H20L12 12ZM12 12L4 19H20L12 12Z" />
+</svg>

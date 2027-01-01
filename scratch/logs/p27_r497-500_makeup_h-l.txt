@@ -1,0 +1,37 @@
+........................................................................ [ 14%]
+........................................................................ [ 29%]
+........................................................................ [ 43%]
+........................................................................ [ 58%]
+........................................................................ [ 72%]
+........................................................................ [ 87%]
+..............................................................           [100%]
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:64: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    prop = Group((name + Suppress("=") + comma_separated(value)) | oneOf(_CONSTANTS))
+
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:85: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    parse = parser.parseString(pattern)
+
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+../../.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_fontconfig_pattern.py:89: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+    parser.resetCache()
+
+../../.venv/lib/python3.12/site-packages/matplotlib/_mathtext.py:45
+  /home/z/.venv/lib/python3.12/site-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+    ParserElement.enablePackrat()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[makeup] leg=h-l files=14 rc=0 duration=20s log=/home/z/my-project/scratch/p27_r497-500_makeup_h-l.txt

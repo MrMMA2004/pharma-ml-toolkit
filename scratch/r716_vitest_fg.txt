@@ -1,0 +1,514 @@
+$ vitest run
+
+ RUN  v5.1.2 /home/z/my-project/pharma-ml-toolkit/frontend
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ ✓ src/features/datasets/__tests__/DatasetsPage.test.tsx (44 tests) 3226ms
+ ✓ src/features/ml/__tests__/MultiresponseLane.test.tsx (7 tests) 1094ms
+ ✓ src/features/ml/__tests__/MLExperimentalDesign.i18n.test.tsx (5 tests) 816ms
+   ✓ the ML experimental-design (RSM) lane under the live locale (r527) (5)
+     ✓ renders the stage's chrome from the dictionary with the machine knobs standing 434ms
+ ✓ src/features/generative/__tests__/GenerativeGenerate.i18n.test.tsx (9 tests) 765ms
+ ✓ src/features/generative/__tests__/GenerativeValidate.i18n.test.tsx (11 tests) 1166ms
+ ✓ src/features/ml/__tests__/WorkflowBuilderLane.test.tsx (8 tests) 763ms
+ ✓ src/features/pkpd/__tests__/PkpFit.i18n.test.tsx (11 tests) 1055ms
+ ✓ src/features/pkpd/__tests__/PkpDiagnostics.i18n.test.tsx (12 tests) 1040ms
+ ✓ src/features/visualization/__tests__/VizCompare.i18n.test.tsx (10 tests) 1161ms
+ ✓ src/features/md/__tests__/MDSelectAnalysis.i18n.test.tsx (13 tests) 901ms
+ ✓ src/features/md/__tests__/MDInspect.i18n.test.tsx (12 tests) 1027ms
+ ✓ src/features/bacteriology/__tests__/AmrGenomics.i18n.test.tsx (11 tests) 796ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/features/docking/__tests__/DockingBindingSiteGrid.i18n.test.tsx (11 tests) 3053ms
+   ✓ the Define Binding Site/Grid stage lane under the live locale (phase 6 r544) (10)
+     ✓ drives the auto-grid preview: the request payload, the machine candidates, and the apply lane 719ms
+     ✓ rides the busy label from the dictionary while the detector runs 554ms
+     ✓ switches to Persian at runtime: the chrome follows, the machine payload stays 607ms
+     ✓ drives the whole lane in Persian from the start: the receptor staging, the preview request, the candidate cards 564ms
+ ✓ src/features/datasets/__tests__/DatasetsDescriptorGeneration.i18n.test.tsx (15 tests) 1532ms
+ ✓ src/features/generative/__tests__/GenerativeConstraints.i18n.test.tsx (8 tests) 823ms
+ ✓ src/features/pkpd/__tests__/PkpConfigure.i18n.test.tsx (11 tests) 1207ms
+   ✓ the Configure Parameters stage lane under the live locale (phase 6 r554) (10)
+     ✓ rides all six model cards' titles through the user's own stage-3 drive 339ms
+ ✓ src/features/ml/__tests__/MultiobjectiveLane.test.tsx (8 tests) 782ms
+ ✓ src/features/ml/__tests__/RsmLane.test.tsx (9 tests) 1100ms
+ ✓ src/components/evaluation/__tests__/EvaluationCharts.test.tsx (28 tests) 471ms
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ ✓ src/components/registry/__tests__/ModelRegistry.i18n.test.tsx (12 tests) 591ms
+Not implemented: navigation to another Document
+ ✓ src/features/datasets/__tests__/DatasetsVisualize.i18n.test.tsx (9 tests) 765ms
+ ✓ src/components/runs/__tests__/RunLineage.i18n.test.tsx (9 tests) 428ms
+ ✓ src/features/datasets/__tests__/DatasetsSplitLeakageAudit.i18n.test.tsx (9 tests) 878ms
+ ✓ src/features/bacteriology/__tests__/AmrMl.i18n.test.tsx (11 tests) 739ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/components/evaluation/__tests__/ChartFamily.i18n.test.tsx (6 tests) 347ms
+ ✓ src/features/ml/__tests__/MLApplicabilityDomain.i18n.test.tsx (7 tests) 829ms
+ ✓ src/components/system/__tests__/ResourceMonitor.test.tsx (25 tests) 713ms
+ ✓ src/features/md/__tests__/MDLoadTopology.i18n.test.tsx (9 tests) 695ms
+ ✓ src/features/visualization/__tests__/VizVariables.i18n.test.tsx (9 tests) 791ms
+ ✓ src/features/datasets/__tests__/DatasetsClean.i18n.test.tsx (10 tests) 1033ms
+ ✓ src/features/ml/__tests__/MLMultiresponse.i18n.test.tsx (5 tests) 712ms
+ ✓ src/features/bacteriology/__tests__/AmrEpidemiologyLane.i18n.test.tsx (9 tests) 1003ms
+   ✓ the second-half stage-table lane under the live locale (phase 6 r590) (8)
+     ✓ drives the surveillance import: the sr-only label and the records table ride the dictionary, the rows stay machine 505ms
+ ✓ src/features/bacteriology/__tests__/AmrOrganisms.i18n.test.tsx (11 tests) 848ms
+ ✓ src/features/ml/__tests__/PharmacogenomicsLane.test.tsx (8 tests) 791ms
+ ✓ src/features/ml/__tests__/MLMultiobjective.i18n.test.tsx (5 tests) 502ms
+ ✓ src/features/bacteriology/__tests__/AmrIsolatesLane.i18n.test.tsx (10 tests) 558ms
+ ✓ src/features/datasets/__tests__/DatasetsInspect.i18n.test.tsx (11 tests) 615ms
+ ✓ src/features/generative/__tests__/ResultCharts.test.tsx (6 tests) 642ms
+Not implemented: navigation to another Document
+ ✓ src/features/visualization/__tests__/VizInspect.i18n.test.tsx (7 tests) 690ms
+ ✓ src/features/ml/__tests__/DrugResponseLane.test.tsx (8 tests) 931ms
+ ✓ src/features/dl/__tests__/DLExplainMolecularCnnAeAria.i18n.test.tsx (8 tests) 764ms
+ ✓ src/features/ml/__tests__/MLWorkflowBuilder.i18n.test.tsx (5 tests) 570ms
+   ✓ the ML workflow-builder lane under the live locale (r523) (5)
+     ✓ renders the stage's chrome from the dictionary with the machine knobs standing 302ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/features/pkpd/__tests__/PkpdMdGenTails.i18n.test.tsx (7 tests) 844ms
+ ✓ src/features/ml/__tests__/MLLanesTailsAria.i18n.test.tsx (3 tests) 415ms
+   ✓ the ML page's five small-lane ARIA tails under the live locale (r588) (3)
+     ✓ renders the fourteen arias from the dictionaries with the machine knobs standing 302ms
+ ✓ src/features/ml/__tests__/MLPharmacogenomics.i18n.test.tsx (5 tests) 548ms
+ ✓ src/features/workflows/__tests__/definitions.test.ts (24 tests) 20ms
+ ✓ src/features/ml/__tests__/MLExplainability.i18n.test.tsx (5 tests) 641ms
+ ✓ src/features/ml/__tests__/MLDrugResponse.i18n.test.tsx (5 tests) 493ms
+ ✓ src/features/generative/__tests__/GenerativeValidateAria.i18n.test.tsx (6 tests) 667ms
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.test.tsx (15 tests) 675ms
+ ✓ src/features/pkpd/__tests__/PkpdDatasetsLabels.i18n.test.tsx (6 tests) 696ms
+   ✓ the PK/PD label residuals under the live locale (phase 6 r591) (2)
+     ✓ renders the dosing-interval pair and the CL/V/CLint labels from the dictionary 301ms
+ ✓ src/features/ml/__tests__/MLSemiSupervised.i18n.test.tsx (5 tests) 685ms
+   ✓ the ML semi-supervised lane under the live locale (r524) (5)
+     ✓ renders the classification card's chrome from the dictionary with the machine knobs standing 368ms
+ ✓ src/features/ml/__tests__/MLDistributions.i18n.test.tsx (6 tests) 491ms
+ ✓ src/features/datasets/__tests__/DatasetsFeatureSelection.i18n.test.tsx (7 tests) 547ms
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ ✓ src/features/datasets/__tests__/DatasetsExport.i18n.test.tsx (8 tests) 636ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/features/docking/__tests__/DockingReceptorGrid.i18n.test.tsx (7 tests) 506ms
+ ✓ src/components/artifacts/__tests__/WorkflowArtifactsCard.i18n.test.tsx (10 tests) 285ms
+ ✓ src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx (2 tests) 694ms
+   ✓ the AD stage's query-distance and Williams scatters (part23 §5.3 point inspection) (2)
+     ✓ rides the analyze job and charts the query frame with the compound identity 475ms
+ ✓ src/features/ml/__tests__/MLMultiresponseAria.i18n.test.tsx (3 tests) 459ms
+ ✓ src/features/ml/__tests__/MLConformalAria.i18n.test.tsx (4 tests) 626ms
+   ✓ the ML conformal ARIA lane under the live locale (r567) (4)
+     ✓ renders the regression conformal panel's aria chrome from the dictionary with the machine knobs standing 324ms
+ ✓ src/features/ml/__tests__/MLRepurposing.i18n.test.tsx (5 tests) 536ms
+ ✓ src/features/ml/__tests__/MLAlgorithmCatalog.i18n.test.tsx (6 tests) 440ms
+ ✓ src/features/ml/__tests__/MLCleaningSampling.i18n.test.tsx (6 tests) 346ms
+ ✓ src/features/datasets/__tests__/DatasetsImport.i18n.test.tsx (8 tests) 404ms
+ ✓ src/features/docking/__tests__/DockingResultsExport.i18n.test.tsx (7 tests) 777ms
+   ✓ the Inspect Poses + Analyze Interactions + Visualize + Export stages under the live locale (phase 6 r547) (6)
+     ✓ drives the Vina parse: the machine payload renders under the machine headers 312ms
+ ✓ src/services/runs/__tests__/client.test.ts (18 tests) 18ms
+ ✓ src/features/ml/__tests__/RepurposingLane.test.tsx (8 tests) 853ms
+Not implemented: navigation to another Document
+ ✓ src/features/ml/__tests__/ResultExplainabilityLane.test.tsx (5 tests) 929ms
+   ✓ part26 R15 — the ML train result card's explainability & plots lane (5)
+     ✓ charts the run's own CV fold scores and runs the SHAP lane with the figure-artifact download 429ms
+ ✓ src/features/dl/__tests__/CnnAutoencoderLane.test.tsx (7 tests) 621ms
+ ✓ src/features/datasets/__tests__/DatasetsValidate.i18n.test.tsx (7 tests) 524ms
+ ✓ src/components/demo/__tests__/DemoDataSection.i18n.test.tsx (12 tests) 359ms
+ ✓ src/features/ml/__tests__/MLFeatureSelection.i18n.test.tsx (7 tests) 479ms
+ ✓ src/features/ml/__tests__/MLTrain.i18n.test.tsx (6 tests) 824ms
+   ✓ the ML Train lane under the live locale (phase 6 flight 29) (6)
+     ✓ renders the stage's chrome from the dictionary with the machine selection line standing 339ms
+ ✓ src/features/ml/__tests__/ConformalLane.test.tsx (3 tests) 777ms
+   ✓ the ML-1 conformal panel of the Machine Learning workspace (3)
+     ✓ calibrates over the bridge and renders bounds, coverage, and the scaffold table 426ms
+ ✓ src/features/ml/__tests__/MLDta.i18n.test.tsx (5 tests) 525ms
+ ✓ src/components/workflow/__tests__/WorkflowShell.test.tsx (28 tests) 397ms
+ ✓ src/features/ml/__tests__/MLExperimentalDesignAria.i18n.test.tsx (3 tests) 375ms
+Not implemented: navigation to another Document
+ ✓ src/features/ml/__tests__/MLExport.i18n.test.tsx (5 tests) 682ms
+ ✓ src/features/datasets/__tests__/DatasetsTail.i18n.test.tsx (6 tests) 498ms
+ ✓ src/features/docking/__tests__/DockingEngineDock.i18n.test.tsx (6 tests) 946ms
+   ✓ the Configure Engine + Run Docking stages under the live locale (phase 6 r546) (5)
+     ✓ renders the dock stage's chrome, drives a sync submit, and keeps the payload + rows machine 421ms
+ ✓ src/features/visualization/__tests__/VizPlotFamilies.i18n.test.tsx (5 tests) 338ms
+ ✓ src/features/ml/__tests__/DriftLane.test.tsx (5 tests) 691ms
+ ✓ src/features/dl/__tests__/DeviceSelectorLane.test.tsx (4 tests) 697ms
+   ✓ DLPage stage 6 — the capability-aware device selector (part26 R16) (4)
+     ✓ a CPU-only host renders auto+cpu only — no cuda row at all — and the picked token rides the request 335ms
+ ✓ src/features/dl/__tests__/DLArchitecture.i18n.test.tsx (7 tests) 584ms
+ ✓ src/services/websocket/__tests__/client.test.ts (22 tests) 22ms
+ ✓ src/features/ml/__tests__/MLResidualAria.i18n.test.tsx (4 tests) 521ms
+   ✓ the ML residual ARIA lane under the live locale (r570) (4)
+     ✓ the ledger drill-down: the run row + node-record table arias ride the branch with the machine rows standing 313ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/features/docking/__tests__/DockingTails.i18n.test.tsx (6 tests) 509ms
+ ✓ src/features/dl/__tests__/DLGnn.i18n.test.tsx (5 tests) 431ms
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx (7 tests) 551ms
+ ✓ src/features/ml/__tests__/MLEvaluate.i18n.test.tsx (5 tests) 721ms
+   ✓ the ML Evaluate lane under the live locale (phase 6 flight 33) (5)
+     ✓ renders the stage's chrome from the dictionary with the machine rows standing 371ms
+ ✓ src/features/dl/__tests__/DLTransformerTuneAria.i18n.test.tsx (5 tests) 562ms
+ ✓ src/features/ml/__tests__/MLSplitCV.i18n.test.tsx (6 tests) 632ms
+ ✓ src/features/ml/__tests__/MLAdMethodCatalog.i18n.test.tsx (5 tests) 207ms
+ ✓ src/features/dl/__tests__/TuneLane.test.tsx (4 tests) 639ms
+   ✓ DLPage stage 7b — the DL-1 hyperparameter search lane (4)
+     ✓ rides the SAME train route with tune: true and the parsed search block 324ms
+ ✓ src/features/ml/__tests__/MLTargetFeatures.i18n.test.tsx (7 tests) 644ms
+ ✓ src/features/dl/__tests__/GnnExplainLane.test.tsx (3 tests) 530ms
+   ✓ DL-2 — the GNN lane's edge-attribution card (3)
+     ✓ rides the explain route with the parsed graphs and renders the edge table + the sized-edge scatter 328ms
+ ✓ src/features/ml/__tests__/DtaLane.test.tsx (8 tests) 816ms
+ ✓ src/features/ml/__tests__/TrainSplitLane.test.tsx (3 tests) 777ms
+   ✓ the ML-3 split strategy lane of the Machine Learning workspace (3)
+     ✓ sends the scaffold section through and renders the carve + the verdict 430ms
+ ✓ src/components/system/__tests__/DiagnosticsCard.i18n.test.tsx (7 tests) 273ms
+ ✓ src/features/md/__tests__/ResultCharts.test.tsx (5 tests) 789ms
+ ✓ src/features/ml/__tests__/MLAdmet.i18n.test.tsx (5 tests) 418ms
+ ✓ src/features/dl/__tests__/DLMpnn.i18n.test.tsx (5 tests) 430ms
+ ✓ src/features/ml/__tests__/MLSelectDataset.i18n.test.tsx (6 tests) 485ms
+ ✓ src/features/dl/__tests__/EfficiencyLane.test.tsx (5 tests) 745ms
+   ✓ DLPage stage 11c — the DL-3 efficiency lab (5)
+     ✓ runs the int8 lane off the trained model and renders the engine's own report 325ms
+ ✓ src/features/ml/__tests__/StageDParamsTables.test.tsx (3 tests) 450ms
+ ✓ src/features/docking/__tests__/PosePlifCharts.test.tsx (4 tests) 2440ms
+   ✓ part23 §5.2/§5.3 — the Docking inline result charts (4)
+     ✓ renders the parsed poses' affinity profile as a real bar chart beside the table 1226ms
+     ✓ states the honest note when no pose carries a finite affinity 984ms
+ ✓ src/features/docking/__tests__/DockingLigands.i18n.test.tsx (7 tests) 544ms
+ ✓ src/features/dl/__tests__/DLSequence.i18n.test.tsx (5 tests) 371ms
+ ✓ src/features/introduction/__tests__/IntroductionTail.i18n.test.tsx (7 tests) 461ms
+ ✓ src/features/visualization/__tests__/DatasetColumnBridge.test.tsx (6 tests) 903ms
+   ✓ VisualizationPage stage 3 — the registered dataset column bridge (VIZ-1) (6)
+     ✓ produces the identical stat request the paste lane does for the same numbers (one snapshot) 464ms
+ ✓ src/services/system/__tests__/compute.test.ts (15 tests) 11ms
+ ✓ src/features/dl/__tests__/DLExportEfficiencyGnnAria.i18n.test.tsx (5 tests) 496ms
+ ✓ src/features/ml/__tests__/AdDistanceBoxLane.test.tsx (6 tests) 945ms
+   ✓ MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the domain-box check) (6)
+     ✓ refuses a feature-count disagreement the page can see coming — no request fired 392ms
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx (10 tests) 1004ms
+ ✓ src/features/generative/__tests__/GenerativeConstraintsAria.i18n.test.tsx (5 tests) 449ms
+ ✓ src/features/ml/__tests__/StageDSuggestedInputs.test.tsx (3 tests) 801ms
+   ✓ MLPage stage 4 — the split/CV knobs ride the shared SuggestedValueInput (3)
+     ✓ renders the §6.3 qualities and rides the picked fold count through the request 428ms
+ ✓ src/features/ml/__tests__/MLUnsupervised.i18n.test.tsx (5 tests) 383ms
+ ✓ src/features/dl/__tests__/DLSaveCheckpoint.i18n.test.tsx (5 tests) 341ms
+ ✓ src/features/visualization/__tests__/InteractiveFigureLane.test.tsx (7 tests) 783ms
+ ✓ src/features/generative/__tests__/GenerativeGenerateAria.i18n.test.tsx (5 tests) 400ms
+ ✓ src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx (7 tests) 399ms
+ ✓ src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx (6 tests) 580ms
+ ✓ src/features/ml/__tests__/MLMultiobjectiveAria.i18n.test.tsx (3 tests) 311ms
+ ✓ src/features/dl/__tests__/DLValidate.i18n.test.tsx (5 tests) 410ms
+ ✓ src/features/dl/__tests__/GnnLane.test.tsx (7 tests) 623ms
+ ✓ src/features/dl/__tests__/DLAutoencoder.i18n.test.tsx (5 tests) 428ms
+ ✓ src/features/dl/__tests__/StageDSuggestedInputs.test.tsx (4 tests) 834ms
+   ✓ DLPage stage 6 — the training knobs ride the shared SuggestedValueInput (4)
+     ✓ renders the six §6.3 qualities and rides the picked suggestion through the request 349ms
+Not implemented: navigation to another Document
+ ✓ src/components/registry/__tests__/ModelRegistry.test.tsx (9 tests) 520ms
+ ✓ src/components/charts/__tests__/PlotlyFigure.test.tsx (9 tests) 153ms
+ ✓ src/features/md/__tests__/HbondTimelineCard.test.tsx (5 tests) 663ms
+ ✓ src/features/ml/__tests__/MLAlgorithm.i18n.test.tsx (5 tests) 681ms
+ ✓ src/features/ml/__tests__/MLApplicabilityDomainAria.i18n.test.tsx (3 tests) 336ms
+ ✓ src/features/ml/__tests__/MLReinforcement.i18n.test.tsx (5 tests) 292ms
+ ✓ src/features/generative/__tests__/StageDSuggestedInputs.test.tsx (3 tests) 535ms
+ ✓ src/features/dl/__tests__/DLConfigureTraining.i18n.test.tsx (5 tests) 433ms
+ ✓ src/features/dl/__tests__/DLTrain.i18n.test.tsx (5 tests) 633ms
+ ✓ src/features/ml/__tests__/MLCompare.i18n.test.tsx (5 tests) 544ms
+ ✓ src/features/md/__tests__/RdfDihedralLane.test.tsx (5 tests) 884ms
+ ✓ src/features/dl/__tests__/DLSelectDataset.i18n.test.tsx (5 tests) 261ms
+ ✓ src/features/generative/__tests__/FeatureGenerativeLane.test.tsx (5 tests) 616ms
+ ✓ src/components/system/__tests__/DatabasePreferences.i18n.test.tsx (8 tests) 682ms
+   ✓ the database-preferences lane under the live locale (phase 6 flight 11) (6)
+     ✓ rides the refusal errors and the save notice through the LIVE-locale closures 491ms
+ ✓ src/features/visualization/__tests__/VisualizationPage.test.tsx (8 tests) 595ms
+ ✓ src/features/ml/__tests__/DistributionsLane.test.tsx (7 tests) 365ms
+ ✓ src/features/dl/__tests__/DLConfigureModel.i18n.test.tsx (5 tests) 426ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/components/docking/__tests__/GridBoxViewer.test.tsx (15 tests) 265ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/components/docking/__tests__/GridBoxViewer.i18n.test.tsx (10 tests) 196ms
+ ✓ src/features/ml/__tests__/MLAdmetDtaAria.i18n.test.tsx (5 tests) 454ms
+ ✓ src/components/runs/__tests__/RunLineage.test.tsx (7 tests) 368ms
+ ✓ src/features/docking/__tests__/StructureImportLane.test.tsx (4 tests) 439ms
+ ✓ src/features/ml/__tests__/AdmetLane.test.tsx (7 tests) 699ms
+ ✓ src/components/system/__tests__/SystemLedger.i18n.test.tsx (7 tests) 171ms
+ ✓ src/features/ml/__tests__/MLWorkflowBuilderAria.i18n.test.tsx (3 tests) 290ms
+ ✓ src/features/pkpd/__tests__/SensitivityTornadoCard.test.tsx (5 tests) 539ms
+ ✓ src/components/quality/__tests__/DataQualityCard.i18n.test.tsx (8 tests) 199ms
+ ✓ src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx (9 tests) 388ms
+ ✓ src/features/dl/__tests__/DLMonitor.i18n.test.tsx (5 tests) 461ms
+ ✓ src/features/ml/__tests__/CleaningSamplingLane.test.tsx (8 tests) 316ms
+ ✓ src/features/dl/__tests__/ResultExplainabilityLane.test.tsx (2 tests) 357ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx (3 tests) 866ms
+   ✓ DockingPage — the manual grid box rides the shared SuggestedValueInput (3)
+     ✓ a picked size suggestion and a typed custom center ride the campaign box under the same wire shape 357ms
+ ✓ src/features/dl/__tests__/EvaluateStageCharts.test.tsx (2 tests) 455ms
+   ✓ part21 §3.2 — the DL Evaluate stage rides the shared charts (2)
+     ✓ renders the shared classification family inside the Evaluate stage 317ms
+ ✓ src/features/dl/__tests__/MpnnLane.test.tsx (5 tests) 503ms
+ ✓ src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx (9 tests) 434ms
+ ✓ src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx (3 tests) 607ms
+ ✓ src/features/visualization/__tests__/VizPagePlumbing.test.tsx (7 tests) 319ms
+ ✓ src/services/pkpd/__tests__/ddi-client.test.ts (11 tests) 16ms
+ ✓ src/features/dl/__tests__/DLPreprocess.i18n.test.tsx (5 tests) 383ms
+ ✓ src/features/introduction/__tests__/IntroductionPage.test.tsx (7 tests) 391ms
+ ✓ src/features/pkpd/__tests__/DatasetBridgeLane.test.tsx (7 tests) 879ms
+ ✓ src/features/pkpd/__tests__/ConcentrationTimeCharts.test.tsx (6 tests) 553ms
+ ✓ src/components/runs/__tests__/RunLineage.g7g9.test.tsx (5 tests) 402ms
+ ✓ src/features/md/__tests__/CvSeriesCard.test.tsx (6 tests) 612ms
+ ✓ src/features/visualization/__tests__/StatMatrixKinds.test.tsx (5 tests) 1162ms
+   ✓ the VIZ-2 matrix kinds on the stat family (5)
+     ✓ the clustermap generate rides the pasted matrix lane 555ms
+     ✓ the pairgrid generate carries the column set 330ms
+ ✓ src/features/ml/__tests__/MLUnsupervisedAria.i18n.test.tsx (3 tests) 300ms
+ ✓ src/features/introduction/__tests__/IntroPagePlumbing.test.tsx (6 tests) 280ms
+ ✓ src/features/md/__tests__/PlifOccupancyCard.test.tsx (5 tests) 669ms
+ ✓ src/app/__tests__/StartupGate.test.tsx (9 tests) 188ms
+ ✓ src/features/ml/__tests__/MLSemiSupervisedRegressionAria.i18n.test.tsx (3 tests) 358ms
+ ✓ src/features/pkpd/__tests__/DdiVerdictCard.test.tsx (5 tests) 903ms
+ ✓ src/features/dl/__tests__/DLVisualize.i18n.test.tsx (5 tests) 318ms
+ ✓ src/app/__tests__/App.test.tsx (6 tests) 301ms
+ ✓ src/components/system/__tests__/DatabasePreferences.test.tsx (11 tests) 606ms
+ ✓ src/features/dl/__tests__/DLEvaluate.i18n.test.tsx (5 tests) 342ms
+ ✓ src/features/ml/__tests__/MLHyperparameters.i18n.test.tsx (4 tests) 363ms
+ ✓ src/features/generative/__tests__/MctsLane.test.tsx (3 tests) 680ms
+   ✓ the GEN-4 MCTS lane of the Generative workspace (3)
+     ✓ refuses a doomed prefix HERE (never fired — the DL-1 rule) 359ms
+ ✓ src/features/generative/__tests__/SelfiesLane.test.tsx (2 tests) 405ms
+ ✓ src/components/system/__tests__/CapabilityCensus.i18n.test.tsx (6 tests) 319ms
+ ✓ src/services/system/__tests__/diagnostics.test.ts (12 tests) 13ms
+ ✓ src/features/generative/__tests__/Stage3SuggestedTextInputs.test.tsx (2 tests) 448ms
+ ✓ src/features/generative/__tests__/MetricsLane.test.tsx (2 tests) 388ms
+ ✓ src/features/docking/__tests__/BadResidueLane.test.tsx (5 tests) 2704ms
+   ✓ the part25 Phase 5 bad-residue lane of the Docking workspace (5)
+     ✓ submits allowBadRes false untouched and true when ticked 721ms
+     ✓ renders the confirmation card on the near-site refusal; Confirm re-sends accepted 656ms
+     ✓ Cancel dismisses the confirmation without a second request 550ms
+     ✓ renders the removed-residue audit with atom counts and the near-site badge 586ms
+ ✓ src/features/docking/__tests__/CampaignLane.test.tsx (3 tests) 986ms
+   ✓ the DOCK-2 campaign lane of the Docking workspace (3)
+     ✓ runs the campaign and renders the resume census + the skipped rows 500ms
+ ✓ src/components/system/__tests__/DiagnosticsCard.test.tsx (8 tests) 263ms
+ ✓ src/features/generative/__tests__/GenerativePagePlumbing.test.tsx (5 tests) 277ms
+ ✓ src/services/artifacts/__tests__/download.test.ts (13 tests) 38ms
+ ✓ src/services/pkpd/__tests__/sensitivity-client.test.ts (9 tests) 10ms
+ ✓ src/components/artifacts/__tests__/WorkflowArtifactsCard.test.tsx (9 tests) 1380ms
+   ✓ the workflow result card (9)
+     ✓ a finished job's terminal events refresh the card (the debounced reload) 1114ms
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx (5 tests) 416ms
+ ✓ src/components/system/__tests__/AppShellChrome.i18n.test.tsx (5 tests) 151ms
+ ✓ src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx (2 tests) 437ms
+   ✓ part23 Stage D §6.3 — the Datasets split knobs ride the shared SuggestedValueInput (2)
+     ✓ renders the §6.3 qualities and rides the picked suggestion through the split request 321ms
+ ✓ src/components/system/__tests__/JobCenterCard.test.tsx (9 tests) 316ms
+ ✓ src/features/dl/__tests__/DLPagePlumbing.test.tsx (5 tests) 361ms
+ ✓ src/components/workflow/__tests__/WorkflowPageChrome.i18n.test.tsx (8 tests) 118ms
+ ✓ src/services/ml/__tests__/model-evaluation.test.ts (14 tests) 9ms
+ ✓ src/components/inputs/__tests__/SuggestedTextValueInput.test.tsx (12 tests) 163ms
+ ✓ src/features/docking/__tests__/PosesVsControlLane.test.tsx (3 tests) 2249ms
+   ✓ part26 R17 — the poses-vs-control GUI lane (3)
+     ✓ refuses the request without an explicit control score — the honest error, never an invented reference 995ms
+     ✓ fires the poses-vs-control family with the parse_vina_output rows and the verbatim control provenance 1108ms
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.genomeUpload.test.tsx (5 tests) 560ms
+ ✓ src/features/generative/__tests__/RlLane.test.tsx (2 tests) 344ms
+ ✓ src/features/ml/__tests__/MLPreprocess.i18n.test.tsx (5 tests) 452ms
+ ✓ src/services/system/__tests__/client.test.ts (8 tests) 9ms
+ ✓ src/features/docking/__tests__/DockFigureLane.test.tsx (3 tests) 1347ms
+   ✓ the DOCK-4 figure lane of the Docking workspace (3)
+     ✓ plots the energy distribution over the parsed poses (the scan adapter) 1051ms
+ ✓ src/components/inputs/__tests__/DeviceSelector.test.tsx (8 tests) 110ms
+ ✓ src/lib/__tests__/uiuxEcosystem.test.ts (22 tests) 11ms
+ ✓ src/components/training/__tests__/LossCurveChart.test.tsx (6 tests) 118ms
+ ✓ src/services/api/__tests__/startup.test.ts (12 tests) 8ms
+ ✓ src/components/demo/__tests__/DemoDataSection.test.tsx (5 tests) 267ms
+ ✓ src/features/docking/__tests__/DockingPagePlumbing.test.tsx (5 tests) 280ms
+ ✓ src/features/ml/__tests__/MLPagePlumbing.test.tsx (5 tests) 383ms
+ ✓ src/services/docking/__tests__/gridBox.test.ts (22 tests) 9ms
+ ✓ src/services/ml/__tests__/drift.test.ts (7 tests) 10ms
+ ✓ src/services/settings/__tests__/store.i18n.test.ts (12 tests) 14ms
+ ✓ src/components/workflow/__tests__/WorkflowStageVocabulary.i18n.test.tsx (8 tests) 111ms
+ ✓ src/features/generative/__tests__/OperatorModesLane.test.tsx (2 tests) 406ms
+   ✓ the GEN-1 operator-mode selects of the Generative workspace (2)
+     ✓ passes the picked modes + the gate through the optimize request 332ms
+ ✓ src/features/md/__tests__/MovingAverageWindowLane.test.tsx (2 tests) 404ms
+ ✓ src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx (5 tests) 317ms
+ ✓ src/app/__tests__/stage_d_width_guard.test.tsx (7 tests) 10ms
+ ✓ src/features/md/__tests__/SuggestedAnalysisOptions.test.tsx (2 tests) 383ms
+   ✓ the §6.3 suggested-value analysis options (MD) (2)
+     ✓ the PCA component count: label, explanation, mirrored range, and a suggestion drives the request 314ms
+ ✓ src/features/docking/__tests__/StageDSuggestedInputs.test.tsx (2 tests) 644ms
+   ✓ DockingPage — the exhaustiveness knob rides the shared SuggestedValueInput (2)
+     ✓ renders the §6.3 qualities and rides the picked value through the campaign request 418ms
+ ✓ src/features/workflows/__tests__/search.test.ts (11 tests) 10ms
+ ✓ src/services/dl/__tests__/dl-tune.test.ts (6 tests) 8ms
+ ✓ src/services/settings/__tests__/store.test.ts (13 tests) 13ms
+ ✓ src/features/md/__tests__/MDPagePlumbing.test.tsx (5 tests) 238ms
+ ✓ src/components/settings/__tests__/SettingsPanel.test.tsx (7 tests) 440ms
+ ✓ src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx (5 tests) 334ms
+ ✓ src/features/md/__tests__/TrajectoryUploadLane.test.tsx (2 tests) 333ms
+ ✓ src/components/system/__tests__/AuditTrailCard.i18n.test.tsx (5 tests) 223ms
+ ✓ src/services/dl/__tests__/dl-efficiency.test.ts (7 tests) 8ms
+ ✓ src/components/workflow/__tests__/WorkflowSectionSearch.test.tsx (8 tests) 622ms
+ ✓ src/features/pkpd/__tests__/StageDSuggestedInputs.test.tsx (2 tests) 416ms
+ ✓ src/services/ml/__tests__/ad-distance-box.test.ts (6 tests) 9ms
+ ✓ src/features/ml/__tests__/FeatureSelectionLane.test.tsx (5 tests) 254ms
+ ✓ src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx (3 tests) 463ms
+ ✓ src/features/docking/__tests__/ReceptorFormatLane.test.tsx (3 tests) 1634ms
+   ✓ the DOCK-3 receptor format lane of the Docking workspace (3)
+     ✓ submits format pdbqt on the untouched stage (the legacy lane) 758ms
+     ✓ switching to pdb submits the Meeko lane and renders mode meeko 697ms
+ ✓ src/services/md/__tests__/hbond-client.test.ts (8 tests) 10ms
+ ✓ src/components/system/__tests__/CapabilityCensusCard.test.tsx (4 tests) 233ms
+ ✓ src/features/introduction/__tests__/DesignDirections.i18n.test.tsx (4 tests) 146ms
+ ✓ src/components/quality/__tests__/DataQualityCard.test.tsx (6 tests) 210ms
+ ✓ src/services/docking/__tests__/gridSite.test.ts (20 tests) 16ms
+ ✓ src/components/inputs/__tests__/SuggestedValueInput.test.tsx (10 tests) 118ms
+ ✓ src/components/docking/__tests__/EngineDiagnosticsPanel.test.tsx (4 tests) 51ms
+ ✓ src/components/layout/__tests__/BackToTop.test.tsx (10 tests) 110ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/features/pkpd/__tests__/OdeModelCard.test.tsx (3 tests) 432ms
+ ✓ src/services/dl/__tests__/gnn-explain.test.ts (6 tests) 8ms
+ ✓ src/hooks/__tests__/useActiveRun.test.tsx (12 tests) 134ms
+ ✓ src/services/quality/__tests__/types.test.ts (10 tests) 9ms
+ ✓ src/services/ml/__tests__/registry.test.ts (11 tests) 10ms
+ ✓ src/components/workflow/__tests__/WorkflowIntroductions.i18n.test.tsx (6 tests) 60ms
+ ✓ src/app/__tests__/StartupGate.i18n.test.tsx (3 tests) 103ms
+ ✓ src/components/settings/__tests__/SettingsPanel.i18n.test.tsx (5 tests) 230ms
+ ✓ src/services/docking/__tests__/campaign-client.test.ts (7 tests) 7ms
+ ✓ src/services/dl/__tests__/mpnn-client.test.ts (8 tests) 6ms
+ ✓ src/services/md/__tests__/plif-client.test.ts (7 tests) 7ms
+ ✓ src/services/capabilities/__tests__/capabilities-client.test.ts (10 tests) 10ms
+ ✓ src/features/docking/__tests__/DockingLifecycleLane.test.tsx (1 test) 1577ms
+   ✓ the dock lane's lifecycle guard (R434 part26 R11) (1)
+     ✓ occupies the lane while RUNNING and re-enables on COMPLETED 1575ms
+ ✓ src/components/workflow/__tests__/WorkflowShell.i18n.test.tsx (3 tests) 127ms
+ ✓ src/services/design/__tests__/canvasTokens.test.ts (9 tests) 10ms
+ ✓ src/services/i18n/__tests__/locales.test.ts (6 tests) 99ms
+ ✓ src/components/settings/__tests__/ExecutionPresets.test.tsx (3 tests) 299ms
+ ✓ src/features/datasets/__tests__/DescriptorCatalogPanel.test.tsx (4 tests) 178ms
+Not implemented: navigation to another Document
+ ✓ src/components/registry/__tests__/ModelRegistry.report.test.tsx (2 tests) 258ms
+ ✓ src/services/system/__tests__/presets.test.ts (7 tests) 8ms
+ ✓ src/services/design/__tests__/seriesStyle.test.ts (7 tests) 11ms
+ ✓ src/components/ui/__tests__/atoms.test.tsx (6 tests) 176ms
+ ✓ src/components/datasets/__tests__/BulkActionBar.test.tsx (6 tests) 210ms
+ ✓ src/services/md/__tests__/cv-client.test.ts (7 tests) 7ms
+ ✓ src/components/help/__tests__/HelpTerm.test.tsx (5 tests) 173ms
+ ✓ src/components/system/__tests__/CapabilityCensusCard.detail.test.tsx (3 tests) 268ms
+ ✓ src/services/datasets/__tests__/client.test.ts (4 tests) 6ms
+ ✓ src/components/settings/__tests__/JobCompletionToasts.test.tsx (6 tests) 72ms
+ ✓ src/services/ml/__tests__/train-split.test.ts (7 tests) 6ms
+ ✓ src/components/system/__tests__/DatabasePreferences.verify.test.tsx (3 tests) 229ms
+ ✓ src/components/system/__tests__/AuditTrailCard.test.tsx (4 tests) 275ms
+ ✓ src/services/generative/__tests__/mcts-client.test.ts (6 tests) 6ms
+ ✓ src/services/generative/__tests__/rl-client.test.ts (6 tests) 7ms
+ ✓ src/components/workflow/__tests__/WorkflowSectionSearch.i18n.test.tsx (3 tests) 278ms
+ ✓ src/services/glossary/__tests__/glossary-client.test.ts (6 tests) 7ms
+ ✓ src/services/audit/__tests__/audit-client.test.ts (6 tests) 8ms
+ ✓ src/components/system/__tests__/StartupRecoveryNotice.test.tsx (3 tests) 105ms
+ ✓ src/features/ml/__tests__/AdCatalogLane.test.tsx (3 tests) 130ms
+ ✓ src/features/introduction/__tests__/DesignDirectionsCard.test.tsx (6 tests) 156ms
+ ✓ src/services/chemistry/__tests__/sa-score-client.test.ts (3 tests) 5ms
+ ✓ src/services/system/__tests__/panelState.test.ts (4 tests) 6ms
+ ✓ src/components/layout/__tests__/WorkspaceNav.i18n.test.tsx (3 tests) 116ms
+ ✓ src/app/__tests__/workspaces.test.ts (4 tests) 6ms
+ ✓ src/components/brand/__tests__/MineralMark.test.tsx (4 tests) 77ms
+
+ Test Files  294 passed (294)
+      Tests  2041 passed (2041)
+   Start at  21:18:58
+   Duration  394.18s (tests 40%, environment 35%, import 13%, setup 8%, transform 3%)
+
+Environment  jsdom was created 294 times · 127.58s total, 35% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

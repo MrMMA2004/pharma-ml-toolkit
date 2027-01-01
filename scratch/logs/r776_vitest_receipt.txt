@@ -1,0 +1,1 @@
+r776 vitest battery: 358 files / 2,334 tests exit 0 (274s, vmForks, the out-of-tree fe-store symlink vs the reaper)

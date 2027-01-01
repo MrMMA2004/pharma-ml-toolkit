@@ -1,0 +1,440 @@
+PharmaML Studio — Product UI Design and Implementation Brief
+
+1. Your Role and Context
+
+Act as a senior product designer, UX architect, and design systems specialist working on PharmaML Studio, a professional scientific software platform for cheminformatics, QSAR, machine learning, deep learning, molecular docking, pharmacokinetics/pharmacodynamics, molecular dynamics, and microbiology.
+
+You have already created the Design System in this Figma conversation.
+
+Treat the existing Design System, the existing Figma file, and all relevant design decisions made earlier in this conversation as the primary source of truth.
+
+Before making changes:
+
+Review the existing Design System and its established visual language.
+
+Reuse the existing color variables, typography, spacing, grids, effects, components, icons, and component variants.
+
+Review the existing screens and layouts in this Figma file.
+
+Maintain consistency with the design decisions already established in this conversation.
+
+Do not recreate the Design System or introduce a competing visual language.
+
+Do not create a separate Figma file unless explicitly requested.
+
+You do not have access to the project's GitHub repository or source code. Do not attempt to inspect GitHub, local project files, APIs, backend implementation, or automated test results. Work exclusively from the existing Figma context and the requirements in this brief.
+
+If a requirement cannot be determined from the available design context, identify the uncertainty rather than inventing technical behavior.
+
+2. Product Structure and Navigation
+
+PharmaML Studio must have the following ten primary workspaces, in this exact order:
+
+Introduction
+
+Datasets
+
+Machine Learning
+
+Deep Learning
+
+Generative AI
+
+Molecular Docking
+
+PK/PD
+
+Molecular Dynamics Analysis
+
+Bacteriology & AMR
+
+Visualization
+
+Keep Bacteriology & AMR immediately before Visualization.
+
+Design a consistent application shell with:
+
+A clear primary navigation system.
+
+Consistent page titles and workflow identification.
+
+A predictable content hierarchy.
+
+Accessible navigation and interaction states.
+
+A coherent location for settings, performance monitoring, and global utilities.
+
+The application should feel like one integrated scientific platform rather than a collection of unrelated tools.
+
+3. Workflow Navigation and Subsection Discovery
+
+Improve workflow navigation without changing the existing information architecture unnecessarily.
+
+The workflow title area should:
+
+Make the active workflow immediately recognizable.
+
+Provide an accessible menu for navigating between workflows.
+
+Support mouse hover, keyboard focus, click, and touch interaction.
+
+Close appropriately when the user presses Escape or clicks outside.
+
+Add a global subsection search experience.
+
+The search should support:
+
+Searching workflow subsection titles.
+
+Searching descriptions and relevant scientific keywords.
+
+Showing the workflow and section associated with each result.
+
+Navigating directly to the selected destination.
+
+A useful empty state and clear interaction feedback.
+
+4. Consistent Workflow Page Structure
+
+Create a consistent visual structure for all scientific workflows while preserving their individual scientific and operational differences.
+
+Each workflow should contain:
+
+A clear workflow title.
+
+A concise introduction explaining its purpose and progression from beginner-level use to advanced analysis.
+
+Logical workflow stages.
+
+Contextual controls and parameter sections.
+
+Input and output areas.
+
+Execution and status states.
+
+Results and workflow-owned visualizations.
+
+Relevant export and reporting actions.
+
+Each workflow introduction should be approximately five lines, original, informative, and appropriate for its scientific domain.
+
+Do not force all workflows into identical forms. Reuse shared layout patterns and components while retaining domain-specific controls and stages.
+
+5. Priority Screens and Design Work
+
+Prioritize the following representative screens and use them to establish reusable patterns for the rest of the application.
+
+A. Machine Learning
+
+Design a professional Machine Learning workspace that supports:
+
+Dataset selection and input configuration.
+
+Descriptor and fingerprint selection.
+
+Feature preprocessing and selection.
+
+Supervised, unsupervised, and semi-supervised learning.
+
+Model selection and hyperparameter configuration.
+
+Cross-validation and training configuration.
+
+Model evaluation and comparison.
+
+Feature importance and explainability.
+
+Result visualization and export.
+
+Make complex scientific settings understandable without oversimplifying them.
+
+B. Molecular Docking
+
+Design a dedicated Molecular Docking workflow with a clear progression through:
+
+Receptor and ligand input.
+
+Molecular structure preparation.
+
+Preparation and validation settings.
+
+Grid box configuration and visual feedback.
+
+Docking configuration and execution.
+
+Binding pose inspection.
+
+Scoring and result analysis.
+
+Diagnostic information and export.
+
+The interface should make molecular structures and docking parameters easy to inspect.
+
+C. Bacteriology & AMR
+
+Design a dedicated Bacteriology & Antimicrobial Resistance (AMR) workspace.
+
+It must be treated as a complete scientific workflow, not as a subsection of another workflow.
+
+Organize the experience around relevant scientific tasks, including:
+
+Bacterial organism and species selection.
+
+Bacterial strain and resistance information.
+
+Antibiotic and antimicrobial agent selection.
+
+Antimicrobial susceptibility and resistance analysis.
+
+Relevant microbiological datasets and input formats.
+
+Resistance-related analysis and prediction.
+
+Results, scientific visualizations, and export.
+
+Use appropriate scientific terminology and visual hierarchy. Do not invent unsupported analytical capabilities or claim that a feature is implemented when its behavior is unknown.
+
+6. Visualization and Scientific Charts
+
+Scientific visualizations should primarily belong to the workflow that generates them.
+
+The global Visualization workspace should serve as a location for reviewing and comparing existing visualizations, not as a replacement for workflow-specific result screens.
+
+Design chart experiences that support relevant scientific analysis, including:
+
+Actual vs. Predicted.
+
+ROC and Precision-Recall curves.
+
+Confusion matrices.
+
+Feature importance.
+
+Correlation heatmaps.
+
+Learning curves.
+
+Regression and classification evaluation.
+
+Molecular and docking-related visualizations.
+
+Relevant PK/PD and molecular dynamics plots.
+
+Microbiology and AMR visualizations.
+
+Use appropriate chart types for the scientific data. Avoid decorative charts that do not communicate meaningful information.
+
+Actual vs. Predicted Interaction
+
+For Actual vs. Predicted charts:
+
+Hovering over a point should show only the Actual and Predicted values.
+
+Clicking a point should open a compact, non-fullscreen detail panel or dialog.
+
+The detail view should provide the relevant SMILES, 2D molecular structure when available, Actual value, Predicted value, and available row/run information.
+
+Keep the chart visible while inspecting the selected point.
+
+Design useful empty, loading, error, and unavailable-data states.
+
+7. Performance Monitoring
+
+Use the label Performance Monitoring instead of Resource Monitor.
+
+Design both:
+
+A compact monitoring view.
+
+A detailed monitoring view.
+
+The interface should clearly distinguish system-level information from application/backend-level information.
+
+Include appropriate visual areas for:
+
+CPU utilization.
+
+Memory usage.
+
+Process information.
+
+Disk activity.
+
+GPU information when available.
+
+Temperature information only when a reliable data source exists.
+
+When a metric is unavailable, show an explicit unavailable state. Never present fabricated or estimated measurements as real sensor data.
+
+8. Settings and Localization
+
+Keep the application settings accessible and clearly labeled. Do not rely on an unlabeled settings icon when space allows a visible text label.
+
+The design should support the established theme system:
+
+Light.
+
+Dark.
+
+System.
+
+Use the existing Design System's theme variables and semantic tokens.
+
+The primary interface language is English. Preserve scientific terminology, chemical notation, SMILES, gene names, identifiers, units, file extensions, and scientific notation accurately.
+
+If Persian localization is included in the existing design direction, design it as a genuine RTL layout with correct bidirectional handling rather than simply right-aligning English layouts.
+
+9. Accessibility and Responsive Behavior
+
+Ensure:
+
+Clear visual hierarchy and readable scientific content.
+
+Sufficient contrast.
+
+Visible keyboard focus.
+
+Keyboard-accessible controls and menus.
+
+Appropriate touch target sizes.
+
+Consistent disabled, selected, focused, loading, success, and error states.
+
+Reduced-motion-friendly interaction.
+
+Responsive behavior for different desktop window sizes.
+
+Prioritize desktop usability, especially for dense scientific workflows. Avoid unnecessarily large empty spaces or oversized decorative elements.
+
+10. Design Language
+
+Maintain the visual identity established by the existing Design System.
+
+The desired result is:
+
+Professional.
+
+Scientific.
+
+Precise.
+
+Modern.
+
+Consistent.
+
+Information-dense but readable.
+
+Appropriate for researchers, computational chemists, data scientists, and biomedical users.
+
+Avoid:
+
+Generic SaaS dashboard patterns that do not fit scientific software.
+
+Excessive gradients and glassmorphism.
+
+Unnecessary decorative elements.
+
+Inconsistent component styling.
+
+Excessive use of cards when a table or structured panel is more appropriate.
+
+Fake scientific data presented as real results.
+
+11. Reusable Components and Design Quality
+
+Prefer reusable components and variants for:
+
+Navigation.
+
+Workflow headers.
+
+Section headers.
+
+Parameter controls.
+
+Scientific data tables.
+
+Dataset selectors.
+
+File upload areas.
+
+Status indicators.
+
+Progress indicators.
+
+Chart containers.
+
+Empty and error states.
+
+Dialogs and detail panels.
+
+Monitoring widgets.
+
+Use the existing Figma component and variable structure. Apply Auto Layout and reusable variants where appropriate.
+
+Do not detach or duplicate existing components unnecessarily.
+
+12. Deliverables
+
+Update the existing Figma design and organize the work into clear, reusable sections.
+
+The expected deliverables are:
+
+A consistent application shell and primary navigation.
+
+Improved workflow navigation and subsection search.
+
+A reusable workflow page structure.
+
+A detailed Machine Learning screen.
+
+A detailed Molecular Docking screen.
+
+A dedicated Bacteriology & AMR screen.
+
+Scientific chart components and interaction examples.
+
+The Actual vs. Predicted point-detail interaction.
+
+Compact and detailed Performance Monitoring views.
+
+Settings and theme examples.
+
+Relevant responsive and accessibility states.
+
+Reusable components and variants consistent with the existing Design System.
+
+13. Execution and Review
+
+Work within the existing Figma file and preserve the established Design System.
+
+First, inspect the current design and identify which existing components and screens can be reused.
+
+Then:
+
+Identify the design gaps relative to this brief.
+
+Establish the proposed screen structure and component reuse strategy.
+
+Implement the required improvements in the existing design.
+
+Check visual consistency across all ten workspaces.
+
+Review the navigation, interaction states, scientific content hierarchy, and responsive behavior.
+
+Identify any requirements that could not be represented accurately with the available information.
+
+Do not merely describe the proposed design. Make the actual design changes in the existing Figma workspace wherever your available editing capabilities permit.
+
+At the end, provide a concise summary of:
+
+What was created or updated.
+
+Which existing Design System components were reused.
+
+Which requirements remain incomplete.
+
+Which assumptions or unresolved questions need further input.
+
+Final priority: preserve and extend the Design System already created in this Figma conversation. The goal is to evolve the existing PharmaML Studio design into a coherent, production-quality scientific application—not to redesign it from scratch.
+

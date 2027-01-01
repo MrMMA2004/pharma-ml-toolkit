@@ -1,0 +1,99 @@
+# Dependabot version updates.
+#
+# The previous file declared `package-ecosystem: ""`, which is not a valid
+# value (the option is required). Dependabot therefore produced no version
+# updates at all. Each entry below names a real manifest directory.
+#
+# Package managers in this repository:
+#   - root web console: npm (`package-lock.json` is the install of record)
+#   - Studio frontend:  npm (`pharma-ml-toolkit/frontend/package-lock.json`)
+#   - Python sidecar:   pip (`pharma-ml-toolkit/requirements.txt`)
+#   - Windows installer pins: pip
+#     (`pharma-ml-toolkit/packaging/windows/installer-requirements.txt`)
+#   - Tauri host:       cargo (`pharma-ml-toolkit/src-tauri/Cargo.toml`)
+#   - workflows:        github-actions
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "npm"
+    directory: "/pharma-ml-toolkit/frontend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "pip"
+    directory: "/pharma-ml-toolkit"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "pip"
+    directory: "/pharma-ml-toolkit/packaging/windows"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "cargo"
+    directory: "/pharma-ml-toolkit/src-tauri"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Major bumps need a planned migration, not an automatic PR.
+      # Review them by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

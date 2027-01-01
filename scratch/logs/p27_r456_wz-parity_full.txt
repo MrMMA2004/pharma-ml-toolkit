@@ -1,0 +1,52 @@
+......................F..sFF............................................ [ 71%]
+.............................                                            [100%]
+=================================== FAILURES ===================================
+___________ TestSessionReportOrder.test_collector_walking_order_pins ___________
+tests/test_web_parity.py:762: in test_collector_walking_order_pins
+    _run([BUN, "run", "scratch/probe_session_report_132.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_132.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_132.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+___________ TestSessionReportPreview.test_figure_sketch_bounds_pins ____________
+tests/test_web_parity.py:888: in test_figure_sketch_bounds_pins
+    _run([BUN, "run", "scratch/probe_session_report_133.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+______ TestSessionReportPreview.test_preview_caps_and_section_stream_pins ______
+tests/test_web_parity.py:913: in test_preview_caps_and_section_stream_pins
+    _run([BUN, "run", "scratch/probe_session_report_133.ts"], REPO_ROOT)
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'
+E     
+E     Bun v1.3.14 (Linux x64 baseline)
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/usr/local/bin/bun', 'run', 'scratch/probe_session_report_133.ts'], returncode=1, stdout='', s...error: Cannot find package 'zustand' from '/home/z/my-project/src/lib/store.ts'\n\nBun v1.3.14 (Linux x64 baseline)\n").returncode
+=========================== short test summary info ============================
+FAILED tests/test_web_parity.py::TestSessionReportOrder::test_collector_walking_order_pins
+FAILED tests/test_web_parity.py::TestSessionReportPreview::test_figure_sketch_bounds_pins
+FAILED tests/test_web_parity.py::TestSessionReportPreview::test_preview_caps_and_section_stream_pins

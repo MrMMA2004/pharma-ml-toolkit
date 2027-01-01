@@ -1,0 +1,99 @@
++ P=/home/z/.venv/bin/pip
++ printf 'numpy==1.26.4\n'
++ /home/z/.venv/bin/pip install numpy==1.26.4
++ tail -1
+[notice] To update, run: pip install --upgrade pip
++ /home/z/.venv/bin/pip install scikit-learn==1.10.0 scipy==1.15.3 -c /tmp/constraint.txt
++ tail -1
+[notice] To update, run: pip install --upgrade pip
++ /home/z/.venv/bin/pip install rdkit==2026.9.3 meeko==0.8.0 gemmi==0.7.5 selfies==2.1.1 ruff==0.17.1 mypy==2.4.0 pytest==9.0.2 pytest-cov==7.0.0 hypothesis==6.170.40 -c /tmp/constraint.txt
++ tail -1
+[notice] To update, run: pip install --upgrade pip
++ /home/z/.venv/bin/pip install --no-deps shap==0.54.1
++ tail -1
+[notice] To update, run: pip install --upgrade pip
++ /home/z/.venv/bin/pip install slicer numba cloudpickle packaging -c /tmp/constraint.txt
++ tail -1
+[notice] To update, run: pip install --upgrade pip
++ /home/z/.venv/bin/pip install matplotlib==3.10.9 seaborn==0.13.2 fpdf2==2.8.5 python-docx==1.2.0 openpyxl==3.1.5 mordred==1.2.0 xgboost==2.1.4 lightgbm==4.7.0 catboost==1.2.10 -c /tmp/constraint.txt
++ tail -1
+[notice] To update, run: pip install --upgrade pip
++ /home/z/.venv/bin/pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
++ tail -1
+[notice] To update, run: pip install --upgrade pip
++ /home/z/.venv/bin/pip install pytest-xdist
++ tail -1
+OSError: [Errno 28] No space left on device: '/tmp/pip-build-tracker-3pitbqbx'
++ /home/z/.venv/bin/pip install PySide6==6.8.3 pyqtgraph==0.13.7 qt-material==2.17 qdarkstyle==3.2.3 pytest-qt==4.5.0 -c /tmp/constraint.txt
++ tail -1
+OSError: [Errno 28] No space left on device: '/tmp/pip-build-tracker-c93cn4sc'
++ /home/z/.venv/bin/pip install --no-deps PySide6==6.8.3
++ tail -1
+OSError: [Errno 28] No space left on device: '/tmp/pip-build-tracker-jffdiup0'
++ '[' '!' -f /home/z/.venv/lib/python3.12/site-packages/PySide6/Qt/lib/libQt6Widgets.so.6 ']'
++ echo '[venv-repair] Qt payload MISSING — restoring PySide6_Essentials==6.8.3'
+[venv-repair] Qt payload MISSING — restoring PySide6_Essentials==6.8.3
++ /home/z/.venv/bin/pip install --no-deps PySide6_Essentials==6.8.3
++ tail -1
+OSError: [Errno 28] No space left on device: '/tmp/pip-build-tracker-w05_bluy'
++ cp /home/z/my-project/pharma-ml-toolkit/legacy/ui/native/libEGL.so.1 /home/z/.venv/lib/python3.12/site-packages/PySide6/Qt/lib/libEGL.so.1
+cp: cannot create regular file '/home/z/.venv/lib/python3.12/site-packages/PySide6/Qt/lib/libEGL.so.1': No such file or directory
++ /home/z/.venv/bin/pip install fastapi==0.168.1 uvicorn==0.57.0 python-multipart==0.0.34 pydantic==2.12.5 httpx==0.28.1 -c /tmp/constraint.txt
++ tail -1
+OSError: [Errno 28] No space left on device: '/tmp/pip-build-tracker-15j954wn'
++ /home/z/.venv/bin/pip install pyinstaller==6.22.3
++ tail -1
+OSError: [Errno 28] No space left on device: '/tmp/pip-build-tracker-49pr3hns'
++ /home/z/.venv/bin/python -
+rdkit-stub patch applied + parses OK
++ cd /home/z/my-project/pharma-ml-toolkit
++ /home/z/.venv/bin/pip install --no-deps -e .
++ tail -1
+OSError: [Errno 28] No space left on device: '/tmp/pip-build-tracker-kb6efyki'
++ /home/z/.venv/bin/python -c 'import numpy, rdkit, selfies, shap, meeko, gemmi, matplotlib, torch, mordred, xgboost, lightgbm, catboost, seaborn, fpdf, docx, openpyxl, pandas, pharmaml, fastapi, uvicorn, pydantic; print('\''VENV-REPAIR-DONE numpy'\'', numpy.__version__, '\''torch'\'', torch.__version__, '\''matplotlib'\'', matplotlib.__version__, '\''openpyxl'\'', openpyxl.__version__, '\''pharmaml'\'', pharmaml.__version__, '\''fastapi'\'', fastapi.__version__, '\''uvicorn'\'', uvicorn.__version__)'
+mkdir -p failed for path /home/z/.config/matplotlib: [Errno 28] No space left on device: '/home/z/.config'
+Traceback (most recent call last):
+  File "/home/z/.venv/lib/python3.12/site-packages/matplotlib/__init__.py", line 545, in _get_config_or_cache_dir
+    tmpdir = tempfile.mkdtemp(prefix="matplotlib-")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.local/share/uv/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/tempfile.py", line 438, in mkdtemp
+    _os.mkdir(file, 0o700)
+OSError: [Errno 28] No space left on device: '/tmp/matplotlib-1z2pxpks'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/home/z/.venv/lib/python3.12/site-packages/shap/__init__.py", line 45, in <module>
+    import matplotlib  # noqa: F401
+    ^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/matplotlib/__init__.py", line 1010, in <module>
+    rcParams._update_raw(_rc_params_in_file(matplotlib_fname()))
+                                            ^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/matplotlib/__init__.py", line 636, in matplotlib_fname
+    for fname in gen_candidates():
+                 ^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/matplotlib/__init__.py", line 633, in gen_candidates
+    yield os.path.join(get_configdir(), 'matplotlibrc')
+                       ^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/matplotlib/__init__.py", line 340, in wrapper
+    ret = func(**kwargs)
+          ^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/matplotlib/__init__.py", line 579, in get_configdir
+    return _get_config_or_cache_dir(_get_xdg_config_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/z/.venv/lib/python3.12/site-packages/matplotlib/__init__.py", line 547, in _get_config_or_cache_dir
+    raise OSError(
+OSError: Matplotlib requires access to a writable cache directory, but there was an issue with the default path (/home/z/.config/matplotlib), and a temporary directory could not be created; set the MPLCONFIGDIR environment variable to a writable directory
++ cd /home/z/my-project/pharma-ml-toolkit
++ /home/z/.venv/bin/python -c '
+import sys; sys.path.insert(0, '\''.'\''); sys.path.insert(0, '\''legacy'\'')
+from ui.headless import ensure_headless
+ensure_headless()
+from PySide6.QtWidgets import QApplication
+import pyqtgraph, qt_material, qdarkstyle
+app = QApplication([])
+print('\''STUDIO-REPAIR-DONE PySide6 OK pyqtgraph'\'', pyqtgraph.__version__)'
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+ModuleNotFoundError: No module named 'PySide6'

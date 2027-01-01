@@ -1,0 +1,56 @@
+  /**
+   * part27 Phase 6 (r532 — the thirty-rounds firing continuing) — the
+   * ML page's Distributions annex lane (the statistical distributions
+   * toolbox over the REAL backend) rides the live locale through this
+   * branch (the FeatureChips precedent: the component itself binds
+   * the dictionary, so the MLPage mount at the ``distributions``
+   * stage needs no change): the card title with its two-slot
+   * description, the family-kind select with its optgroup labels, the
+   * item-78 family badge with the units lead, the four gating
+   * pointers, the buttons with their busy labels, the sr-only table
+   * caption with the item-78 measure words, and the moments/sample/
+   * goodness-of-fit report-line templates localize; the kind option
+   * tokens, the parameter keys with their backend rules, the units
+   * strings, the math column headers (x, CDF P(X ≤ x), P(X = x),
+   * f(x)  (density)), the q(·) quantile line, the honest-null
+   * phrases ("not defined", "n/a", "no statistic"), and every
+   * measured VALUE stay machine. The English values are byte-identical
+   * to the component's pre-flight literals (this lane carries no JSX
+   * entities to normalize); the Persian is a real translation under
+   * the flight-1 rules (the machine tokens — part25 Phase 13, scipy,
+   * PDF/PMF, CDF, PPF, the kind tokens, the parameter keys, the
+   * units strings, "not defined" — stay Latin inside the Persian
+   * prose).
+   */
+  mlDistributions: {
+    title: "Statistical Distributions",
+    headerNoteTemplate: "The nine scipy-backed families (part25 Phase 13): {0} continuous densities + {1} discrete masses — the PDF/PMF + CDF, the PPF quantiles, seeded sampling and the goodness-of-fit diagnostics, each against the real backend.",
+    catalogErrorTemplate: "The distribution catalog failed to load: {0}",
+    familyKindLabel: "Family kind",
+    continuousGroupLabel: "Continuous (density)",
+    discreteGroupLabel: "Discrete (probability mass)",
+    familyBadgeContinuous: "continuous · PDF",
+    familyBadgeDiscrete: "discrete · PMF",
+    unitsLeadTemplate: "— units/scale: {0}",
+    needPointsError: "Provide at least one finite evaluation point.",
+    needProbsError: "Provide at least one probability in [0, 1].",
+    sizeError: "The sample size must be an integer in [2, 100000].",
+    seedError: "The seed must be a non-negative integer.",
+    pointsLabel: "Evaluation points",
+    evaluateButton: "Evaluate",
+    evaluatingLabel: "Evaluating…",
+    captionTemplate: "The {0} and the CDF at the evaluation points",
+    measureWordDensity: "density",
+    measureWordMass: "probability mass",
+    momentsTemplate: "Moments — mean {0}, std {1}, median {2}, skew {3}, excess kurtosis {4} (a missing moment is \"not defined\", never fabricated)",
+    probabilitiesLabel: "Probabilities (PPF input)",
+    quantilesButton: "Quantiles",
+    computingLabel: "Computing…",
+    sampleSizeLabel: "Sample size",
+    seedLabel: "Seed",
+    sampleButton: "Draw sample",
+    drawingLabel: "Drawing…",
+    sampleLineTemplate: "n {0} · seed {1} · first 12: {2}",
+    sampleMomentsTemplate: "Sample mean {0} (population {1}) · sample std {2} (population {3})",
+    goodnessOfFitTemplate: "Goodness of fit — {0}: {1}, p {2}, verdict {3}",
+  },

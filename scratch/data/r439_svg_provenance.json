@@ -1,0 +1,12 @@
+{
+  "file": "/home/z/my-project/upload/Design System.svg",
+  "bytes": 19899234,
+  "bytes_expected": 19899234,
+  "bytes_ok": true,
+  "sha256": "417bd670d3f86ada600a43e7cda97891e31e468da3307372607b714daeeddb4c",
+  "claims_checked": 49,
+  "count_mismatches": [],
+  "histogram_hexes_painted": 48,
+  "histogram_set_parity": true,
+  "verdict": "PASS"
+}

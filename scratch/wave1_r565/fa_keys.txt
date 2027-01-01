@@ -1,0 +1,10 @@
+# branch: mlWorkflowBuilder — the r565 aria-label lane (wave 1)
+#
+# The Persian twin of the r565 key-appends (real Persian; the spec token
+# rides the branch's own «مشخصه» voice). Spliced inside the
+# ``mlWorkflowBuilder`` branch of fa.ts.
+    templateAria: "قالبِ جریان‌کار",
+    runModeAria: "حالتِ اجرایِ جریان‌کار",
+    seedAria: "بذرِ جریان‌کار",
+    syntheticRecordsAria: "ردیف‌های مصنوعیِ جریان‌کار",
+    specAria: "مشخصهٔ جریان‌کار",

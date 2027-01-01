@@ -1,0 +1,75 @@
+  /**
+   * part27 Phase 6 (r533 — the thirty-rounds firing continuing) — the ML
+   * page's Cleaning/Sampling annex lane (the part25 Phase-14 cards: the
+   * auditable cleaning workbench with the op-chain builder, the dry-run
+   * audit, the audited apply with its derived-dataset registration, and
+   * the deterministic undo; the survey sampling designer with its nine
+   * designs) rides the live locale through this branch: the card titles,
+   * the catalog lines' chrome with their count slots, the chain label
+   * with its malformed-JSON error, the three run buttons with their busy
+   * labels, the audit lines' chrome templates (the run summary, the
+   * per-op report line, the per-row reason, the frozen parameters), the
+   * derived-registry lines, the design select's display names, the
+   * n/seed labels with the seed suffixes, and the draw lines' templates.
+   * Every VALUE stays machine — the op/design ids and the request
+   * vocabulary (missing, duplicates, fill_median, simple_random,
+   * stratum), the backend's own prose (the fit-frame rule, the splits
+   * note, the draw's own honesty statement), the per-row reasons, the
+   * frozen parameters JSON, the registration names, and every measured
+   * count — so only the chrome localizes. The English values are
+   * byte-identical to the lane's pre-flight literals (the frozen anchors
+   * in the twin); the Persian is a real translation under the flight-1
+   * rules (the machine tokens — kind + params, n, N, k, JSON — stay
+   * Latin inside the Persian prose).
+   */
+  mlCleaningSampling: {
+    cleaningTitle: "Data cleaning (auditable, dry-run first)",
+    cleaningCatalogTemplate: "{0} operation kinds · {1} learn from data (fit on the training table, frozen everywhere else)",
+    loadingCatalog: "loading the catalog…",
+    catalogFailedTemplate: "catalog failed: {0}",
+    chainLabel: "Operation chain (kind + params, applied top to bottom)",
+    chainMalformed: "the chain JSON is malformed — not applied",
+    previewButton: "Preview (dry run)",
+    previewingLabel: "previewing…",
+    applyButton: "Apply + register derived",
+    applyingLabel: "applying…",
+    undoButton: "Undo last step",
+    undoingLabel: "undoing…",
+    dryRunWord: "dry run",
+    appliedWord: "applied",
+    fitScopeLead: "fit scope:",
+    changedWord: "changed",
+    droppedWord: "dropped",
+    rowsOutSuffixTemplate: " · {0} rows out",
+    learnedSuffix: " · learned from the fit table",
+    rowReasonTemplate: "row {0}: {1}",
+    frozenParamsTemplate: "frozen: {0}",
+    registeredDerivedLead: "registered derived dataset",
+    registeredTailTemplate: "({0}, {1} rows)",
+    derivedRegistryTitleTemplate: "Derived-dataset registry ({0})",
+    derivedRecordTemplate: "{0} — {1} · {2} rows · from {3}",
+    samplingTitle: "Sampling designs (probability vs non-probability)",
+    samplingCatalogTemplate: "{0} probability designs (inclusion probabilities + weights) · {1} non-probability designs (honestly not representative)",
+    loadingDesigns: "loading the designs…",
+    designLabel: "Design",
+    designSimpleRandom: "Simple random (n of N)",
+    designSystematic: "Systematic (every k-th)",
+    designStratified: "Stratified (proportional)",
+    designCluster: "Cluster (whole wards)",
+    designMultistage: "Multistage (two-stage)",
+    designConvenience: "Convenience (non-probability)",
+    designSnowball: "Snowball (non-probability)",
+    designQuota: "Quota (non-probability)",
+    designPurposive: "Purposive (non-probability)",
+    nLabel: "n (target size)",
+    seedLabel: "Seed",
+    seedRequiredSuffix: "(required, reproducible)",
+    seedUnusedSuffix: "(unused)",
+    drawButton: "Draw sample",
+    drawingLabel: "drawing…",
+    drawnLineTemplate: "{0} of {1} rows drawn",
+    probabilityDesignWord: "probability design",
+    nonProbabilityDesignWord: "non-probability design",
+    inclusionLead: "inclusion probabilities:",
+    weightsLead: "weights:",
+  },

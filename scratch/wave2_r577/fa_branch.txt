@@ -1,0 +1,50 @@
+  /**
+   * Persian twin of ``workflowArtifactsCard`` (a real translation; the
+   * machine tokens — the workflow token in the title/caption slots,
+   * the run/job/dataset/model ids in the ref slots, the filenames in
+   * the download/view aria slots, the byte figures and the sha256
+   * prefix, the Tauri path, the backend's error payload in the error
+   * slot, sha256, digest, DIGEST and the "->" arrow — stay Latin
+   * inside the Persian prose; the numerals stay machine; the fa
+   * numeral takes the singular مصنوع through countedNoun, so the
+   * summary template's {1} slot carries no plural morphology).
+   */
+  workflowArtifactsCard: {
+    titleTemplate: "مصنوع‌هایِ گردش‌کار — {0}",
+    description: "هر مصنوعی که این گردش‌کار تولید کرده است، همراه با سرچشمه‌هایِ run/job + dataset/model آن، دانلودهایِ راستی‌آزمایی‌شده با اثرِ انگشت و فراداده‌ها.",
+    loadingStatus: "در حالِ بارگیری…",
+    unavailableStatus: "در دسترس نیست",
+    refreshAria: "تازه‌سازیِ مصنوع‌هایِ گردش‌کار",
+    refreshButton: "تازه‌سازی",
+    errorTemplate: "مصنوع‌هایِ گردش‌کار بارگیری نشدند: {0}",
+    busyLine: "در حالِ بارگیریِ مصنوع‌هایِ این گردش‌کار…",
+    emptyState: "هنوز هیچ مصنوعی زیرِ این گردش‌کار ثبت نشده — محاسبه‌ای اجرا کنید تا خروجی‌هایش (نمودارها، جدول‌ها، برون‌ریزی‌ها) این‌جا ظاهر شوند.",
+    summaryTemplate: "{0} {1} · {2}",
+    artifactNoun: "مصنوع",
+    captionTemplate: "مصنوع‌هایِ تولید‌شده توسطِ گردش‌کارِ {0}",
+    headerFile: "پرونده",
+    headerKind: "گونه",
+    headerSize: "اندازه",
+    headerCreated: "ایجادشده",
+    headerActions: "کنش‌ها",
+    runRefTemplate: "اجرایِ {0}",
+    jobRefTemplate: "کارِ {0}",
+    datasetRefTemplate: "مجموعه‌دادهٔ {0}",
+    modelRefTemplate: "مدلِ {0}",
+    unowned: "بی‌مالک",
+    verifyingSavingLabel: "در حالِ راستی‌آزمایی + ذخیره‌سازی…",
+    cancelledMessage: "ذخیره لغو شد (پنجرهٔ گفت‌وگو بسته شد)",
+    digestVerifiedTemplate: "digest {0}… راستی‌آزمایی شد",
+    digestUnverifiedNote: "digest مسیر دریافت شد؛ بازمحاسبهٔ محلی در دسترس نیست",
+    savedTauriTemplate: "ذخیره شد {0} -> {1} ({2})",
+    downloadedBrowserTemplate: "دریافت شد {0} ({1}, {2})",
+    digestMismatchMessage: "عدمِ تطابقِ DIGEST — بایت‌ها با وعدهٔ رجیستری نمی‌خوانند؛ ذخیره رد شد",
+    downloadButton: "دانلود",
+    downloadAriaTemplate: "دانلودِ {0}",
+    viewButton: "نمایش",
+    hideButton: "پنهان‌کردن",
+    viewMetadataAriaTemplate: "نمایشِ فراداده‌هایِ {0}",
+    shaLabel: "اثرِ انگشتِ sha256:",
+    suggestedNameLabel: "نامِ پیشنهادی:",
+    downloadLabel: "دریافت:",
+  },

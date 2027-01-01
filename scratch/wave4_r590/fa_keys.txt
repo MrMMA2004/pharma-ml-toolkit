@@ -1,0 +1,50 @@
+# branch: amrEpidemiology
+# part27 Phase 6 (r590 — the thirty-rounds firing continuing) — the AMR
+# page-body's second-half stage-table lane (the antibiogram rows, the
+# workspace audit board, the breakpoint provider tables, the
+# surveillance-import records, the taxonomy import history) — the real
+# Persian twin under the flight-1 rules: ZWNJ + ezafe idioms; the
+# machine tokens (Wilson, CSV, 93–102) stay Latin inside the Persian
+# prose; the stat-column tokens ("n tested", "n NS", "S (n)", "S %",
+# "#") are the GLASS-shaped column vocabulary itself and stay verbatim
+# Latin in BOTH locales (honest exemptions); no emojis; no placeholders.
+    antibiogramCaption: "سطرهایِ آنتی‌بیوگرام",
+    antibiogramOrganismHeader: "ارگانیسم",
+    antibiogramAgentHeader: "عامل",
+    antibiogramTestedHeader: "n tested",
+    antibiogramSusceptibleCountHeader: "S (n)",
+    antibiogramSusceptiblePercentHeader: "S %",
+    antibiogramCiHeader: "فاصلهٔ اطمینانِ Wilson 95%",
+    antibiogramEmpty: "هیچ خانهٔ آزمایش‌شدهٔ ارگانیسم × عامل در نشستِ کنونی نیست.",
+    auditLoadingLabel: "در حالِ اجرایِ ممیزیِ فضایِ کار…",
+    auditBoardCaption: "تابلویِ ممیزیِ موردهایِ 93–102",
+    auditItemHeader: "مورد",
+    auditVerdictHeader: "رأی",
+    auditFindingHeader: "یافته",
+    auditBoardEmpty: "هیچ یافته‌ای نیست — مسیرِ ممیزی چیزی برنگرداند.",
+    providerTablesCaption: "جدول‌هایِ ارائه‌دهنده",
+    providerHeader: "ارائه‌دهنده",
+    providerVersionHeader: "نسخه",
+    providerRowsHeader: "سطرها (نمایشی)",
+    providerWindowHeader: "بازهٔ اعتبار",
+    providerLicenseHeader: "مجوز",
+    providerTablesEmpty: "هیچ جدولِ ارائه‌دهنده‌ای بارگذاری نشده است.",
+    surveillanceCsvLabel: "CSVِ نظارتِ تجمیعی",
+    surveillanceRecordsCaption: "رکوردهایِ نظارتیِ درون‌ریزی‌شده",
+    surveillanceSourceHeader: "منبع",
+    surveillanceRegionHeader: "منطقه",
+    surveillancePeriodHeader: "دوره",
+    surveillanceOrganismHeader: "ارگانیسم",
+    surveillanceAgentHeader: "عامل",
+    surveillanceTestedHeader: "n tested",
+    surveillanceNsHeader: "n NS",
+    surveillanceAggregationHeader: "تجمیع",
+    surveillanceRecordsEmpty: "هیچ سطری تجزیه نشد.",
+    importHistoryCaption: "تاریخچهٔ درون‌ریزی",
+    importIndexHeader: "#",
+    importSourceHeader: "منبع",
+    importRowsHeader: "سطرها",
+    importRejectedHeader: "ردشده",
+    importConflictsHeader: "تعارض‌ها",
+    importLicenseHeader: "مجوز",
+    importHistoryEmpty: "هنوز هیچ درون‌ریزی‌ای نیست.",

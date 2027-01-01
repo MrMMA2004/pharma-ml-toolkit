@@ -1,0 +1,1357 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nsis-hook-syntax:
+    name: NSIS hook syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # r424 (the v1.2.291 release fires' class fix): the uninstaller
+      # hooks ride UNCOMPILED through every Python/vitest gate -- only
+      # makensis parses them, and only the windows-release pipeline ran
+      # makensis.  The r418/r419 API drifts (the MB_DEFBUTTON2 Win32-ism,
+      # the /SD argument order) survived three rounds of green gates that
+      # way.  This lane parses the REAL hooks on every push via the
+      # faithful harness (packaging/windows/nsis/hook-check.nsi replicates
+      # the tauri installer.nsi include order + insertion points).
+      - name: Install NSIS
+        run: sudo apt-get update && sudo apt-get install -y nsis
+
+      - name: Syntax-check the uninstaller hooks with makensis
+        run: |
+          cd pharma-ml-toolkit/packaging/windows/nsis
+          makensis -V2 hook-check.nsi
+          test ! -f hook-check.exe || rm hook-check.exe
+
+  github-page:
+    name: GitHub page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # The two extra modules guard the page's evidence chain: the capture
+      # promoter that moves a CI artifact onto the page, and the watchdog
+      # script that schedule-watchdog.yml runs. Both are stdlib tests, so
+      # they need no extra install.
+      - name: Validate the landing page, its evidence chain, and its contracts
+        run: |
+          python scripts/check_github_page.py
+          for module in test_github_page.py test_schedule_health.py test_promote_studio_captures.py; do
+            python -m unittest discover -s tests -p "$module" -v
+          done
+
+  studio-frontend:
+    name: Studio frontend
+    runs-on: ubuntu-latest
+    # G-4 (part22 Phase 7): bound the lane so a hung leg fails loudly at
+    # the bound instead of riding GitHub's 360-minute default — the other
+    # jobs carry their own bounds; this one predates the convention.
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pharma-ml-toolkit/frontend/package-lock.json
+
+      - name: Set up Python for workflow contract tests
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
+
+      - name: Install the locked Studio frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: Regenerate the API types from the contract and fail on drift
+        run: |
+          npm --prefix frontend run generate:types
+          git diff --exit-code -- pharma-ml-toolkit/frontend/src/types/api.d.ts
+
+      - name: Type-check and build the offline Studio frontend
+        run: npm --prefix frontend run build
+
+      - name: Run the component-test lane (part13 Phase 3, G-4 hosted-runner headroom)
+        # G-4 (part22 Phase 7): the hosted runners rotate timing-sensitive
+        # legs over vitest's 5 s default (3/2/3/7 never-the-same-set false
+        # reds across the v1.2.265 fires; green locally and on re-run). The
+        # headroom rides the CI invocation ONLY — the local lane keeps the
+        # fast-fail default, and no assertion is weakened anywhere.
+        run: npm --prefix frontend test -- --testTimeout=30000 --hookTimeout=30000
+
+      - name: Install pinned core dependencies and the test runner
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install -c requirements.txt pytest==9.0.2
+
+      - name: Run frontend and workspace contract guards
+        run: >-
+          python -m pytest
+          tests/test_frontend_foundation.py
+          tests/test_frontend_services.py
+          tests/test_frontend_startup.py
+          tests/test_*_workspace.py
+          tests/test_windows_pipeline.py
+          -o addopts="-q --tb=short -rs"
+
+      - name: Collect failure diagnostics
+        if: failure()
+        run: |
+          python tools/ci_diagnostics.py --out-dir "$RUNNER_TEMP/ci-diagnostics"
+
+      - name: Keep failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-diagnostics-frontend
+          path: ${{ runner.temp }}/ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  studio-e2e:
+    name: Studio browser smoke
+    runs-on: ubuntu-latest
+    # 25 + the capture lane's backend install and two browser captures.
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pharma-ml-toolkit/frontend/package-lock.json
+
+      - name: Install the locked Studio frontend dependencies
+        run: npm ci --prefix frontend
+
+      # The jsdom lane cannot see a blank page, a missing bundle or an
+      # uncaught error at module load. This lane serves the built app in a
+      # real Chromium and checks that it boots to its own recovery screen.
+      # The browser and its system libraries come from Playwright's own
+      # installer; they are not part of the shipped application.
+      - name: Install the Chromium browser and its system libraries
+        working-directory: pharma-ml-toolkit/frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Build the Studio frontend
+        run: npm --prefix frontend run build
+
+      - name: Run the browser smoke test
+        run: npm --prefix frontend run e2e
+
+      # The capture lane needs a live backend, which the smoke test above
+      # does not: the Introduction and Machine Learning pages paint only
+      # after the session handshake succeeds. Both files must land, or the
+      # step fails. A capture that cannot be written is a broken lane, not
+      # a green run.
+      - name: Set up Python for the capture backend
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
+
+      - name: Install the pinned core and API dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          # The API stack is a commented block in requirements.txt, so the
+          # pins ride the command line, exactly as the API job installs them.
+          python -m pip install -c requirements.txt -e ".[api]" \
+            fastapi==0.168.3 uvicorn==0.58.0 python-multipart==0.0.37 \
+            websockets==16.1.1
+
+      - name: Start the capture backend and the Studio dev server
+        run: |
+          python -m pharmaml.api > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            grep -q '^PHARMAML-READY ' "$RUNNER_TEMP/backend.log" && break
+            sleep 1
+          done
+          handshake=$(grep -m1 '^PHARMAML-READY ' "$RUNNER_TEMP/backend.log" | sed 's/^PHARMAML-READY //')
+          if [ -z "$handshake" ]; then
+            echo "::error::the backend never printed its PHARMAML-READY handshake"
+            cat "$RUNNER_TEMP/backend.log"
+            exit 1
+          fi
+          port=$(python -c 'import json,sys; print(json.loads(sys.argv[1])["port"])' "$handshake")
+          token=$(python -c 'import json,sys; print(json.loads(sys.argv[1])["token"])' "$handshake")
+          echo "::add-mask::$token"
+          echo "PHARMAML_BACKEND_PORT=$port" >> "$GITHUB_ENV"
+          echo "PHARMAML_SESSION_TOKEN=$token" >> "$GITHUB_ENV"
+          ( cd frontend && PHARMAML_DEV_HOST=127.0.0.1 \
+              PHARMAML_DEV_BACKEND_PORT="$port" VITE_PHARMAML_TOKEN="$token" \
+              npm run dev > "$RUNNER_TEMP/vite.log" 2>&1 & )
+          ready=""
+          for _ in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:5174/; then ready=1; break; fi
+            sleep 1
+          done
+          if [ -z "$ready" ]; then
+            echo "::error::the Studio dev server did not answer on 127.0.0.1:5174"
+            cat "$RUNNER_TEMP/vite.log"
+            exit 1
+          fi
+
+      # The files are named `ci-r<run number>-...`, not `r<round>-...`. A run
+      # number is not a capture round: the page check treats the newest
+      # `r<round>` capture as the one the page must show, so a CI artifact
+      # must stay out of that sequence. `scripts/promote_studio_captures.py`
+      # turns a reviewed artifact into a page round.
+      - name: Capture both Studio screenshots
+        run: |
+          out="$RUNNER_TEMP/captures"
+          prefix="ci-r${GITHUB_RUN_NUMBER}"
+          node frontend/scripts/capture-screenshots.mjs \
+            --round "$GITHUB_RUN_NUMBER" \
+            --prefix "$prefix" \
+            --url http://127.0.0.1:5174 \
+            --backend "http://127.0.0.1:$PHARMAML_BACKEND_PORT" \
+            --out-dir "$out"
+          for name in introduction machine-learning; do
+            file="$out/${prefix}-${name}-desktop.png"
+            if [ ! -s "$file" ]; then
+              echo "::error::the capture lane did not write $file"
+              exit 1
+            fi
+          done
+          echo "both captures written to $out"
+
+      - name: Keep both captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-captures
+          path: ${{ runner.temp }}/captures/
+          if-no-files-found: ignore
+
+      - name: Keep the failure trace and screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-e2e-failure
+          path: pharma-ml-toolkit/frontend/test-results/
+          if-no-files-found: ignore
+
+  python:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
+
+      - name: Install verified package and QA dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install -c requirements.txt \
+            pytest==9.0.2 pytest-cov==7.0.0 mypy==2.4.0 ruff==0.17.1 \
+            matplotlib==3.10.9 seaborn==0.13.2 fpdf2==2.8.5 \
+            python-docx==1.2.0 Pillow==11.3.0
+
+      - name: Lint Python package
+        run: ruff check src/pharmaml
+
+      - name: Type-check package
+        run: mypy src/pharmaml
+
+      - name: Run focused core tests
+        run: >-
+          python -m pytest
+          tests/test_checkpoint_restore_transaction.py
+          tests/test_checkpoint_build_safety.py
+          tests/test_checkpoint_ship_safety.py
+          tests/test_build_zip_safety.py
+          tests/test_release_recovery_status.py
+          tests/test_resume_release.py
+          tests/test_cv_parameters_integrity.py
+          tests/test_cv_group_labels_integrity.py
+          tests/test_vina_output_integrity.py
+          tests/test_grid_geometry_compatibility.py
+          tests/test_release_audit.py
+          tests/test_data_drift_diagnostic.py
+          tests/test_data_loading.py
+          tests/test_pk.py
+          tests/test_md_plots.py
+          tests/test_multiobjective_hpo.py
+          tests/test_pareto_shortlist_plot.py
+          tests/test_conformal.py
+          tests/test_conformal_classification.py
+          tests/test_label_conditional_conformal.py
+          tests/test_coverage_diagnostics.py
+          tests/test_applicability_schema.py
+          tests/test_splits_integrity.py
+          tests/test_cv_scaffold_integrity.py
+          tests/test_split_overlap_audit.py
+          tests/test_cli_split_audit.py
+          tests/test_file_split_audit.py
+          tests/test_evaluation_auc_integrity.py
+          tests/test_amr_domain.py
+          tests/test_amr_breakpoints.py
+          tests/test_amr_resistance.py
+          tests/test_amr_epi.py
+          tests/test_amr_ml.py
+          -o addopts="-q --tb=short -rs"
+          --junitxml="$RUNNER_TEMP/junit-python-${{ matrix.python-version }}.xml"
+
+      - name: Smoke-test chart exports
+        run: |
+          python examples/chart_readability.py
+          test -s artifacts/chart-readability/concentration-profile.png
+          test -s artifacts/chart-readability/concentration-profile.svg
+          test -s artifacts/chart-readability/concentration-profile.pdf
+          test -s artifacts/chart-readability/concentration-profile.html
+
+      - name: Collect failure diagnostics
+        if: failure()
+        run: |
+          python tools/ci_diagnostics.py \
+            --out-dir "$RUNNER_TEMP/ci-diagnostics" \
+            --include "$RUNNER_TEMP/junit-python-${{ matrix.python-version }}.xml"
+
+      - name: Keep failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-diagnostics-python-${{ matrix.python-version }}
+          path: ${{ runner.temp }}/ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  windows-engine-smoke:
+    name: Windows bundled engine smoke
+    runs-on: windows-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Invoke bundled engines and dock a synthetic Vina toy
+        run: python tools/windows_engine_smoke.py
+
+  windows-engine-integration:
+    name: Windows docking integration (synthetic)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install toolkit core
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+      - name: Exercise bundled engines via toolkit workflows
+        run: python tools/windows_engine_integration.py
+
+      # The path guards carry Windows-only rules: device names (CON,
+      # NUL, COM1), trailing dots and spaces, and drive prefixes. They
+      # were written and tested on Linux, where those names are legal
+      # files. This lane runs the same tests on a real Windows runner
+      # (r479).
+      - name: Install pytest for the path-guard lane
+        run: python -m pip install -c requirements.txt pytest==9.0.2
+
+      - name: Path guards (Windows device names, trailing dots, streams)
+        run: >-
+          python -m pytest tests/test_io.py
+          -k "SafePathComponent or IsSafeName"
+          -o addopts=" -q --tb=short"
+
+      - name: AMR engine smoke (the part24 module through Windows)
+        run: python tools/amr_engine_smoke.py
+
+  generative-sa:
+    name: Generative SA
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install chemistry and test dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install -c requirements.txt pytest==9.0.2 rdkit==2026.9.3
+      - name: Test SA scoring and generation integration
+        run: >-
+          python -m pytest tests/test_sa_score.py tests/test_generative_sa_cli.py
+          tests/test_ga_cooperative_stop.py tests/test_ga_checkpoint_identity.py
+          tests/test_generative_search_resumability.py tests/test_heldout_partition.py
+          -o addopts="-q --tb=short -rs"
+      - name: Test release portability and checkout-only guards
+        run: >-
+          python -m pytest tests/test_release_portability.py tests/test_checkpoint_tooling.py
+          --junitxml="$RUNNER_TEMP/portability.xml" -o addopts="-q --tb=short"
+      - name: Annotate portability failures
+        if: failure()
+        run: |
+          python - <<'PY'
+          import contextlib
+          import io
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+          import numpy as np
+          runtime = io.StringIO()
+          with contextlib.redirect_stdout(runtime):
+              np.show_runtime()
+          text = runtime.getvalue().replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f'::notice::NumPy runtime for portability failure: {text}')
+          probe = subprocess.run([sys.executable, 'tools/diagnose_data_drift.py'], text=True, capture_output=True, check=False)
+          try:
+              diagnostic = json.loads(probe.stdout)
+              detail = json.dumps({'exit': probe.returncode, 'environment': diagnostic['environment'], 'differences': diagnostic['generated_files_with_byte_drift']})
+              detail = detail[:20000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::notice::Strict data drift diagnostic (no tolerance applied): {detail}')
+          except (ValueError, KeyError):
+              print(f'::notice::Data drift diagnostic did not produce JSON; exit {probe.returncode}')
+          report = Path(os.environ['RUNNER_TEMP']) / 'portability.xml'
+          if report.is_file():
+              for case in ET.parse(report).iter('testcase'):
+                  for failure in list(case.findall('failure')) + list(case.findall('error')):
+                      text = f"{case.get('classname')}::{case.get('name')}\n{failure.text or failure.get('message', '')}"
+                      text = text[:30000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                      print(f'::error::{text}')
+          PY
+
+  sklearn-compatibility:
+    name: scikit-learn ${{ matrix.sklearn-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sklearn-version: ["1.3.0", "1.5.2", "1.8.0"]
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install pinned base and selected scikit-learn
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps "scikit-learn==${{ matrix.sklearn-version }}" -e .
+          python -m pip install pytest==9.0.2
+      - name: Test estimator and conformal behavior
+        run: >-
+          python -m pytest tests/test_estimator_compatibility.py tests/test_conformal.py
+          tests/test_conformal_classification.py tests/test_label_conditional_conformal.py
+          tests/test_coverage_diagnostics.py tests/test_heldout_diagnostics.py tests/test_research_audit.py
+          tests/test_uncertainty_workbench.py tests/test_classification_workbench.py
+          tests/test_research_provenance.py
+          tests/test_validation_workbench.py tests/test_nested_classification.py tests/test_probability_calibration.py tests/test_training_provenance.py tests/test_checkpoint_diagnostics.py tests/test_studio_diagnostics.py
+          -o addopts="-q --tb=short -rs"
+
+  chemistry-docking:
+    name: Chemistry and docking preparation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install scientific and preparation dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install -c requirements.txt pytest==9.0.2 rdkit==2026.9.3 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5
+      - name: Run descriptor, preparation, and docking workflow tests
+        run: python -m pytest tests/test_descriptors.py tests/test_docking_prep.py tests/test_engine_discovery_part5.py tests/test_campaign.py tests/test_campaign_preview.py tests/test_campaign_launch.py tests/test_campaign_status.py tests/test_campaign_preparation.py tests/test_docking.py tests/test_docking_contacts.py tests/test_pose_rmsd.py -o addopts="-q --tb=short"
+
+  studio-md:
+    name: Studio MD
+    runs-on: ubuntu-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYQTGRAPH_QT_LIB: PySide6
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install Studio and test dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install -c requirements.txt -e '.[gui-test]' \
+            pytest==9.0.2 pytest-qt==4.5.0 matplotlib==3.10.9 \
+            PySide6==6.8.3 pyqtgraph==0.13.7 qt-material==2.17 qdarkstyle==3.2.3
+      - name: Test MD Studio and navigation offscreen
+        run: >-
+          python -m pytest
+          legacy/tests_ui/test_molecular_dynamics_page.py
+          legacy/tests_ui/test_data_audit_page.py
+          legacy/tests_ui/test_file_split_audit.py
+          legacy/tests_ui/test_manifest_and_ga_stop.py
+          legacy/tests_ui/test_ml_statistical_tools.py
+          legacy/tests_ui/test_ml_statistics_batch2.py
+          legacy/tests_ui/test_phase3_batch4.py::test_conformal_sets_end_to_end
+          legacy/tests_ui/test_phase3_batch4.py::test_conformal_classification_uses_disjoint_rows
+          legacy/tests_ui/test_research_workflows.py
+          legacy/tests_ui/test_nine_cards.py::TestHonesty::test_docking_card_declares_engine_and_runtime_boundaries
+          legacy/tests_ui/test_main_window.py
+          legacy/tests_ui/test_foundations_page.py::test_main_window_carries_the_foundations_section
+          legacy/tests_ui/test_bestofml_page.py::test_main_window_carries_the_bestofml_section
+          legacy/tests_ui/test_responseai_page.py::test_main_window_carries_the_responseai_section
+          legacy/tests_ui/test_image_lab_page.py::test_main_window_registers_image_lab
+          -o addopts="-q --tb=short -rs"
+
+  api:
+    name: API surface (tests/api)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          # part28: this job spends about 15.6 min, and most of the fixed
+          # cost is the pip download. Cache the wheels from the same pin
+          # files the install step reads.
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
+
+      # No other job ran tests/api, so the dev-environment gaps in the
+      # API lanes stayed hidden (the psutil gap: declared only in the
+      # Windows installer set; fastapi/uvicorn/httpx live there too).
+      # The pins below follow that same installer-verified contract.
+      - name: Install the core stack, the API server, and the test client
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          # pytest-cov rides here too: the suite below passes --cov, and
+          # the plugin lives only in the `dev` extra (the r461 catch: the
+          # job died in 2s on "unrecognized arguments: --cov").
+          python -m pip install -c requirements.txt -e ".[api]" \
+            pytest==9.0.2 pytest-cov==7.0.0 psutil==7.2.2 httpx==0.28.1 \
+            fastapi==0.168.3 uvicorn==0.58.0 python-multipart==0.0.37 \
+            websockets==16.1.1
+
+      # No optional wheel is installed yet, so the torch-backed lanes
+      # must answer their honest 422 (never a 500).  The probe starts
+      # the real server and sends one request per OpenAPI operation.
+      - name: Runtime probe (no optional wheels; no 5xx allowed)
+        run: python tools/runtime_probe.py --fail-on-5xx
+
+      - name: Install the optional lanes the API tests exercise
+        run: |
+          python -m pip install -c requirements.txt \
+            rdkit==2026.9.3 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
+            selfies==2.1.1 MDAnalysis==2.11.0 \
+            matplotlib==3.10.9 seaborn==0.13.2 fpdf2==2.8.5 \
+            python-docx==1.2.0 Pillow==11.3.0
+          # shap's 0.54 metadata asks numpy>=2; pin the numpy-1.26-verified
+          # release so the requirements.txt constraint holds.
+          python -m pip install -c requirements.txt shap==0.49.1
+
+      - name: Install the CPU torch wheel (the deep-learning lanes)
+        run: |
+          # --no-deps + the CPU index: fetch only the CPU wheel here, its
+          # small dependencies from PyPI, and never the CUDA tree.
+          python -m pip install -c requirements.txt \
+            filelock sympy networkx jinja2 fsspec
+          python -m pip install -c requirements.txt --no-deps \
+            --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
+
+      - name: Install the boosting wheels for the source feature probe
+        run: |
+          python -m pip install -c requirements.txt \
+            xgboost==2.1.4 lightgbm==4.7.0 catboost==1.2.10
+
+      - name: Frozen feature probe (source lane)
+        run: python packaging/windows/frozen_feature_probe.py --source
+
+      - name: Complete backend source inventory and API/UI cross-reference
+        shell: bash
+        run: |
+          mkdir -p build/backend-gui-installability
+          python -m pytest tests/test_backend_gui_installability.py -o addopts="-q --tb=short"
+          python tools/backend_gui_installability_audit.py --source --report build/backend-gui-installability/source.json
+
+      - name: Show the installed stack
+        run: |
+          python -c "import fastapi, httpx, psutil, rdkit, torch; print(psutil.__version__, torch.__version__)"
+
+      # Keep the live generated contract as a diagnostic artifact without
+      # mutating the checked-in contract before its drift tests run.
+      - name: Generate live OpenAPI candidate
+        run: |
+          trap 'git restore --source=HEAD -- contracts/openapi.json' EXIT
+          python tools/export_openapi.py
+          cp contracts/openapi.json "$RUNNER_TEMP/openapi-candidate.json"
+
+      # Part33 §3.4/§3.5 gate: the catalog-format parity and the real
+      # export contract audit (MIME + SHA-256 + round-trip) run as their
+      # own named step so a format or MIME drift fails loudly before the
+      # broader suite reports it as one line among thousands.
+      - name: Export and catalog contract gate
+        run: >-
+          python -m pytest
+          tests/api/test_export_contract_audit.py
+          tests/api/test_docking_pkpd_md_viz_ad.py
+          -o addopts="-q --tb=short"
+
+      - name: Run the API suite
+        # The floor sits below the measured 91% (r-measure: 9879 statements,
+        # 879 missed); it catches a whole uncovered lane, not normal churn.
+        run: >-
+          python -m pytest tests/api -o addopts="-q --tb=short"
+          --cov=pharmaml.api --cov-report=term-missing --cov-fail-under=85
+          --junitxml="$RUNNER_TEMP/junit-api.xml"
+
+      - name: Keep live OpenAPI candidate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-openapi-candidate
+          path: ${{ runner.temp }}/openapi-candidate.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Collect failure diagnostics
+        if: failure()
+        run: |
+          python tools/ci_diagnostics.py \
+            --out-dir "$RUNNER_TEMP/ci-diagnostics" \
+            --include "$RUNNER_TEMP/junit-api.xml"
+
+      - name: Keep failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-diagnostics-api
+          path: ${{ runner.temp }}/ci-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  python-313-experimental:
+    name: Python 3.13 (experimental, non-gating)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install core stack
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          python -m pip install pytest==9.0.2
+      - name: Focused tests
+        run: >-
+          python -m pytest tests/test_data_loading.py tests/test_pk.py tests/test_amr_domain.py
+          -o addopts="-q --tb=short"
+
+  web:
+    name: Web console
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: file:./db/custom.db
+    steps:
+      - uses: actions/checkout@v7
+
+      # part28: one package manager per directory. The root web console
+      # now uses npm, the same manager as the Studio frontend, the release
+      # pipeline and Dependabot. `bun.lock` was removed; `package-lock.json`
+      # is the install of record. tsx runs the TSX SSR check under Node.
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Smoke-test Prisma SQLite adapter
+        run: npx tsx tests/prisma-client-smoke.ts
+        env:
+          DATABASE_URL: file:/tmp/prisma-client-smoke.db
+          NODE_OPTIONS: --conditions=react-server
+
+      - name: Lint web console
+        run: npm run lint
+
+      # r728 (part30 §2.3): the explicit typecheck gate. The next.config.ts
+      # `typescript.ignoreBuildErrors` bypass was removed this round; the
+      # local receipt: `tsc --noEmit` = 0 errors on the prisma-generated
+      # tree. This step keeps the gate explicit and fast-failing BEFORE the
+      # expensive build, so type regressions surface as their own red X,
+      # not buried inside `next build`.
+      - name: Typecheck web console
+        run: npx tsc --noEmit
+
+      - name: Verify code theme server rendering
+        run: npx tsx tests/code-block-ssr.tsx
+
+      - name: Run web console unit tests
+        run: npm test
+
+      - name: Build web console
+        run: npm run build
+
+  docker-smoke:
+    name: Docker image builds and runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      # The Dockerfile is the path a server user takes, and no lane built it.
+      # A broken COPY, a missing build file or a broken entry point stayed
+      # invisible while the wheel lane passed.
+      - name: Build the runtime image
+        run: docker build -t pharmaml:ci .
+      - name: Run the CLI inside the image
+        run: docker run --rm pharmaml:ci --help
+
+  wheel-smoke:
+    name: Wheel installs cleanly
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build and smoke-test the wheel
+        run: python tools/wheel_smoke.py
+
+  doctest:
+    name: Docstring examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the core stack and the optional wheels the examples need
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -c requirements.txt -e ".[api]" \
+            pytest==9.0.2 pytest-cov==7.0.0 psutil==7.2.2 httpx==0.28.1 \
+            fastapi==0.168.3 uvicorn==0.58.0 python-multipart==0.0.37 \
+            websockets==16.1.1
+          python -m pip install -c requirements.txt \
+            rdkit==2026.9.3 mordred==1.2.0 meeko==0.8.0 gemmi==0.7.5 \
+            selfies==2.1.1 MDAnalysis==2.11.0 \
+            matplotlib==3.10.9 seaborn==0.13.2 fpdf2==2.8.5 \
+            python-docx==1.2.0 Pillow==11.3.0
+          python -m pip install -c requirements.txt shap==0.49.1
+          python -m pip install -c requirements.txt --no-deps \
+            --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
+          python -m pip install -c requirements.txt filelock sympy networkx jinja2 fsspec
+
+      - name: Run the docstring examples
+        run: >-
+          python -m pytest src --doctest-modules
+          -o addopts="-q --tb=short"
+
+  studio-playwright:
+    name: Studio Playwright (boot + full-stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pharma-ml-toolkit/frontend/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
+
+      - name: Install the locked Studio frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: Install the Chromium browser and its system libraries
+        working-directory: pharma-ml-toolkit/frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Python core and API dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install -c requirements.txt -e ".[api]" \
+            fastapi==0.168.3 uvicorn==0.58.0 python-multipart==0.0.37 \
+            websockets==16.1.1
+
+      - name: Build the Studio frontend
+        run: npm --prefix frontend run build
+
+      - name: Run the boot Playwright config
+        working-directory: pharma-ml-toolkit/frontend
+        run: npx playwright test --config playwright.config.ts
+
+      - name: Run the full-stack Playwright config
+        working-directory: pharma-ml-toolkit/frontend
+        run: npx playwright test --config playwright.fullstack.config.ts
+
+      - name: Keep failure traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-playwright-failure
+          path: pharma-ml-toolkit/frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  studio-playwright-phase1:
+    name: Studio Playwright Phase 1 (browser checks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: pharma-ml-toolkit/frontend/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/requirements.txt
+
+      - name: Install the locked Studio frontend dependencies
+        run: npm ci --prefix frontend
+
+      # The sandbox cannot launch Chromium; this runner installs both the
+      # browser and its system libraries (libnspr4, libGL, ...) so the
+      # Phase 1 browser checks actually execute.
+      - name: Install the Chromium browser and its system libraries
+        working-directory: pharma-ml-toolkit/frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Python core and API dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install -c requirements.txt -e ".[api]" \
+            fastapi==0.168.3 uvicorn==0.58.0 python-multipart==0.0.37 \
+            websockets==16.1.1
+
+      - name: Build the Studio frontend
+        run: npm --prefix frontend run build
+
+      - name: Run the boot Playwright config
+        working-directory: pharma-ml-toolkit/frontend
+        run: npx playwright test --config playwright.config.ts
+
+      - name: Run the full-stack Playwright config (Phase 1 ten-workspace + visualization checks)
+        working-directory: pharma-ml-toolkit/frontend
+        run: npx playwright test --config playwright.fullstack.config.ts
+
+      - name: Keep failure traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-playwright-phase1-failure
+          path: pharma-ml-toolkit/frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  studio-tauri-windows:
+    name: Studio Tauri (Windows compile)
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python for the real Windows sidecar
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pharma-ml-toolkit/pyproject.toml
+            pharma-ml-toolkit/packaging/windows/installer-requirements.txt
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@1.92.0
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install frontend dependencies
+        run: npm ci --prefix frontend
+
+      - name: Syntax-check installed WebView2 acceptance runner
+        run: node --check frontend/scripts/installed-studio-acceptance.mjs
+
+      - name: Syntax-check native Windows Save As automation
+        shell: pwsh
+        run: |
+          $source = Get-Content frontend/scripts/windows-native-save-dialog.ps1 -Raw
+          $null = [scriptblock]::Create($source)
+
+      - name: Build the Studio frontend
+        run: npm --prefix frontend run build
+
+      # Match the supported Windows release freeze stack. Torch is installed
+      # from the CPU wheel index first; the rest of the installer set carries
+      # WMI/pywin32, RDKit, Meeko, MDAnalysis and the optional API engines.
+      - name: Install the pinned Windows backend stack
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r packaging/windows/installer-requirements.txt
+          python -m pip install --no-deps shap==0.54.1
+          python -m pip install pyinstaller==6.22.3 pytest
+          python -m pip install --no-deps -e .
+          python -c "import pharmaml, fastapi, uvicorn, psutil, wmi, pythoncom; print('Windows freeze inputs OK', pharmaml.__version__)"
+
+      - name: Verify the full backend source inventory on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force "build/backend-gui-installability" | Out-Null
+          python -m pytest tests/test_backend_gui_installability.py -o addopts="-q --tb=short"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the complete backend inventory tests failed on Windows"
+            exit 1
+          }
+          python tools/backend_gui_installability_audit.py --source --report build/backend-gui-installability/source-windows.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the complete backend source audit failed on Windows"
+            exit 1
+          }
+
+      - name: Freeze the actual FastAPI backend sidecar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m PyInstaller packaging/windows/pharmaml_backend.spec --noconfirm --clean --distpath build/windows-backend
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::PyInstaller failed to build the Windows backend sidecar"
+            exit 1
+          }
+          $sidecar = "build/windows-backend/pharmaml-backend"
+          if (-not (Test-Path "$sidecar/pharmaml-backend.exe")) {
+            Write-Host "::error::the frozen backend executable is missing"
+            exit 1
+          }
+
+      - name: Verify the frozen sidecar at runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python packaging/windows/verify_sidecar.py build/windows-backend/pharmaml-backend
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the frozen sidecar failed its handshake/health/auth/shutdown verification"
+            exit 1
+          }
+
+      - name: Probe every declared backend feature inside the frozen sidecar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python packaging/windows/frozen_feature_probe.py --dist build/windows-backend/pharmaml-backend
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::a required backend feature or declared asset is missing from the frozen sidecar"
+            exit 1
+          }
+          python tools/backend_gui_installability_audit.py --dist build/windows-backend/pharmaml-backend --report build/backend-gui-installability/frozen.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::a source Python module or package resource is missing from the frozen sidecar"
+            exit 1
+          }
+
+      # Stage the REAL frozen executable tree, not an empty placeholder.
+      # tauri.conf.json maps src-tauri/resources/backend to backend/ in the
+      # packaged GUI; the second frozen probe verifies this exact tree.
+      - name: Stage the verified sidecar into Tauri resources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $destination = "src-tauri/resources/backend/pharmaml-backend"
+          New-Item -ItemType Directory -Force "src-tauri/resources/backend" | Out-Null
+          Copy-Item -Recurse -Force "build/windows-backend/pharmaml-backend" $destination
+          if (-not (Test-Path "$destination/pharmaml-backend.exe")) {
+            Write-Host "::error::the real backend sidecar was not staged into Tauri resources"
+            exit 1
+          }
+          python packaging/windows/verify_sidecar.py $destination
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the Tauri-staged sidecar failed runtime verification"
+            exit 1
+          }
+          python packaging/windows/frozen_feature_probe.py --dist $destination
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the Tauri-staged sidecar lost a declared feature or asset"
+            exit 1
+          }
+          python tools/backend_gui_installability_audit.py --dist $destination --report build/backend-gui-installability/tauri-staged.json
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::the Tauri-staged sidecar is missing a source module or package resource"
+            exit 1
+          }
+
+      - name: Resolve Rust dependencies against the supported Windows toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw "Cargo lockfile generation failed" }
+          cargo update --manifest-path src-tauri/Cargo.toml cargo-platform --precise 0.3.3
+          if ($LASTEXITCODE -ne 0) { throw "cargo-platform compatibility pin failed" }
+
+      - name: Compile the Tauri host with the real sidecar resources
+        working-directory: pharma-ml-toolkit/src-tauri
+        run: cargo build
+
+      - name: Upload full backend module and resource audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-gui-installability-${{ github.sha }}
+          path: pharma-ml-toolkit/build/backend-gui-installability/
+          if-no-files-found: warn
+
+      - name: Build the installable Windows GUI MSI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo install tauri-cli --version 2.12.6 --locked
+          if ($LASTEXITCODE -ne 0) { throw "Tauri CLI installation failed" }
+          cargo generate-lockfile --manifest-path src-tauri/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw "Cargo lockfile generation failed" }
+          cargo update --manifest-path src-tauri/Cargo.toml cargo-platform --precise 0.3.3
+          if ($LASTEXITCODE -ne 0) { throw "cargo-platform compatibility pin failed" }
+          cargo tauri build --target x86_64-pc-windows-msvc --bundles msi
+          if ($LASTEXITCODE -ne 0) { throw "Tauri installer build failed" }
+
+          $version = (Get-Content VERSION -Raw).Trim()
+          $msi = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/PharmaML Studio_${version}_x64_en-US.msi"
+          if (-not (Test-Path $msi)) { throw "The generated MSI is missing: $msi" }
+          New-Item -ItemType Directory -Force logs | Out-Null
+          "MSI: $msi" | Set-Content logs/windows-backend-gui-installability.txt
+          "SHA256: $((Get-FileHash $msi -Algorithm SHA256).Hash)" |
+            Add-Content logs/windows-backend-gui-installability.txt
+
+      - name: Install the generated MSI and audit the installed backend
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = (Get-Content VERSION -Raw).Trim()
+          $msiRelative = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/PharmaML Studio_${version}_x64_en-US.msi"
+          $msi = (Resolve-Path $msiRelative).Path
+          $installLog = Join-Path (Get-Location) "logs/pharmaml-msi-install.log"
+          $msiexec = Join-Path $env:SystemRoot "System32/msiexec.exe"
+          if (-not (Test-Path $msiexec)) { throw "Windows Installer executable not found: $msiexec" }
+          if (Test-Path $installLog) { Remove-Item $installLog -Force }
+
+          # Wait for the MSI client process. Some Windows Installer host
+          # configurations do not populate Process.ExitCode for this
+          # service-backed transaction; the verbose MSI transaction record
+          # is therefore the authoritative success signal, not a null value.
+          $installProcess = Start-Process -FilePath $msiexec -ArgumentList @(
+            "/i", ('"{0}"' -f $msi), "/qn", "/norestart", "/l*v", ('"{0}"' -f $installLog)
+          ) -PassThru -Wait -WindowStyle Hidden
+          if (-not (Test-Path $installLog)) {
+            throw "Windows Installer returned without producing its verbose log"
+          }
+          $terminalRecords = @(
+            Select-String -Path $installLog -Pattern "MainEngineThread is returning (\d+)" -AllMatches
+          )
+          $terminalRecord = $terminalRecords | Select-Object -Last 1
+          if (-not $terminalRecord -or $terminalRecord.Matches.Count -eq 0) {
+            Get-Content $installLog -Tail 100 -ErrorAction SilentlyContinue
+            throw "MSI log has no terminal transaction result"
+          }
+          $installExit = [int]$terminalRecord.Matches[-1].Groups[1].Value
+          if ($installExit -notin @(0, 3010)) {
+            Get-Content $installLog -Tail 100 -ErrorAction SilentlyContinue
+            throw "Generated MSI installation failed (transaction result $installExit; path: $msi)"
+          }
+          $processExit = $installProcess.ExitCode
+          if ($null -ne $processExit -and [int]$processExit -notin @(0, 3010)) {
+            throw "Windows Installer client exited with $processExit despite the MSI transaction result $installExit"
+          }
+          $installExitEvidence = if ($null -eq $processExit) {
+            "MSI transaction log (process ExitCode unavailable)"
+          } else {
+            "process + MSI transaction log"
+          }
+
+          $roots = @(
+            (Join-Path $env:ProgramFiles "PharmaML Studio"),
+            (Join-Path $env:LOCALAPPDATA "Programs\PharmaML Studio"),
+            (Join-Path $env:LOCALAPPDATA "PharmaML Studio")
+          )
+          $uninstallRoots = @(
+            "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+            "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall",
+            "HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+          )
+          foreach ($registryRoot in $uninstallRoots) {
+            if (Test-Path $registryRoot) {
+              foreach ($entry in Get-ChildItem $registryRoot -ErrorAction SilentlyContinue) {
+                $metadata = Get-ItemProperty $entry.PSPath -ErrorAction SilentlyContinue
+                if ($metadata.DisplayName -like "*PharmaML Studio*" -and $metadata.InstallLocation) {
+                  $roots += $metadata.InstallLocation
+                }
+              }
+            }
+          }
+          $root = $null
+          $deadline = (Get-Date).AddSeconds(120)
+          while (-not $root -and (Get-Date) -lt $deadline) {
+            foreach ($candidate in ($roots | Select-Object -Unique)) {
+              if (Test-Path $candidate) {
+                $candidateHost = Get-ChildItem $candidate -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Name -ne "pharmaml-backend.exe" } |
+                  Select-Object -First 1
+                $candidateSidecar = Get-ChildItem $candidate -Recurse -Filter "pharmaml-backend.exe" -ErrorAction SilentlyContinue |
+                  Select-Object -First 1
+                if ($candidateHost -and $candidateSidecar) {
+                  $root = (Resolve-Path $candidate).Path
+                  break
+                }
+              }
+            }
+            if (-not $root) { Start-Sleep -Seconds 2 }
+          }
+          if (-not $root) { throw "Installed PharmaML Studio host and backend sidecar were not found in known MSI install locations" }
+
+          $hostExe = Join-Path $root "pharmaml-studio.exe"
+          if (-not (Test-Path $hostExe)) {
+            $hostExe = Get-ChildItem $root -Filter "*.exe" |
+              Where-Object { $_.Name -ne "pharmaml-backend.exe" } |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $hostExe -or -not (Test-Path $hostExe)) { throw "Installed Tauri host executable not found" }
+
+          $sidecar = Get-ChildItem $root -Recurse -Filter "pharmaml-backend.exe" |
+            Select-Object -First 1
+          if (-not $sidecar) { throw "Installed pharmaml-backend.exe not found under $root" }
+          "Installed root: $root" | Add-Content logs/windows-backend-gui-installability.txt
+          "Installed host: $hostExe" | Add-Content logs/windows-backend-gui-installability.txt
+          "Installed sidecar: $($sidecar.FullName)" | Add-Content logs/windows-backend-gui-installability.txt
+
+          python packaging/windows/verify_sidecar.py "$($sidecar.DirectoryName)"
+          if ($LASTEXITCODE -ne 0) { throw "Installed sidecar handshake/health/security/shutdown verification failed" }
+
+          python packaging/windows/frozen_feature_probe.py --dist "$($sidecar.DirectoryName)"
+          if ($LASTEXITCODE -ne 0) { throw "Installed sidecar required-feature probe failed" }
+
+          python tools/backend_gui_installability_audit.py --source --installed "$($sidecar.DirectoryName)" --report logs/backend-gui-installability.json
+          if ($LASTEXITCODE -ne 0) { throw "Installed backend module/resource inventory failed" }
+
+          python -m pytest tests/test_backend_gui_installability.py tests/test_capability_registry.py tests/test_frontend_capability_census.py tests/api/test_chemistry_compute_rejects.py tests/api/test_chemistry_catalog.py tests/api/test_server_loopback.py tests/test_runtime_jobs_shutdown.py tests/test_phase5_remaining.py::TestPkpdScenarioWorkflow -o addopts="-q --tb=short"
+          if ($LASTEXITCODE -ne 0) { throw "Installed Windows GUI source/API/frontend parity regression suite failed" }
+
+          # Isolate both WebView2 profile and backend persistence for this runner.
+          # CDP is enabled only in this CI-launched process; it is not shipped
+          # as a persistent application or user-machine setting.
+          $cdpPortListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+          $cdpPortListener.Start()
+          $cdpPort = $cdpPortListener.LocalEndpoint.Port
+          $cdpPortListener.Stop()
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$cdpPort"
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP "pharmaml-webview2-$($env:GITHUB_RUN_ID)"
+          $env:PHARMAML_STUDIO_DATA = Join-Path $env:RUNNER_TEMP "pharmaml-studio-data-$($env:GITHUB_RUN_ID)"
+          New-Item -ItemType Directory -Force $env:WEBVIEW2_USER_DATA_FOLDER | Out-Null
+          New-Item -ItemType Directory -Force $env:PHARMAML_STUDIO_DATA | Out-Null
+
+          $proc = Start-Process -FilePath $hostExe -WorkingDirectory $root -PassThru
+          $deadline = (Get-Date).AddSeconds(150)
+          $backendSeen = $false
+          while ((Get-Date) -lt $deadline) {
+            $proc.Refresh()
+            if ($proc.HasExited) { throw "Installed GUI host exited early (code $($proc.ExitCode))" }
+            if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
+              $backendSeen = $true
+              break
+            }
+            Start-Sleep -Seconds 3
+          }
+          if (-not $backendSeen) { throw "Installed GUI did not spawn its backend sidecar within 150 seconds" }
+
+          $cdpDeadline = (Get-Date).AddSeconds(180)
+          $cdpReady = $false
+          while ((Get-Date) -lt $cdpDeadline) {
+            try {
+              $null = Invoke-RestMethod -Uri "http://127.0.0.1:$cdpPort/json/version" -TimeoutSec 3
+              $cdpReady = $true
+              break
+            } catch {
+              Start-Sleep -Seconds 2
+            }
+          }
+          if (-not $cdpReady) {
+            throw "Installed WebView2 did not expose the isolated local CDP endpoint"
+          }
+
+          node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --soak-minutes 45 --sample-interval-seconds 10 --report logs/installed-studio-acceptance.json
+          if ($LASTEXITCODE -ne 0) {
+            throw "Installed Studio WebView2 workflow smoke or 45-minute resource soak failed"
+          }
+          $acceptance = Get-Content logs/installed-studio-acceptance.json -Raw | ConvertFrom-Json
+          if ($acceptance.verdict -ne "pass" -or -not $acceptance.checks.soakCompleted) {
+            throw "Installed Studio acceptance report does not contain a complete passing soak"
+          }
+
+          $null = $proc.CloseMainWindow()
+          $exitDeadline = (Get-Date).AddSeconds(45)
+          while (-not $proc.HasExited -and (Get-Date) -lt $exitDeadline) {
+            $proc.Refresh()
+            Start-Sleep -Seconds 2
+          }
+          $proc.Refresh()
+          if (-not $proc.HasExited) {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            throw "Installed GUI did not close gracefully within 45 seconds"
+          }
+          $orphanDeadline = (Get-Date).AddSeconds(60)
+          while ((Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) -and (Get-Date) -lt $orphanDeadline) {
+            Start-Sleep -Seconds 3
+          }
+          if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
+            Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
+            throw "Installed GUI left an orphaned backend process"
+          }
+          "Installed MSI + WebView2 GUI + 45-minute resource soak: PASS" |
+            Add-Content logs/windows-backend-gui-installability.txt
+
+      - name: Upload installed Windows GUI audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-gui-installability-windows
+          path: |
+            pharma-ml-toolkit/logs/backend-gui-installability.json
+            pharma-ml-toolkit/logs/windows-backend-gui-installability.txt
+            pharma-ml-toolkit/logs/pharmaml-msi-install.log
+            pharma-ml-toolkit/logs/installed-studio-acceptance.json
+            ${{ runner.temp }}/pharmaml-installed-smoke-export.csv
+          if-no-files-found: ignore
+          retention-days: 30

@@ -1,0 +1,183 @@
+........................................................................ [  9%]
+........................................................................ [ 18%]
+........................................................................ [ 27%]
+.......s................................................................ [ 36%]
+........................................................................ [ 45%]
+........................................................................ [ 54%]
+........................................................................ [ 63%]
+........................................................................ [ 72%]
+........................................................................ [ 81%]
+........................................................................ [ 90%]
+........................................................................ [ 99%]
+....                                                                     [100%]
+=============================== warnings summary ===============================
+tests/test_manifold.py::TestManifoldEmbedding::test_every_method_returns_two_d_coords[isomap]
+tests/test_manifold.py::TestManifoldEmbedding::test_one_d_output_supported
+tests/test_manifold.py::TestManifoldEmbedding::test_params_recorded_for_replay
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/manifold/_isomap.py:383: UserWarning: The number of connected components of the neighbors graph is 3 > 1. Completing the graph to fit Isomap might be slow. Increase the number of neighbors to avoid this issue.
+    self._fit_transform(X)
+
+tests/test_manifold.py::TestManifoldEmbedding::test_every_method_returns_two_d_coords[isomap]
+tests/test_manifold.py::TestManifoldEmbedding::test_every_method_returns_two_d_coords[isomap]
+tests/test_manifold.py::TestManifoldEmbedding::test_every_method_returns_two_d_coords[isomap]
+tests/test_manifold.py::TestManifoldEmbedding::test_one_d_output_supported
+tests/test_manifold.py::TestManifoldEmbedding::test_one_d_output_supported
+tests/test_manifold.py::TestManifoldEmbedding::test_one_d_output_supported
+tests/test_manifold.py::TestManifoldEmbedding::test_params_recorded_for_replay
+tests/test_manifold.py::TestManifoldEmbedding::test_params_recorded_for_replay
+tests/test_manifold.py::TestManifoldEmbedding::test_params_recorded_for_replay
+  /home/z/.venv/lib/python3.12/site-packages/scipy/sparse/_index.py:108: SparseEfficiencyWarning: Changing the sparsity structure of a csr_matrix is expensive. lil and dok are more efficient.
+    self._set_intXint(row, col, x.flat[0])
+
+tests/test_manifold.py::TestManifoldEmbedding::test_every_method_returns_two_d_coords[spectral]
+tests/test_manifold.py::TestManifoldEmbedding::test_seeded_methods_are_deterministic
+tests/test_manifold.py::TestManifoldEmbedding::test_seeded_methods_are_deterministic
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/manifold/_spectral_embedding.py:329: UserWarning: Graph is not fully connected, spectral embedding may not work as expected.
+    warnings.warn(
+
+tests/test_md_plots.py::test_correlation_ligand_values_and_undefined_constant
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2897: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[:, None]
+
+tests/test_md_plots.py::test_correlation_ligand_values_and_undefined_constant
+  /home/z/.venv/lib/python3.12/site-packages/numpy/lib/function_base.py:2898: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[None, :]
+
+tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_compare_keeps_nan_row_and_warns_on_degenerate_target
+tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_compare_keeps_nan_row_and_warns_on_degenerate_target
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/model_selection/_validation.py:982: UserWarning: Scoring failed. The score on this train-test partition for these parameters will be set to nan. Details: 
+  Traceback (most recent call last):
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/model_selection/_validation.py", line 971, in _score
+      scores = scorer(estimator, X_test, y_test, **score_params)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_scorer.py", line 279, in __call__
+      return self._score(partial(_cached_call, None), estimator, X, y_true, **_kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_scorer.py", line 371, in _score
+      y_pred = method_caller(
+               ^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_scorer.py", line 89, in _cached_call
+      result, _ = _get_response_values(
+                  ^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/utils/_response.py", line 214, in _get_response_values
+      y_pred = _process_predict_proba(
+               ^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/utils/_response.py", line 51, in _process_predict_proba
+      raise ValueError(
+  ValueError: Got predict_proba of shape (47, 1), but need classifier with two classes.
+  
+    warnings.warn(
+
+tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_compare_keeps_nan_row_and_warns_on_degenerate_target
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/model_selection/_validation.py:982: UserWarning: Scoring failed. The score on this train-test partition for these parameters will be set to nan. Details: 
+  Traceback (most recent call last):
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/model_selection/_validation.py", line 971, in _score
+      scores = scorer(estimator, X_test, y_test, **score_params)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_scorer.py", line 279, in __call__
+      return self._score(partial(_cached_call, None), estimator, X, y_true, **_kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_scorer.py", line 371, in _score
+      y_pred = method_caller(
+               ^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_scorer.py", line 89, in _cached_call
+      result, _ = _get_response_values(
+                  ^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/utils/_response.py", line 214, in _get_response_values
+      y_pred = _process_predict_proba(
+               ^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/utils/_response.py", line 51, in _process_predict_proba
+      raise ValueError(
+  ValueError: Got predict_proba of shape (46, 1), but need classifier with two classes.
+  
+    warnings.warn(
+
+tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_train_all_nan_cv_scores_warns_and_keeps_result
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/model_selection/_split.py:776: UserWarning: The least populated class in y has only 1 members, which is less than n_splits=5.
+    warnings.warn(
+
+tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_train_all_nan_cv_scores_warns_and_keeps_result
+tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_train_all_nan_cv_scores_warns_and_keeps_result
+tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_train_all_nan_cv_scores_warns_and_keeps_result
+tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_train_all_nan_cv_scores_warns_and_keeps_result
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/model_selection/_validation.py:982: UserWarning: Scoring failed. The score on this train-test partition for these parameters will be set to nan. Details: 
+  Traceback (most recent call last):
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/model_selection/_validation.py", line 971, in _score
+      scores = scorer(estimator, X_test, y_test, **score_params)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_scorer.py", line 279, in __call__
+      return self._score(partial(_cached_call, None), estimator, X, y_true, **_kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_scorer.py", line 376, in _score
+      return self._sign * self._score_func(y_true, y_pred, **scoring_kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/utils/_param_validation.py", line 213, in wrapper
+      return func(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_ranking.py", line 640, in roc_auc_score
+      return _average_binary_score(
+             ^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_base.py", line 76, in _average_binary_score
+      return binary_metric(y_true, y_score, sample_weight=sample_weight)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_ranking.py", line 382, in _binary_roc_auc_score
+      raise ValueError(
+  ValueError: Only one class present in y_true. ROC AUC score is not defined in that case.
+  
+    warnings.warn(
+
+tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_train_all_nan_cv_scores_warns_and_keeps_result
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/model_selection/_validation.py:540: FitFailedWarning: 
+  1 fits failed out of a total of 5.
+  The score on these train-test partitions for these parameters will be set to nan.
+  If these failures are not expected, you can try to debug them by setting error_score='raise'.
+  
+  Below are more details about the failures:
+  --------------------------------------------------------------------------------
+  1 fits failed with the following error:
+  Traceback (most recent call last):
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/model_selection/_validation.py", line 888, in _fit_and_score
+      estimator.fit(X_train, y_train, **fit_params)
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/base.py", line 1473, in wrapper
+      return fit_method(estimator, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/pipeline.py", line 473, in fit
+      self._final_estimator.fit(Xt, y, **last_step_params["fit"])
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/base.py", line 1473, in wrapper
+      return fit_method(estimator, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/z/.venv/lib/python3.12/site-packages/sklearn/linear_model/_logistic.py", line 1301, in fit
+      raise ValueError(
+  ValueError: This solver needs samples of at least 2 classes in the data, but the data contains only one class: 0
+  
+    warnings.warn(some_fits_failed_message, FitFailedWarning)
+
+tests/test_ml_pipeline.py::TestTrainingEdgeCases::test_train_all_nan_cv_scores_warns_and_keeps_result
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/model_selection/_search.py:1103: UserWarning: One or more of the test scores are non-finite: [nan]
+    warnings.warn(
+
+tests/test_ml_pipeline.py::TestEvaluationEdgeCases::test_roc_auc_single_class_y_true_is_none
+tests/test_ml_pipeline.py::TestEvaluationEdgeCases::test_roc_auc_single_class_y_true_is_none
+tests/test_ml_pipeline.py::TestEvaluationEdgeCases::test_roc_auc_single_class_y_true_is_none
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/metrics/_classification.py:409: UserWarning: A single label was found in 'y_true' and 'y_pred'. For the confusion matrix to have the correct shape, use the 'labels' parameter to pass all known labels.
+    warnings.warn(
+
+tests/test_ml_pipeline.py::TestPermutationImportance::test_dataframe_columns_become_names
+tests/test_ml_pipeline.py::TestPermutationImportance::test_dataframe_columns_become_names
+tests/test_ml_pipeline.py::TestPermutationImportance::test_dataframe_columns_become_names
+tests/test_ml_pipeline.py::TestPermutationImportance::test_dataframe_columns_become_names
+tests/test_ml_pipeline.py::TestPermutationImportance::test_dataframe_columns_become_names
+tests/test_ml_pipeline.py::TestPermutationImportance::test_dataframe_columns_become_names
+tests/test_ml_pipeline.py::TestPermutationImportance::test_dataframe_columns_become_names
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:493: UserWarning: X does not have valid feature names, but LinearRegression was fitted with feature names
+    warnings.warn(
+
+tests/test_ml_pipeline.py::TestGaussianProcessClassifierFamily::test_kernel_grid_tuning
+tests/test_ml_pipeline.py::TestGaussianProcessClassifierFamily::test_kernel_grid_tuning
+tests/test_ml_pipeline.py::TestGaussianProcessClassifierFamily::test_kernel_grid_tuning
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/gaussian_process/kernels.py:452: ConvergenceWarning: The optimal value found for dimension 0 of parameter k2__alpha is close to the specified upper bound 100000.0. Increasing the bound and calling fit again may find a better value.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[gate] leg=m-o files=19 rc=0 duration=73s log=/home/z/my-project/scratch/p27_r483_gate_m-o.txt

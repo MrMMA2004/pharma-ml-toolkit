@@ -1,0 +1,86 @@
+..................sssss................................................. [ 44%]
+........................................................................ [ 89%]
+.................                                                        [100%]
+=============================== warnings summary ===============================
+../../.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    self.loader.exec_module(module)
+
+tests/api/test_md_hbond.py: 13 warnings
+tests/api/test_md_load.py: 5 warnings
+tests/api/test_md_plif.py: 12 warnings
+tests/api/test_md_rdf.py: 13 warnings
+tests/api/test_ml_cancel_and_predict_contract.py: 4 warnings
+tests/api/test_ml_drift.py: 6 warnings
+tests/api/test_ml_export_e2e.py: 9 warnings
+tests/api/test_ml_feature_selection.py: 5 warnings
+tests/api/test_ml_parallelism_safety.py: 1 warning
+tests/api/test_ml_pdf_reports.py: 5 warnings
+tests/api/test_ml_predict_evaluation_curves.py: 10 warnings
+tests/api/test_ml_registry.py: 10 warnings
+tests/api/test_ml_worker_termination.py: 6 warnings
+tests/api/test_model_evaluation.py: 30 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:254: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+tests/api/test_md_hbond.py: 26 warnings
+tests/api/test_md_load.py: 10 warnings
+tests/api/test_md_plif.py: 24 warnings
+tests/api/test_md_rdf.py: 26 warnings
+tests/api/test_ml_cancel_and_predict_contract.py: 8 warnings
+tests/api/test_ml_drift.py: 12 warnings
+tests/api/test_ml_export_e2e.py: 18 warnings
+tests/api/test_ml_feature_selection.py: 10 warnings
+tests/api/test_ml_parallelism_safety.py: 2 warnings
+tests/api/test_ml_pdf_reports.py: 10 warnings
+tests/api/test_ml_predict_evaluation_curves.py: 20 warnings
+tests/api/test_ml_registry.py: 20 warnings
+tests/api/test_ml_worker_termination.py: 12 warnings
+tests/api/test_model_evaluation.py: 60 warnings
+  /home/z/.venv/lib/python3.12/site-packages/fastapi/applications.py:5037: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/api/test_md_hbond.py: 13 warnings
+tests/api/test_md_load.py: 5 warnings
+tests/api/test_md_plif.py: 12 warnings
+tests/api/test_md_rdf.py: 13 warnings
+tests/api/test_ml_cancel_and_predict_contract.py: 4 warnings
+tests/api/test_ml_drift.py: 6 warnings
+tests/api/test_ml_export_e2e.py: 9 warnings
+tests/api/test_ml_feature_selection.py: 5 warnings
+tests/api/test_ml_parallelism_safety.py: 1 warning
+tests/api/test_ml_pdf_reports.py: 5 warnings
+tests/api/test_ml_predict_evaluation_curves.py: 10 warnings
+tests/api/test_ml_registry.py: 10 warnings
+tests/api/test_ml_worker_termination.py: 6 warnings
+tests/api/test_model_evaluation.py: 30 warnings
+  /home/z/my-project/pharma-ml-toolkit/src/pharmaml/api/__init__.py:261: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/api/test_model_evaluation.py::TestModelEvaluationRoutes::test_conformal_regression_full_lane_with_scaffold_diagnostics
+tests/api/test_model_evaluation.py::TestModelEvaluationRoutes::test_conformal_regression_full_lane_with_scaffold_diagnostics
+tests/api/test_model_evaluation.py::TestModelEvaluationRoutes::test_conformal_regression_calibration_only
+tests/api/test_model_evaluation.py::TestModelEvaluationRoutes::test_conformal_classification_split_lane
+tests/api/test_model_evaluation.py::TestModelEvaluationRoutes::test_conformal_classification_split_lane
+tests/api/test_model_evaluation.py::TestModelEvaluationRoutes::test_conformal_classification_label_conditional
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2830: UserWarning: X does not have valid feature names, but SimpleImputer was fitted with feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+[gate] leg=api1b2a files=14 rc=0 duration=520s log=/home/z/my-project/scratch/r722_gate_api1b2a.txt

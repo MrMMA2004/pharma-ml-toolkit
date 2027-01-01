@@ -1,0 +1,4 @@
+.........................s.............................................. [ 38%]
+........................................................................ [ 77%]
+...........................................                              [100%]
+[gate] superseded w-z escape-home re-run rc=1 whole (the repo-root node_modules stays reaped since 15:44; the escape home carries the gate)

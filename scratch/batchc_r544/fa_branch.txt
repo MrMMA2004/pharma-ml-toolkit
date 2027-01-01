@@ -1,0 +1,61 @@
+  /**
+   * Persian twin of ``dockingBindingSiteGrid`` (a real translation;
+   * the machine tokens — DOCKSTRING, PDB/PDBQT, HETATM, LIGSITE, x,
+   * y, z, <chain>:<number>, Å, Å³, GET, 422, apo, center/size, 0.2-
+   * class numerals — stay Latin inside the Persian prose; the
+   * GRID_SITE_METHODS four-source vocabulary, the six numbers and
+   * their suggestions/units, the DOCKSTRING rows and the six-key
+   * config text, the provenance state, the coverage/confidence
+   * numbers and the honesty notes stay machine page-local; the
+   * numerals stay machine).
+   */
+  dockingBindingSiteGrid: {
+    manualBoxTitle: "جعبهٔ شبکهٔ دستی",
+    manualBoxDescription: "فضای جست‌وجویی که موتور آن را می‌کاود: جعبه را روی جیب مرکز‌گذاری کنید و هر لبه را به‌اندازه‌ای بگیرید که لیگاند به‌علاوهٔ چند Å بالشتک را در بر گیرد — خیلی تنگ باشد ژست‌ها به دیواره می‌خورند، خیلی گشاد باشد بودجهٔ جست‌وجو روی حلالِ انبوه پخش می‌شود. مسیر روی هیچ‌کدام حدِ عددی وضع نمی‌کند (هر مقدارِ متناهیِ Å پذیرفته می‌شود)؛ پیش‌فرض‌هایش، واژه‌به‌واژه، center 0, 0, 0 و size 22.5, 22.5, 22.5 هستند.",
+    centerAxisLabelTemplate: "مرکزِ {0}",
+    centerAxisExplanationTemplate: "مرکزِ جعبهٔ جست‌وجو در راستایِ {0} گیرنده — آن را روی مرکزِ جیب بگذارید؛ یک انتخابِ DOCKSTRING یا نمایِ سه‌بُعدیِ زیر آن را پیدا می‌کند.",
+    sizeAxisLabelTemplate: "اندازهٔ {0}",
+    sizeAxisExplanationTemplate: "طولِ لبهٔ {0} جعبهٔ جست‌وجو: باید لیگاند به‌علاوهٔ چند Å بالشتک را در بر گیرد — 18 Å یک جیبِ کوچک را متمرکز می‌کند، 30 Å استانداردِ DOCKSTRING است.",
+    provenanceLead: "خاستگاهِ شبکه (با اجرِ dock می‌رود):",
+    dockstringTitle: "جعبهٔ هدفِ DOCKSTRING",
+    dockstringDescription: "کاتالوگِ 58-هدفی — برگزیدنِ یک ردیف، جعبه + متنِ پیکربندی‌اش را بار می‌کند (یک GET به‌ازایِ هر هدف؛ 422 خودِ مسیر برای نام‌های ناشناس).",
+    targetSearchPlaceholder: "جست‌وجوی کاتالوگِ هدف‌ها…",
+    targetHeader: "هدف",
+    targetCenterHeader: "مرکز (x, y, z)",
+    targetSizeHeader: "اندازه (x, y, z)",
+    targetCatalogLoading: "در حالِ بارگذاریِ کاتالوگِ هدف‌ها…",
+    targetCatalogFailed: "کاتالوگ بارگذاری نشد — خطایش در بالا آشکار شده است",
+    targetNoMatch: "هیچ هدفی با جست‌وجو مطابق نیست",
+    targetFetchingBox: "در حالِ واکشیِ جعبهٔ هدف…",
+    targetFilledTemplate: "{0} — جعبه، ورودی‌های شبکهٔ دستیِ بالا را پر کرد؛ متنِ شش‌کلیدیِ پیکربندیِ زیر، خودِ هدف است:",
+    autoGridTitle: "شبکهٔ خودکار — چهار مبدأِ معتبر",
+    autoGridDescription: "جعبه‌ای پیش‌نمایش‌پذیر با مبدأِ واقعی و بنیانِ علمی: جایگاهِ تجربیِ لیگاندِ هم‌کریستال، مختصاتِ شناخته‌شدهٔ لیگاند، بازمانده‌های گزینش‌شدهٔ سایت، یا آشکارسازِ جیبِ مستند. مرکزوارِ پروتئینِ یک ساختارِ apo هرگز پیشنهاد نمی‌شود — یک میانگینِ هندسی است، نه جیب.",
+    referenceLigandLabel: "سجل‌های لیگاندِ هم‌کریستال (متنِ PDB/PDBQT)",
+    referenceLigandPlaceholder: "HETATM ... سجل‌های ATOM/HETATM خودِ لیگاندِ مرجع",
+    ligandCoordinatesLabel: "مختصاتِ شناخته‌شدهٔ لیگاند — یک ردیفِ «x, y, z» در هر خط (Å، دستگاهِ گیرنده)",
+    siteResiduesLabel: "بازمانده‌های سایت — شناسه‌های <chain>:<number>، با ویرگول جدا شده",
+    marginLabel: "حاشیه (بالشتک)",
+    marginExplanation: "حاشیهٔ متقارنی که در همهٔ محورها دورِ جعبهٔ محیطیِ مبدأ افزوده می‌شود (Å).",
+    scanStepLabel: "گامِ پویش",
+    scanStepExplanation: "فاصلهٔ شبکه‌ایِ آشکارسازِ جیب (Å) — درشت‌تر سریع‌تر و نابیناتر است؛ 0.375-1 Å بازهٔ مفید را می‌پوشاند.",
+    maxPocketsLabel: "بیشینهٔ جیب‌ها",
+    maxPocketsExplanation: "سقفِ نامزدها — جیب‌ها بر حسبِ حجمِ خانه‌های مدفون، از بزرگ‌ترین به کوچک‌ترین رتبه‌بندی می‌شوند.",
+    previewButton: "پیش‌نمایشِ جعبه",
+    detectingLabel: "در حالِ تشخیص…",
+    needsReceptorNote: "به گیرنده نیاز دارد (مرحلهٔ 3) — سرشماریِ پوشش و پویشِ جیب اتم‌هایش را می‌خوانند",
+    ambiguityNoteTemplate: "{0} جیبِ نامزد پیدا شد — برای اعمال یکی را برگزینید (رفعِ ابهام با شماست؛ ورودی‌های دستی به‌هرحال ویرایش‌پذیر می‌مانند).",
+    noCandidatesTemplate: "هیچ نامزدی نیست — {0}",
+    applyButton: "اعمال",
+    appliedButton: "اعمال شد",
+    applyAriaTemplate: "اعمالِ {0}",
+    candidateCenterTerm: "مرکز (Å)",
+    candidateSizeTerm: "اندازهٔ x/y/z (Å)",
+    candidateMarginTerm: "حاشیه",
+    candidateChainTerm: "زنجیره",
+    candidateConfidenceTerm: "اطمینان",
+    candidateAtomsInBoxTerm: "اتم‌ها در جعبه",
+    candidateLiningResiduesTerm: "بازمانده‌های پوشاننده",
+    candidateBuriedCellsTerm: "خانه‌های مدفون",
+    candidateCavityVolumeTerm: "حجمِ حفره (Å³)",
+    candidateNotesSummary: "یادداشت‌های خودِ نامزد (روش، استخراجِ اطمینان، حدود)",
+  },

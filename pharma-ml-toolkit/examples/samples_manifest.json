@@ -1,0 +1,518 @@
+{
+  "schema": "pharmaml-samples-manifest/1",
+  "entries": [
+    {
+      "sample_id": "amr-demo-amrfinder",
+      "relative_path": "amr_demo_amrfinder.txt",
+      "file_type": "txt",
+      "kind": "text_file",
+      "size_bytes": 535,
+      "sha256": "c7801ae4acde7ef5b98eb08225e76d7c837f017aab4b6a57f2f73eebc455cac5",
+      "workflows": [
+        "bacteriology-amr"
+      ]
+    },
+    {
+      "sample_id": "amr-demo-cohort",
+      "relative_path": "amr_demo_cohort.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 2284,
+      "sha256": "144f5486cf64450337d34f54f50dd3b3c010c4f44be59ae5190dba923fcaff93",
+      "workflows": [
+        "bacteriology-amr"
+      ]
+    },
+    {
+      "sample_id": "amr-demo-cohort-extended",
+      "relative_path": "amr_demo_cohort_extended.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 3635,
+      "sha256": "9bc3aba9941c13e47c0098bffd648b8fd4e7854272e19e341baefe44d7a1dd30",
+      "workflows": [
+        "bacteriology-amr",
+        "datasets"
+      ]
+    },
+    {
+      "sample_id": "aspirin-docked-ligand-pdbqt",
+      "relative_path": "aspirin_docked_1aki_vina.pdbqt",
+      "file_type": "pdbqt",
+      "kind": "text_file",
+      "size_bytes": 14670,
+      "sha256": "9f8d9533dd811914a8a59a02026dc98a2c9ec7838f052630a6411e960e968f32",
+      "workflows": [
+        "molecular-docking",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "aspirin-docking-log",
+      "relative_path": "docking_campaign/01_aspirin/r.dlg",
+      "file_type": "dlg",
+      "kind": "text_file",
+      "size_bytes": 682,
+      "sha256": "8b8b32e0a2c6d20d90ef30bc43d44dce3d9399c41bd45a1beca72e9b2ccdbbdd",
+      "workflows": [
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "aspirin-ligand-pdbqt",
+      "relative_path": "aspirin_demo_ligand.pdbqt",
+      "file_type": "pdbqt",
+      "kind": "text_file",
+      "size_bytes": 1411,
+      "sha256": "cc66663e796fbaca1eb61ffa644cecae0e400d2601accd0eb078094229057438",
+      "workflows": [
+        "molecular-docking",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "benzocaine-missing-readme",
+      "relative_path": "docking_campaign/08_benzocaine/README.md",
+      "file_type": "md",
+      "kind": "text_file",
+      "size_bytes": 294,
+      "sha256": "9543120c0d936c5acee7858b58bb40d9319236dd3a266f9f9e24e016fe51b45a",
+      "workflows": [
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "caffeine-ligand-pdbqt",
+      "relative_path": "caffeine_demo_ligand.pdbqt",
+      "file_type": "pdbqt",
+      "kind": "text_file",
+      "size_bytes": 1302,
+      "sha256": "f41ed70cd1cb062c8632825ec5aba81df33924db7240306cf94bd06800703167",
+      "workflows": [
+        "molecular-docking",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "campaign-ligands",
+      "relative_path": "docking_campaign/ligands.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 479,
+      "sha256": "fa288266816847c0fd97e5ed2d5299c142ee3571c2c982de3ace6c0819bda26d",
+      "workflows": [
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "cellline-expression",
+      "relative_path": "cellline_expression.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 64188,
+      "sha256": "85182a59b56fbe4b7df3915279195c8a43d9d38b010c7fb8154deb00579c4c1e",
+      "workflows": [
+        "datasets",
+        "deep-learning",
+        "drugresponse",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "cellline-screen",
+      "relative_path": "cellline_screen.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 7746,
+      "sha256": "d0826317287f680b3bfe601383e68989dfb7f397a7a7e85fbbddf533601dd30e",
+      "workflows": [
+        "datasets",
+        "deep-learning",
+        "drugresponse",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "cellline-screen-planted",
+      "relative_path": "data_audit/cellline_screen_planted.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 7780,
+      "sha256": "3fa60909ce252b9720412382be01472d46b61479550c54235ddb6be82d34aa8e",
+      "workflows": [
+        "datasets",
+        "drugresponse"
+      ]
+    },
+    {
+      "sample_id": "delaney-solubility",
+      "relative_path": "delaney_solubility.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 58611,
+      "sha256": "2f5fbf5dabc72d255f93ff825cb381819edfbade92c711185f1efff01c33a4c7",
+      "workflows": [
+        "datasets",
+        "machine-learning",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "demo-ligand-pdbqt",
+      "relative_path": "contacts_demo_ligand.pdbqt",
+      "file_type": "pdbqt",
+      "kind": "text_file",
+      "size_bytes": 1303,
+      "sha256": "b2c5fb30250500f4968ff13b8a187b8375382aff0f1e97ac0ffeeb320766d91f",
+      "workflows": [
+        "molecular-docking",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "descriptor-library",
+      "relative_path": "library_with_descriptors.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 4406,
+      "sha256": "efe8ddfe2920ef47bdc1df397c913253d11482a324f9ec2d550c24b66b50a93e",
+      "workflows": [
+        "datasets",
+        "machine-learning",
+        "chemistry",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "docking-campaign-overview",
+      "relative_path": "docking_campaign/README.md",
+      "file_type": "md",
+      "kind": "text_file",
+      "size_bytes": 348,
+      "sha256": "409ba64cc3324f678f72d345cef1009131653a392df0aa0137daf04b2c79fa0f",
+      "workflows": [
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "docking-ligand-library",
+      "relative_path": "ligand_library.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 268,
+      "sha256": "c7484970a383e9aa7893022259abd30a87035db97353faee9c573e325d81c336",
+      "workflows": [
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "docking-ligand-library-extended",
+      "relative_path": "ligand_library_extended.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 953,
+      "sha256": "ce5a48a528582517402fbc8def168d277ee6ad0d9ebf3ab40a2bc5b07a7b6537",
+      "workflows": [
+        "molecular-docking",
+        "generative-ai",
+        "chemistry"
+      ]
+    },
+    {
+      "sample_id": "ibuprofen-docking-log",
+      "relative_path": "docking_campaign/02_ibuprofen/r.dlg",
+      "file_type": "dlg",
+      "kind": "text_file",
+      "size_bytes": 682,
+      "sha256": "9cd1ad015021b7bd57ace24a44918f5131d1aed42e85daff5871203a75bbcf00",
+      "workflows": [
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "ibuprofen-ligand-pdbqt",
+      "relative_path": "ibuprofen_demo_ligand.pdbqt",
+      "file_type": "pdbqt",
+      "kind": "text_file",
+      "size_bytes": 1639,
+      "sha256": "df08a675feda71cd3ad386def1db5be5ccd7fb7a429b769679912bc9e075a0b3",
+      "workflows": [
+        "molecular-docking",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "ligand-library-planted",
+      "relative_path": "data_audit/ligand_library_planted.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 303,
+      "sha256": "d3c58b75b7ce72b3be7540c16a7e0342d000329b20153907a3f365dbb69da40c",
+      "workflows": [
+        "molecular-docking",
+        "datasets"
+      ]
+    },
+    {
+      "sample_id": "lysozyme-receptor",
+      "relative_path": "lysozyme_1aki.pdb",
+      "file_type": "pdb",
+      "kind": "text_file",
+      "size_bytes": 116397,
+      "sha256": "c75d7a689617248cdd92dc6633531d2506fb9bef1e6e21e26c8f579ae6955abb",
+      "workflows": [
+        "molecular-docking",
+        "molecular-dynamics",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "lysozyme-receptor-clean",
+      "relative_path": "lysozyme_1aki_clean.pdb",
+      "file_type": "pdb",
+      "kind": "text_file",
+      "size_bytes": 109412,
+      "sha256": "47f534a6273614f9f3d7a233f2eee93758e31d992f64513496587ff99a43fe68",
+      "workflows": [
+        "molecular-docking",
+        "molecular-dynamics",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "lysozyme-receptor-pdbqt",
+      "relative_path": "lysozyme_1aki.pdbqt",
+      "file_type": "pdbqt",
+      "kind": "text_file",
+      "size_bytes": 100960,
+      "sha256": "f854bae704449ad016bacab4efd829b93d836ba93c692a23af620e0a5ab0ba12",
+      "workflows": [
+        "molecular-docking",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "md-demo-colvar",
+      "relative_path": "md_demo_colvar.xvg",
+      "file_type": "xvg",
+      "kind": "text_file",
+      "size_bytes": 962,
+      "sha256": "50d20aafec0a8446c96ccf99415bfa660be58a02331e1adfa7355ec5f8532461",
+      "workflows": [
+        "molecular-dynamics",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "md-demo-topology",
+      "relative_path": "md_demo_topology.pdb",
+      "file_type": "pdb",
+      "kind": "text_file",
+      "size_bytes": 4814,
+      "sha256": "9559195a8bfe363d1f87554486e1ca8e329644b1d045bc98943412bea1476e38",
+      "workflows": [
+        "molecular-dynamics",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "md-demo-trajectory",
+      "relative_path": "md_demo_trajectory.pdb",
+      "file_type": "pdb",
+      "kind": "text_file",
+      "size_bytes": 38200,
+      "sha256": "19726f197e4f9b99594202904fb5775d4a6dcdf9188c640fea2016a6e3a7ad60",
+      "workflows": [
+        "molecular-dynamics",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "naproxen-ligand-pdbqt",
+      "relative_path": "naproxen_demo_ligand.pdbqt",
+      "file_type": "pdbqt",
+      "kind": "text_file",
+      "size_bytes": 1780,
+      "sha256": "3a91ce2f3768c934afd217618fce253e94105e2ee61842824528038d5087b920",
+      "workflows": [
+        "molecular-docking",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "nicotine-incomplete-log",
+      "relative_path": "docking_campaign/10_nicotine/r.dlg",
+      "file_type": "dlg",
+      "kind": "text_file",
+      "size_bytes": 65,
+      "sha256": "899ed56ac5605fd14226f40bcae3c783a102dd0f4f54485eaa3e941ff7a57528",
+      "workflows": [
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "paracetamol-ligand-pdbqt",
+      "relative_path": "paracetamol_demo_ligand.pdbqt",
+      "file_type": "pdbqt",
+      "kind": "text_file",
+      "size_bytes": 1254,
+      "sha256": "477bbe7229934440f9e41facfc23c9609ad8ec1207fb1b6160678b9088c80f7c",
+      "workflows": [
+        "molecular-docking",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "pk-population",
+      "relative_path": "pk_population.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 2294,
+      "sha256": "ad98a9acc0901fa28384670f875c1026251281c308fbb8a44241e99a0e84ce34",
+      "workflows": [
+        "pkpd",
+        "datasets"
+      ]
+    },
+    {
+      "sample_id": "pk-population-covariates",
+      "relative_path": "pk_population_covariates.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 5137,
+      "sha256": "9246299619d8bc2d3cdab8d5f0b0c4d920233b0bbb9d6dbd010f8e5d69acd568",
+      "workflows": [
+        "pkpd",
+        "datasets"
+      ]
+    },
+    {
+      "sample_id": "pk-profile",
+      "relative_path": "pk_profile.csv",
+      "file_type": "csv",
+      "kind": "series",
+      "size_bytes": 676,
+      "sha256": "664e237fe6ec71d4ee3a1f8907c136c6785ab70e8051c7d4049b23c37e348b58",
+      "workflows": [
+        "pkpd",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "pk-profile-iv",
+      "relative_path": "pk_profile_iv.csv",
+      "file_type": "csv",
+      "kind": "series",
+      "size_bytes": 681,
+      "sha256": "09138e6fdf8e9351927eea607d0f8ae64578ef59520e24b9b4fe75462eb0c1e2",
+      "workflows": [
+        "pkpd",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "qsar-classification",
+      "relative_path": "qsar_classification.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 31254,
+      "sha256": "36cbeb6115162eef2f4f6b09585525878db590617d7883f8fbb16cfa130084eb",
+      "workflows": [
+        "datasets",
+        "machine-learning",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "qsar-multiclass",
+      "relative_path": "qsar_multiclass.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 70692,
+      "sha256": "7a48982413307ca3e7734597a605d59c979ea327a808215172cc0b4f44cd6846",
+      "workflows": [
+        "datasets",
+        "machine-learning",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "qsar-regression",
+      "relative_path": "qsar_regression.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 50945,
+      "sha256": "3fdc5dd45a86ff229966ffe5f20ff9f1916f0027a60d52d38cef5d3b9e455a41",
+      "workflows": [
+        "datasets",
+        "machine-learning",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "screening-library",
+      "relative_path": "screening_library.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 2185,
+      "sha256": "e756dcc65570cced1575417fcc94b7e86251308aacf382d5e662f9716cea7cf3",
+      "workflows": [
+        "chemistry",
+        "generative-ai",
+        "molecular-docking"
+      ]
+    },
+    {
+      "sample_id": "seed-molecules",
+      "relative_path": "seed_molecules.csv",
+      "file_type": "csv",
+      "kind": "library",
+      "size_bytes": 443,
+      "sha256": "ddf39a6e71ad2890d769c6da909a8ea293e35b98dc4cbccc35c13c647115ba8d",
+      "workflows": [
+        "generative-ai"
+      ]
+    },
+    {
+      "sample_id": "walkthrough-classification",
+      "relative_path": "walkthrough_classification.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 23079,
+      "sha256": "d36585fd920d4d5c56af4730c01429ffd4e46753c5f479fd1c58ae8b8c1b93a1",
+      "workflows": [
+        "datasets",
+        "machine-learning",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "walkthrough-compounds",
+      "relative_path": "walkthrough_compounds.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 9418,
+      "sha256": "f812163d1625b30ef9e09d04997b653f10555e011bf17b9a4d8002b7f6f6ea57",
+      "workflows": [
+        "datasets",
+        "machine-learning",
+        "chemistry",
+        "visualization"
+      ]
+    },
+    {
+      "sample_id": "walkthrough-multiclass",
+      "relative_path": "walkthrough_multiclass.csv",
+      "file_type": "csv",
+      "kind": "tabular",
+      "size_bytes": 23313,
+      "sha256": "08d80bc0907d9ab19840e824d16e0bd32e4677385f08ac0ec792c6511da5b064",
+      "workflows": [
+        "datasets",
+        "machine-learning",
+        "visualization"
+      ]
+    }
+  ],
+  "note": "Built by tools/build_samples_manifest.py from the samples route's curated catalog over examples/data. The catalog route validates every installed file against this manifest at first access (part23 \u00a71.1)."
+}

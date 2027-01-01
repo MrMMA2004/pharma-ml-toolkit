@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pharma-ml-toolkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check the tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(PYTHONPATH=src python -c 'import pharmaml; print(pharmaml.__version__)')"
+          if [ "$tag" != "$version" ]; then
+            echo "tag v$tag does not match pharmaml $version" >&2
+            exit 1
+          fi
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+      # The landing page requires `download/pharma-ml-toolkit-v<version>.zip`,
+      # and this workflow published only the sdist and the wheel, so that
+      # archive was made by hand. Build it here, from the tracked files, so a
+      # release always carries the file name the page looks for.
+      - name: Build the versioned source archive
+        run: python tools/build_source_archive.py --out dist
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: pharma-ml-toolkit/dist/
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: pharma-ml-toolkit/dist/*
+      # (r708 merge-aware): the install-smoke's asset-integrity leg
+      # requires SHA256SUMS.txt to cover EVERY asset on the release --
+      # this lane's zip/wheel/sdist included. The windows-release lane's
+      # step 22 keeps the entries it does not own; this step does the
+      # mirror image: keep the windows lane's entries, (re)append this
+      # lane's, and clobber-upload the merged file.
+      - name: Append this lane's checksums to the release SHA256SUMS
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          sums="dist/SHA256SUMS.txt"
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
+                --jq '.assets[] | select(.name == "SHA256SUMS.txt") | .browser_download_url' \
+                | head -n 1 || true)
+          if [ -n "$url" ] && curl -sfL "$url" -o /tmp/existing-sums.txt; then
+            cp /tmp/existing-sums.txt "$sums"
+          else
+            : > "$sums"
+          fi
+          grep -v -E '  (pharma-ml-toolkit-v[^ ]+\.zip|pharmaml-[^ ]+\.whl|pharmaml-[^ ]+\.tar\.gz)$' \
+            "$sums" > /tmp/keep.txt || true
+          mv /tmp/keep.txt "$sums"
+          for f in dist/pharma-ml-toolkit-v*.zip dist/pharmaml-*.whl dist/pharmaml-*.tar.gz; do
+            [ -f "$f" ] || continue
+            base=$(basename "$f")
+            h=$(sha256sum "$f" | cut -d" " -f1)
+            if ! grep -q "  $base\$" "$sums"; then
+              printf '%s  %s\n' "$h" "$base" >> "$sums"
+            fi
+          done
+          cat "$sums"
+          gh release upload "$tag" "$sums" --clobber

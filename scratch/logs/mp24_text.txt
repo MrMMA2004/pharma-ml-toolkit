@@ -1,0 +1,603 @@
+
+PharmaML Studio
+گزارش وضعیت GitHub و پرامپت جامع Round 408+
+بستن Gapهای باقی‌مانده و طراحی Workflow مستقل باکتری‌شناسی و مقاومت آنتی‌میکروبی
+مشخصه
+مقدار
+Repository
+MrMMA2004/pharma-ml-toolkit
+آخرین وضعیت قابل مشاهده
+Round 407 — Commit 4f0b6eac151e78941e355c109865b900b203f51c
+نسخه
+v1.2.276
+تاریخ مبنای گزارش
+۲ دسامبر ۲۰۲۶
+مقصود سند
+گزارش ممیزی + دستور اجرایی مرحله‌بندی‌شده برای Codex/AI Coding Agent
+زبان UI محصول
+English only؛ مستندات این تحویل فارسی هستند
+محدودیت اعتبارسنجی: این گزارش از GitHub و فایل‌های tracked قابل مشاهده تهیه شده است. در این نشست هیچ commit، PR، dispatch جدید یا تغییر سورس انجام نشده است. ابزار GitHub در دسترس این اجرا امکان مشاهده و دریافت فایل‌ها/نتایج را داشت، اما عملیات workflow_dispatch یا ویرایش مخزن در دسترس نبود. بنابراین هیچ اصلاحی به‌عنوان انجام‌شده ادعا نمی‌شود.
+
+بخش اول — نتیجهٔ بررسی راندهای قبلی
+آخرین Commit قابل مشاهده در مخزن 4f0b6eac151e78941e355c109865b900b203f51c است. پیام Commit نهایی Round 407 اعلام می‌کند نسخهٔ v1.2.276 منتشر شده و Stage F با GitHub Actions تکمیل شده است.
+مرحله
+دامنه
+وضعیت ثبت‌شده
+شواهد گزارش‌شده
+A — Recovery
+Samples frozen packaging، parallelism، telemetry، CORS/digest
+PASS — r402 / v1.2.272
+تست‌های frozen lane، ۲۲ تست estimator واقعی، CORS cross-origin
+B — Scientific UI
+Descriptor GUI، نتایج ML/DL، PDF، docking import، MD metadata، GPU capability
+PASS — r403 / v1.2.273
+۳۵ تست افزوده و regression fix
+C — Visualization
+Grid Box، spacing، workflow plots، chart interactions
+PASS — r404 / v1.2.274
+۴۶ تست Vitest افزوده، دو browser session و ۸ capture
+D — UI/UX
+SVG identity، theme، responsive layout، suggested inputs
+PASS — r405 / v1.2.275
+Vitest 796/796 و viewport sweep
+E — ECC/maintainability
+ECC import، AGENTS.md، skill router، manifest و census
+PASS — r406 / v1.2.276
+۳۲۸ skill / ۶۶۰ فایل، ۱۵ تست routing/manifest
+F — Release
+Windows EXE/MSI build و clean-machine smoke
+PASS — r407 / v1.2.276
+Run 46819855953 و 46825073855
+۱.۱ شواهد GitHub Actions
+Run
+نتیجهٔ ثبت‌شده
+دامنه
+46819855953 — Windows Release
+SUCCESS؛ ۳۰/۳۰ step طبق پیام close-out
+Rust/Tauri compile، PyInstaller sidecar، frontend، EXE/MSI، SHA-256، SBOM و Release assets
+46825073855 — Clean-machine smoke
+SUCCESS؛ تمام stepها طبق پیام close-out
+نصب/حذف EXE و MSI، sidecar handshake/health/shutdown، no-orphan، upgrade از 1.2.265 به 1.2.276 و حفظ user data
+Windows Release workflow run: https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/46819855953
+Clean-machine smoke workflow run: https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/46825073855
+Published release: https://github.com/MrMMA2004/pharma-ml-toolkit/releases/tag/v1.2.276
+۱.۲ اصلاح یک خطای گزارش قبلی
+در گزارش قبلی احتمال داده شده بود Cargo.lock وجود ندارد. این نتیجه‌گیری نباید مبنای کار جدید قرار گیرد: پیام Round 406 صراحتاً می‌گوید بررسی lockfile نشان داده lockfile با نسخهٔ 7.0.1 از قبل وجود داشته و D-14 ناشی از اجرای clean روی دیسک پیش از lockfile بوده است. در نتیجه Cargo.lock را Gap قطعی تلقی نکنید؛ ابتدا مسیر واقعی، git history و lockstep guards را مجدداً بررسی کنید. اگر GitHub Contents API مسیر مورد انتظار را 404 می‌دهد، آن را با نبود فایل در Git اشتباه نگیرید.
+همچنین سند RELEASE_BLOCKERS.md هنوز متن قدیمی Round 340 و v1.2.240 را دارد؛ اما FINAL_AUDIT_SUMMARY در Round 406/407 Stage F و وضعیت Windows runner را به‌روز کرده است. مرجع وضعیت جاری، Final Audit به‌همراه commitهای نهایی و workflow runهاست. سند قدیمی باید در مرحلهٔ مستندسازی اصلاح شود، نه اینکه blockerهای منسوخ آن دوباره اجرا شوند.
+۱.۳ Gapهای واقعی باقی‌مانده
+شناسه/موضوع
+وضعیت قابل اتکا
+اقدام لازم
+GPU واقعی NVIDIA
+BLOCKED؛ hosted runner GPU ندارد
+Self-hosted Windows/Linux runner با NVIDIA GPU، driver/CUDA validation و telemetry/compute tests
+Owner desktop interactive
+NOT TESTED؛ hosted smoke جای آن را نمی‌گیرد
+اجرای MANUAL_TEST_CHECKLIST روی Windows واقعی: WebView2، offline، DPI، چندمانیتوری، sleep/resume، AV و ۴۵–۶۰ دقیقه stability
+Code signing
+BLOCKED تا certificate معتبر
+Certificate امن در GitHub Secrets/secure signing service؛ عدم ذخیرهٔ PFX یا password در repo/log
+G-7 cross-workflow comparison
+P3 / قابل پیاده‌سازی
+مقایسهٔ نتایج چند workflow با schema و metricهای سازگار، عدم مقایسهٔ metricهای نامتجانس
+G-8 keyboard accessibility
+P3 / قابل پیاده‌سازی
+Keyboard-only audit در هر ۹ workspace و مسیر جدید AMR؛ focus، tab order، dialog، chart alternatives
+G-9 environment snapshot
+P3 / قابل پیاده‌سازی
+Export نسخهٔ Python، package lock، OS، CPU/GPU، backend/frontend version، seed و config در کنار هر run
+۱۷ set-state-in-effect site
+P3؛ rule در r406 pin شده
+Refactor کوچک و هدفمند، بدون تغییر رفتار async/load state
+۱۹ duplicate groups reviewable
+P3؛ census classed
+بازبینی موردی؛ حذف فقط با شواهد عدم مصرف و حفظ license/upstream parity
+ZAP deep scan
+آخرین وضعیت را از Actions و defect register مجدداً بخوان
+فقط run تکمیل‌شده با نتیجهٔ نهایی را PASS حساب کن؛ run stale/in-progress را موفق محسوب نکن
+Low-disk controlled test
+نیازمند محیط ایزوله
+Windows runner disposable با quota/VHD محدود؛ هرگز روی runner/ماشین توسعهٔ اصلی آزمایش مخرب نکن
+۱.۴ ECC و Skill infrastructure
+در Round 406، مخزن ECC از upstream affaan-m/ECC در commit 4adeee6732a12d1540f49a4d50a38ce8c97f9a53 وارد شده است: ۳۲۸ skill، ۶۶۰ فایل، MIT license، manifest دارای SHA-256، و ۲۶ skill منتخب در .agents/skills به‌صورت فایل واقعی. AGENTS.md و scripts/skill_router.py نیز وجود دارند.
+نکتهٔ مهم: AGENTS.md دستورالعملی است و به‌تنهایی همهٔ فرمان‌های سیستم‌عامل را intercept نمی‌کند. router انتخاب skill را انجام می‌دهد؛ الزام خواندن کامل SKILL.md و ثبت skillهای مصرف‌شده با رعایت agent است. این تمایز باید حفظ شود.
+Router فعلی lane اختصاصی bacteriology / microbiology / AMR ندارد. ایجاد lane جدید و skill اختصاصی پروژه، از ملزومات این پروژه است.
+
+بخش دوم — دامنهٔ محصول Bacteriology & AMR
+یک workspace مستقل دهم به نام Bacteriology & Antimicrobial Resistance اضافه شود. این workspace یک محیط داده‌محور پژوهشی/تحلیلی است؛ نباید به‌عنوان سیستم تشخیص بالینی یا تجویز آنتی‌بیوتیک معرفی شود. رابط کاربری محصول English-only باقی بماند.
+۲.۱ ماژول‌های workflow
+ماژول
+قابلیت‌ها و داده‌ها
+خروجی
+1. Organism & Taxonomy
+Domain تا species/strain، TaxID، synonyms، Gram status، morphology، oxygen requirement، taxonomy source/version
+Taxonomy browser و organism profile
+2. Isolate Registry
+Isolate ID، specimen، host، source, location/time، collection metadata، accession، genome assembly، provenance و duplicate detection
+Isolate table و cohort
+3. Antibiotic Catalog
+Generic name، class، mechanism، route/form metadata در صورت نیاز، AWaRe group، source/version، aliases
+Antibiotic reference catalog
+4. AST & MIC
+Disk diffusion، broth microdilution و supported AST methods؛ MIC، zone diameter، units، method، QC، replicate، date، instrument
+Raw AST result و versioned interpretation
+5. Breakpoint Engine
+EUCAST، CLSI و FDA recognition به‌صورت providerهای مستقل؛ organism/drug/method/year/version/source footnote
+S/I/R یا EUCAST S/I/R با meaning صحیح؛ Not defined/No breakpoint
+6. Resistance Phenotype
+MRSA، VRE، ESBL، AmpC، CRE/CRAB/CRPA، FQ resistance، MDR/XDR/PDR و organism-specific rules
+Rule-based phenotype with evidence/coverage
+7. AMR Genomics
+FASTA/FASTQ/assembly input، gene/variant calls، acquired genes، chromosomal mutations، coverage/identity/quality/provenance
+Resistome/variant report؛ genotype-phenotype discordance
+8. Epidemiology & Surveillance
+GLASS/EARS-Net/curated cohort data، prevalence، incidence where valid، trends، stratification، antibiogram
+Tables, heatmaps, maps, trend plots
+9. AMR Machine Learning
+Phenotype prediction from metadata/genome features; isolate-level split; group/time/site validation; calibration; uncertainty
+Model report, metrics, applicability domain
+10. Reports & Export
+Dataset lineage، source versions، exclusions، limitations، model card، analysis config
+PDF/CSV/XLSX/JSON and audit manifest
+۲.۲ پوشش انواع باکتری
+Catalog باید قابلیت جست‌وجو و گسترش taxonomy داشته باشد؛ فهرست WHO BPPL را به‌عنوان یک برچسب priority اضافه کند، نه اینکه آن را معادل فهرست کامل باکتری‌ها بگیرد. نمونه‌های اولیه برای seed catalog شامل این گروه‌هاست:
+Gram-negative: Enterobacterales (Escherichia coli، Klebsiella pneumoniae، Enterobacter cloacae complex، Enterobacter spp.، Salmonella enterica، Shigella spp.)، Acinetobacter baumannii، Pseudomonas aeruginosa، Neisseria gonorrhoeae، Haemophilus influenzae، Campylobacter spp.
+Gram-positive: Staphylococcus aureus، Enterococcus faecium/faecalis، Streptococcus pneumoniae، Streptococcus pyogenes، Streptococcus agalactiae.
+Other clinically important groups: Mycobacterium tuberculosis complex، Helicobacter pylori، Clostridioides difficile، Listeria monocytogenes، anaerobes و fastidious organisms.
+Taxonomy باید با NCBI Taxonomy/BacDive همگام شود؛ species complexes و subspecies/serovars باید جداگانه مدل شوند. از hard-code کردن taxonomy ناقص در UI خودداری شود.
+۲.۳ رده‌های مقاومت
+Resistance labels باید در چند سطح نگهداری شوند: organism-specific phenotype، drug/class-specific AST interpretation، mechanism/gene-level evidence و surveillance priority. این‌ها یک label واحد نیستند.
+گروه/نمونه
+تعریف و احتیاط
+MRSA
+Methicillin/oxacillin resistance در S. aureus طبق استاندارد مربوط؛ genotype mecA/mecC به‌تنهایی جای AST را در همهٔ کاربردها نمی‌گیرد.
+VRE
+Vancomycin-resistant Enterococcus؛ گونه، van genotype و AST جدا ذخیره شوند.
+ESBL
+Phenotype/mechanism-specific؛ قواعد confirmatory و standard edition باید ثبت شوند.
+AmpC
+Acquired/plasmid-mediated یا chromosomal derepression؛ نباید هر cephalosporin resistance را AmpC نامید.
+CRE / CRAB / CRPA
+Carbapenem-resistant Enterobacterales / A. baumannii / P. aeruginosa؛ تعریف دقیق بر اساس organism-specific criteria و AST.
+MDR / XDR / PDR
+طبق تعریف مرجع و antimicrobial categories مناسب organism؛ coverage ناکافی یا missing AST نباید PDR تولید کند.
+WHO BPPL priority
+Critical/High/Medium یک اولویت‌بندی سلامت عمومی برای پاتوژن‌های مقاوم است، نه نتیجهٔ AST یک isolate.
+۲.۴ قواعد علمی غیرقابل مذاکره
+EUCAST و CLSI باید دو interpretation provider مجزا باشند. هر نتیجه باید نام standard، edition/version، effective date، organism، drug، method و source reference را حمل کند.
+EUCAST I یعنی Susceptible, Increased Exposure؛ آن را به Intermediate نگاشت نکنید. CLSI category semantics مستقل است.
+No breakpoint، not applicable، insufficient data و not tested باید statusهای صریح باشند؛ هیچ breakpoint تخمینی یا fallback بین استانداردها مجاز نیست.
+MIC و zone diameter دادهٔ خام هستند؛ interpretation باید در لایه‌ای جدا، versioned و قابل بازتولید باشد.
+MDR/XDR/PDR فقط با ruleset معتبر و organism-specific؛ تعداد دسته‌های تست‌نشده در coverage حساب شود. PDR با پوشش ناقص ممنوع است.
+Genotype prediction ≠ phenotype AST. ژن/جهش، quality/coverage، database version و confidence جدا ذخیره شوند؛ نتیجهٔ ژنومی هرگز به‌عنوان AST آزمایشگاهی نمایش داده نشود.
+Antibiogram باید معیارهای cohort، first isolate policy، deduplication، minimum isolate count، denominator، confidence interval و time window را شفاف کند.
+ML split باید isolate/patient/clone/site/time aware باشد؛ رکوردهای تکراری یا ایزوله‌های یکسان بین train/test leakage ایجاد نکنند.
+این workspace ابزار پژوهشی/آموزشی است؛ درمان، انتخاب دارو یا دوز برای بیمار ارائه نمی‌کند و جایگزین آزمایشگاه معتبر/متخصص بیماری‌های عفونی نیست.
+۲.۵ استانداردهای داده و فرمت‌ها
+نوع
+فرمت/قرارداد
+Isolate metadata
+CSV/TSV/XLSX/JSON؛ schema validation، controlled vocabulary و provenance
+AST
+MIC numeric + unit، zone diameter mm، method، organism، antimicrobial، standard/version، QC، raw vs interpreted
+Genome
+FASTA، GenBank/GBFF، assembly accession؛ FASTQ only when pipeline and compute requirements are explicitly supported
+AMR calls
+TSV/JSON from AMRFinderPlus/ResFinder-compatible adapters؛ tool/database version and command provenance
+Phylogenomics
+VCF/variant tables/assembly metadata؛ do not claim full phylogeny unless an actual validated pipeline exists
+Exports
+PDF/CSV/XLSX/JSON; SHA-256; schema version; manifest; source/license attribution
+بخش سوم — معماری و ادغام با workflowهای فعلی
+Workflow جدید باید مستقل از نظر navigation، data model، API namespace، UI و reporting باشد، اما زیرساخت مشترک PharmaML را reuse کند. معماری Tauri 2 + React 19/Vite + FastAPI/Python حفظ شود. root Next.js app را با desktop frontend اشتباه نگیرید.
+زیرساخت موجود
+سیاست ادغام
+Datasets
+از importer، preview، validation، rejected-row reporting و dataset registry استفاده کن؛ AMR-specific schema و validation به آن اضافه شود.
+Machine Learning
+از training/evaluation/model registry استفاده کن؛ AMR-specific splitting، metrics و leakage guards افزوده شود.
+Jobs/Task engine
+تحلیل‌های سنگین ژنومی باید background jobs، cancellation، progress، memory limits و provenance داشته باشند.
+Artifacts
+از artifact store، digest verification و PDF/CSV/XLSX export استفاده کن؛ AMR report types ثبت شوند.
+Visualization
+Plotly/chart primitives reuse شوند، اما chartهای AMR داخل AMR workspace نمایش داده شوند؛ Visualization عمومی فقط برای plots عمومی و cross-workflow بماند.
+Resource monitor
+CPU/RAM/disk/GPU capability از monitor موجود استفاده شود؛ GPU برای AMR pipeline فقط در صورت پشتیبانی واقعی ادعا شود.
+PK/PD و Docking
+قابلیت‌های غیرمرتبط را منتقل نکن؛ antibiotic PK/PD فقط در آینده و با مدل معتبر، endpoint و assumptions مشخص قابل اتصال است.
+Molecular Dynamics
+هیچ قابلیت MD به AMR منتقل نشود مگر workflow واقعاً برای ساختار پروتئین/لیگاند باکتریایی و هدف مشخص طراحی شده باشد.
+بخش چهارم — منابع رسمی و لینک‌ها
+منبع
+URL
+نحوهٔ استفاده
+WHO Bacterial Priority Pathogens List 2024
+https://www.who.int/publications/i/item/9789240093461
+اولویت‌بندی ۲۴ پاتوژن در ۱۵ خانواده؛ Critical/High/Medium.
+EUCAST Clinical Breakpoint Tables
+https://www.eucast.org/bacteria/clinical-breakpoints-and-interpretation/clinical-breakpoint-tables/
+نسخهٔ جاری و archive؛ باید در زمان build دوباره بررسی شود.
+EUCAST version 16.1 publication
+https://www.eucast.org/news-detail/publication-of-updated-clinical-breakpoint-tables-version-161/
+انتشار 24 June 2026؛ breakpoint table v16.1 تا 31 Dec 2026.
+CLSI M100 Ed36
+https://clsi.org/shop/standards/m100/
+Performance Standards for Antimicrobial Susceptibility Testing؛ منتشرشده 26 Jan 2026.
+FDA Antibacterial STIC
+https://www.fda.gov/drugs/development-resources/antibacterial-susceptibility-test-interpretive-criteria
+FDA-recognized breakpoints و exceptions/additions.
+WHO GLASS
+https://www.who.int/initiatives/glass/
+AMR/AMU surveillance و technical modules.
+WHO GLASS dashboard/data
+https://www.who.int/data/gho/data/themes/topics/global-antimicrobial-resistance-surveillance-system-glass
+شاخص‌ها و داده‌های surveillance.
+WHO GLASS update 30 Nov 2026
+https://www.who.int/news/item/30-11-2026-who-updates-the-global-dashboard-on-antimicrobial-resistance-and-use
+به‌روزرسانی داشبورد؛ داده‌های 2016–2024 از 150 کشور/منطقه.
+WHO AWaRe
+https://www.who.int/publications/i/item/B09489
+Access/Watch/Reserve antibiotic classification؛ نسخهٔ منبع را pin کن.
+NCBI Taxonomy
+https://www.ncbi.nlm.nih.gov/datasets/taxonomy/
+Taxonomy identifiers، lineage و نام‌های معتبر.
+NCBI Pathogen Detection
+https://www.ncbi.nlm.nih.gov/pathogens/
+Pathogen isolate/genomic surveillance و related data.
+NCBI AMRFinderPlus
+https://github.com/ncbi/amr
+ژن‌های acquired و mutations مرتبط با AMR؛ نسخه و database pin شود.
+BV-BRC
+https://www.bv-brc.org/
+Bacterial/viral pathogen resources، genomes و metadata.
+BacDive API v2
+https://api.bacdive.dsmz.de/
+Bacterial diversity metadata؛ v2 استفاده شود، v1 از Dec 2025 دیگر update نمی‌شود.
+ResFinder
+https://github.com/genomicepidemiology/resfinder
+Acquired antimicrobial resistance gene detection; check database terms separately.
+CARD
+https://card.mcmaster.ca/
+AMR reference database؛ license/use restrictions must be reviewed before redistribution.
+RGI
+https://github.com/arpcard/rgi
+CARD Resistance Gene Identifier; follow CARD license and data access terms.
+ECDC EARS-Net
+https://www.ecdc.europa.eu/en/antimicrobial-resistance/surveillance-and-disease-data
+European AMR surveillance and annual reports.
+MDR/XDR/PDR consensus definition
+https://doi.org/10.1111/j.1469-0691.2011.03570.x
+Magiorakos et al.; organism-specific antimicrobial category framework.
+WAI-ARIA Authoring Practices
+https://www.w3.org/WAI/ARIA/apg/
+Keyboard and accessible interaction patterns.
+GitHub self-hosted runners
+https://docs.github.com/en/actions/hosting-your-own-runners/about-self-hosted-runners
+GPU/owner-hardware validation runner design.
+ECC upstream
+https://github.com/affaan-m/ECC
+Upstream skill collection; current repository pin in skills/ecc/MANIFEST.json.
+License gate: پیش از download، caching، bundling یا redistribution، مجوز هر نرم‌افزار، database، breakpoint table و dataset را جداگانه بررسی کن. مجوز نرم‌افزار الزاماً مجوز دیتابیس همراه آن نیست. CARD را بدون مجوز مناسب داخل installer قرار نده. WHO documents ممکن است محدودیت‌های NC/SA داشته باشند؛ برای commercial redistribution بررسی حقوقی لازم است.
+
+بخش پنجم — پرامپت اجرایی مرحله‌بندی‌شده
+متن زیر دستور مستقیم برای coding agent است. آن را به‌صورت یک پروژهٔ چندمرحله‌ای اجرا کن؛ هر مرحله باید مستقل قابل review باشد. عدم انتشار یا merge بدون مجوز صریح صاحب مخزن.
+MASTER PROMPT — Round 408+
+You are the principal software architect, Python/FastAPI engineer, React/Tauri engineer, computational microbiology data engineer, antimicrobial-resistance scientist, and QA lead for PharmaML Studio.
+Repository: https://github.com/MrMMA2004/pharma-ml-toolkit
+Your mission is to continue from the latest verified repository HEAD, reconcile prior round evidence, close all actionable gaps, run blocked environment-dependent tests through GitHub Actions where technically possible, and implement a complete, scientifically defensible, standalone Bacteriology & Antimicrobial Resistance workspace.
+Global non-negotiable rules
+Start by reading AGENTS.md, the latest worklog entries, FINAL_AUDIT_SUMMARY.md, FEATURE_GAP_AND_IMPROVEMENT_REPORT.md, DEFECT_REGISTER.md, RELEASE_BLOCKERS.md, TEST_AND_VERIFICATION_REPORT.md, the latest round prompt, and the relevant workflow logs. Never assume a historical status is current.
+Verify the current default branch, HEAD SHA, release tag, open PRs/issues, workflow files, workflow run IDs, and exact file paths before editing.
+Do not confuse root Next.js web app (src/) with desktop application (pharma-ml-toolkit/). Preserve Tauri 2 + Rust + React/Vite + FastAPI architecture. Do not migrate to WinUI/C# or rewrite the stack.
+Keep product UI English-only. Existing scientific terms may use standard nomenclature; documentation may follow the repository convention.
+Do not reimplement working features. Reuse shared Dataset, ML, Jobs, Artifact, Resource Monitor, chart and reporting infrastructure through typed contracts.
+Do not delete legacy PySide6 surface until parity and clean-machine/owner acceptance gates are satisfied.
+Do not alter scientific data, labels, splits, model defaults, breakpoint values or result interpretation to make tests pass. No silent fallback, imputation, unit conversion or threshold substitution.
+Use minimal, scoped changes. Work in small batches with tests first. No broad formatting or dependency upgrades unrelated to the task.
+Do not commit, push, merge, publish a release, replace an existing release asset or modify protected branches without explicit authorization. A request to inspect/fix is not blanket authorization to publish.
+Every status must be one of PASS, PARTIAL, FAIL, BLOCKED, NOT TESTED or NOT APPLICABLE, with evidence, environment and exact command/run ID.
+Stage 0 — Read-only baseline and skill selection
+Tasks:
+Record HEAD SHA, branch, version carriers, latest release, working tree state, open PRs/issues, latest 20 commits, latest 10 relevant Actions runs, and current workflow_dispatch inputs.
+Read all round deliverables and reconcile contradictions. FINAL_AUDIT_SUMMARY plus latest commit/run evidence takes precedence over stale roadmap prose; retain stale docs as reconciliation tasks.
+Verify Cargo.lock via git tree/history and lockstep checks; do not report it missing based only on an API path lookup failure.
+Inspect scripts/skill_router.py and .agents/skills. Confirm each selected SKILL.md exists and read it fully before work.
+Create a baseline matrix: requirement, source path, test path, previous status, current reproduction, environment, next action.
+Skills: repo-scan, codebase-onboarding, living-docs-governance, architecture-decision-records, verification-loop. For documentation output also use project skill skills/docx/SKILL.md when present.
+python scripts/skill_router.py "repository audit gap analysis worklog QA documentation"
+Stage 1 — Close and reconcile existing QA gaps
+Scope:
+G-7: design cross-workflow comparison only for compatible result schemas and metrics. Store source workflow, run ID, dataset fingerprint, model/task type, target units and metric definitions. Reject invalid comparisons.
+G-8: run keyboard-only audit for every current workspace and the new AMR workspace. Verify tab sequence, focus visibility, dialogs, comboboxes, chart controls, tooltips, tables and screen-reader labels. Add automated accessibility checks plus manual evidence.
+G-9: attach reproducible environment snapshots to every run/artifact: app version, git revision, Python, OS, CPU, GPU driver/runtime, package versions/lock hashes, backend/frontend versions, seed, config hash and timestamp. Never collect secrets or personally identifying machine data.
+Refactor the 17 set-state-in-effect sites only after inspecting each component's lifecycle and behavior. Use tests to preserve async cancellation, stale response protection and loading/error states.
+Review the 19 duplicate groups individually. Classify intentional copies, license/upstream-preservation copies, generated artifacts and true duplicates. Delete only after proving no references and updating census/manifest.
+Reconcile RELEASE_BLOCKERS.md and all stale status documents with Round 407 evidence. Preserve historic records but clearly mark superseded status and link run evidence.
+Re-check the ZAP run; only completed result with a final report may be PASS. Re-run via its scheduled/authorized workflow if stale or incomplete.
+Implement low-disk tests in a disposable, quota-limited runner or VHD. Do not fill the developer workstation disk.
+Skills: python-patterns, python-testing, react-patterns, react-testing, frontend-a11y, tdd-workflow, verification-loop, living-docs-governance, repo-scan.
+python scripts/skill_router.py "React frontend accessibility tests Python QA documentation"
+Stage 2 — GitHub Actions blocked-test execution
+Create or update dedicated, manually dispatchable workflows only when an equivalent tested workflow does not already exist. Use least privilege, pinned actions, concurrency groups, explicit permissions, artifacts with retention, and redacted logs.
+Runner lane
+Required jobs
+Expected outcome
+windows-2022 hosted
+cargo fmt --check; cargo clippy --locked; cargo test --locked; PyInstaller build; EXE/MSI install/uninstall/upgrade smoke
+Close compiler/package/install gaps on hosted Windows
+windows-clean hosted
+Clean VM install, launch, backend health/handshake, shutdown, no-orphan, upgrade/data-retention
+Repeat only when source or installer changes
+gpu self-hosted
+NVIDIA driver/NVML telemetry; supported CUDA/torch capability; actual GPU execution for explicitly supported algorithms; CPU-vs-GPU parity tolerances
+PASS only on a real compatible GPU; otherwise BLOCKED
+owner desktop
+WebView2, offline startup, DPI, multi-monitor, sleep/resume, AV, long-running stability
+Manual evidence; hosted runner cannot substitute
+low-disk disposable
+Quota/VHD controlled low-space behavior, atomic export, cleanup and recovery
+Safe isolated resource failure test
+security scan
+ZAP or equivalent against ephemeral deployed target; dependency and secret scans
+Report findings and final scan status
+Requirements:
+If the tool can dispatch workflows, dispatch only the relevant workflow with exact ref and inputs; poll until completion; fetch job logs and artifacts; summarize failing step and preserve evidence.
+If the available GitHub connector cannot dispatch, explicitly state this limitation and provide exact workflow_dispatch UI/gh CLI command. Do not claim it ran.
+Never run GPU-labelled jobs on hosted runners that lack GPUs. Use a self-hosted runner with labels such as [self-hosted, windows, x64, gpu, nvidia] and validate the machine before tests.
+Never expose PATs, signing keys, certificates, environment secrets or runner registration tokens in prompts, logs or artifacts.
+Do not make code signing PASS until the signed binary's Authenticode signature and timestamp chain validate on a clean Windows machine.
+Skills: windows-desktop-e2e, rust-patterns, rust-testing, deployment-patterns, generating-python-installer, security-review, verification-loop.
+python scripts/skill_router.py "Tauri Rust Windows desktop release packaging security testing"
+Stage 3 — Bacteriology architecture and scientific specification
+Before implementation, produce a concise ADR and a source/data inventory. Define the boundary: research and laboratory data analysis, not clinical diagnosis, patient-specific treatment selection or dosing.
+Create a standalone workspace ID `bacteriology-amr` and label `Bacteriology & AMR`; update workspace registry, navigation, routing, capability matrix and workflow documentation. Keep existing nine workspace IDs stable.
+Add typed domain models: Organism/Taxon, Strain, Isolate, Specimen, Antimicrobial, ASTObservation, BreakpointSet, ASTInterpretation, ResistanceMechanism, AMRGeneCall, VariantCall, SurveillanceRecord, AntibiogramCohort, AMRModelRun.
+Define provenance and versioning on all imported reference data: provider, release, version, retrieved_at, checksum, license, attribution, source URL and schema version.
+Keep raw observations immutable; store normalized/canonical views separately. Preserve original units and values alongside normalized representation.
+Create an explicit taxonomy model with NCBI TaxID, lineage, synonyms, strain/subspecies/serovar fields and taxonomic source version.
+Model Gram stain and morphology as metadata, not as the primary taxonomy key.
+Seed catalog from curated source records and allow synchronization; do not embed a tiny hard-coded list as if exhaustive.
+Create organism-specific resistance rule registry and versioned definitions. WHO BPPL priority is a separate public-health-priority field, not an isolate susceptibility label.
+Skills: architecture-decision-records, python-patterns, api-design, fastapi-patterns, database-design (if available in skills/ecc), research/source review skills available in skills/ecc, security-review.
+python scripts/skill_router.py "Python backend FastAPI API schema database scientific research"
+Stage 4 — Organism, isolate and antibiotic catalog
+Implement searchable organism catalog with taxonomy hierarchy, synonyms, organism groups, Gram status, morphology and source citations.
+Implement isolate registry with stable IDs, specimen type, host/source, collection date, geography at an appropriate privacy level, accession IDs and genome references.
+Add duplicate detection and cohort filters; never silently merge isolates.
+Implement antibiotic catalog with generic name, class, mechanism, aliases and WHO AWaRe classification/version where applicable.
+Support data import with column mapping, preview, validation errors, rejected-row export, schema templates and sample datasets.
+Provide deterministic seed/sample datasets for tests and demo mode; clearly label synthetic examples.
+Skills: python-patterns, python-testing, fastapi-patterns, api-design, react-patterns, react-testing, data engineering/ETL skills from skills/ecc where relevant.
+Stage 5 — AST, MIC and breakpoint interpretation engine
+This stage is scientifically critical. Implement a plugin/provider architecture, not a single mixed lookup table.
+Support raw AST methods only where validated: broth microdilution, disk diffusion and additional methods as explicitly supported by the selected standard.
+Validate MIC numeric value, dilution semantics, censoring operators (<, ≤, >, ≥), units and method. Preserve raw observation and qualifier.
+Validate zone diameter in mm and method-specific constraints. Do not infer missing MIC from disk zones unless a validated method explicitly permits it.
+Implement independent EUCAST, CLSI and FDA-recognized criteria providers. Each provider has version/effective dates and source footnotes.
+Resolve by organism/species, antimicrobial, method, dosage/route assumptions if required, and standard edition. If no applicable breakpoint exists, return `NO_BREAKPOINT` with explanation.
+Represent EUCAST S, I (Susceptible, Increased Exposure), R distinctly. CLSI categories must retain CLSI semantics; never map categories by string similarity.
+Add QC ranges and QC organism/method metadata where licensed and sourced. Do not fabricate QC values.
+Add interpretation audit trail: raw value, unit, standard/version, breakpoint row ID, footnote, interpretation timestamp and software version.
+Implement change detection when breakpoint version updates; old interpretation must remain reproducible.
+Skills: python-patterns, python-testing, api-design, scientific validation skills, verification-loop, security-review. Require domain-expert review before declaring the interpretation engine clinically validated.
+Stage 6 — Resistance phenotype and MDR/XDR/PDR
+Implement explicit rules for MRSA, VRE, ESBL, AmpC, CRE, CRAB, CRPA and other resistance phenotypes only when organism-specific evidence and definitions exist.
+Keep phenotype from AST distinct from mechanism inferred from genes or mutations.
+Implement MDR/XDR/PDR as versioned rulesets by organism group and antimicrobial categories. Use acquired-resistance definitions and cite the governing reference.
+Calculate AST coverage and tested-category coverage. If insufficient, return `INDETERMINATE` or `INSUFFICIENT_COVERAGE`; never call PDR based on missing tests.
+Display evidence provenance and conflicts; do not auto-resolve genotype/phenotype discordance.
+WHO BPPL tier is stored independently from MDR/XDR/PDR.
+Skills: mle-workflow only for downstream models; python-patterns, python-testing, security-review, verification-loop, research skills. Add a dedicated project skill `skills/microbiology-amr/SKILL.md` covering definitions, source hierarchy, terminology and safe interpretation.
+Stage 7 — AMR genomics and resistome adapters
+Define supported input formats and size limits: FASTA/GenBank/assembly first; FASTQ only if an actual validated pipeline and compute budget are implemented.
+Create adapters for AMRFinderPlus and ResFinder. Treat CARD/RGI as optional and license-gated; do not bundle restricted databases.
+Record tool version, database release, parameters, command line, checksum, input assembly accession, coverage/identity thresholds and execution environment.
+Separate acquired genes, chromosomal mutations, gene family, allele and phenotype prediction.
+Return `NOT_ASSESSED` for unsupported organism/database scope. Never equate absence of a detected gene with susceptibility.
+Build genotype-phenotype discordance report with evidence, not a single merged label.
+Run long computations through Jobs with cancellation, progress, resource caps and safe cleanup.
+Skills: python-patterns, python-testing, fastapi-patterns, api-design, security-review, benchmark-methodology, verification-loop. Review upstream tool/database licenses before downloading or bundling.
+Stage 8 — Epidemiology, antibiograms and surveillance
+Build cohort-based antibiograms with explicit time window, population, specimen, organism, first-isolate policy, deduplication, minimum denominator and missingness.
+Display denominator and uncertainty/confidence intervals; suppress or flag small cells according to the selected methodology.
+Support GLASS and EARS-Net import adapters only from documented public datasets/APIs and preserve the original aggregation level.
+Distinguish prevalence, incidence, proportion resistant and number of isolates. Do not derive incidence from a dataset lacking population/time denominators.
+Add temporal, geographic and organism/drug heatmaps with clear filters and provenance.
+Do not combine countries or laboratories with incompatible sampling and reporting definitions without harmonization documentation.
+Skills: python-patterns, python-testing, react-patterns, react-testing, benchmark-methodology, charts/data-visualization project skill, verification-loop.
+Stage 9 — AMR Machine Learning
+Define prediction task precisely: organism-specific drug susceptibility or resistance phenotype; do not train a universal mixed-organism classifier without justified design.
+Use isolate-level and where appropriate patient/clone/site/time-aware splits. Detect duplicates, repeated isolates and clonal leakage.
+Keep external validation separate from random holdout. Document dataset release, labels, breakpoint standard, class balance and label uncertainty.
+Metrics: AUROC, AUPRC, sensitivity, specificity, PPV, NPV, balanced accuracy, MCC, calibration and confidence intervals; report per-class and prevalence context.
+Use nested CV or held-out tuning discipline; fit preprocessing only on training folds. No feature selection leakage.
+Add applicability domain, uncertainty, calibration and explainability. Abstain on out-of-domain isolates.
+Compare baseline and advanced models; preserve reproducible seeds and environment snapshots.
+Never present a model prediction as a laboratory AST result or as treatment advice.
+Skills: mle-workflow, pytorch-patterns when DL is used, ai-regression-testing, benchmark-methodology, python-testing, verification-loop, security-review.
+Stage 10 — Frontend workspace and visualization
+Create a dedicated navigation entry and a sequential workflow: Overview → Organisms → Isolates → Antibiotics → AST → Resistance → Genomics → Epidemiology → ML → Reports.
+Use English UI, existing theme and SVG identity. Keep compact responsive layouts; avoid excessive horizontal whitespace.
+Use suggested-value inputs where curated choices exist while preserving validated custom entry.
+All charts must be genuine visual traces with axes, units, legends and non-empty finite data. Never render raw arrays/numeric dumps as the chart.
+Hover shows compact point metadata; click opens full point detail with source record/run ID. Reset selection when filters/data change.
+Keep AMR-specific charts inside AMR workspace. Generic Visualization remains generic and cross-workflow.
+Provide accessible table alternatives for charts, keyboard focus and clear empty/error/loading states.
+Include concise scientific explanations, source/version labels and explicit limitations.
+Skills: react-patterns, react-testing, react-performance, frontend-a11y, charts project skill, browser-qa, verification-loop.
+Stage 11 — Reporting, exports and auditability
+Reuse common artifact pipeline and SHA-256 verification; verify exact downloaded bytes and CORS-exposed digest headers.
+Generate PDF report with organism/isolate cohort, methods, standard/version, AST observations, interpretations, resistance evidence, source citations, limitations and software version.
+Export CSV/XLSX/JSON with schema version and data dictionary.
+Include analysis manifest: input fingerprints, row counts, exclusions, transformation history, source licenses, package/database versions, seed, config hash and timestamps.
+Do not include protected personal or patient data in sample reports, logs or test fixtures.
+Skills: python-patterns, python-testing, react-testing, security-review, verification-loop, project `docx`/`pdf`/`xlsx` skills where applicable.
+Stage 12 — Security, privacy, licensing and packaging
+Validate file extensions AND content; enforce file size, decompression limits, path traversal protection, timeouts and safe temporary directories.
+Treat uploaded sequences, metadata and external database records as untrusted input.
+Review every external tool and database license separately; record SPDX identifier, source, version and redistribution permission.
+Do not bundle CARD data without required permission. Do not assume WHO document reuse rights permit commercial redistribution.
+Pin tool/database versions and checksums; avoid silent network dependency at runtime in offline desktop mode.
+Provide optional user-managed download/import of licensed datasets and show their source/version.
+Add security tests for malformed files, oversized files, path traversal, archive bombs, injection, SSRF and unauthorized API access.
+Skills: security-review, python-testing, fastapi-patterns, deployment-patterns, generating-python-installer, verification-loop.
+Stage 13 — Test strategy and scientific acceptance
+Test layer
+Required tests
+Unit
+Taxonomy normalization, aliases, AST units/operators, breakpoint resolution, S/I/R semantics, resistance rules, coverage, MDR/XDR/PDR
+Known-answer
+Curated, licensed, version-pinned examples whose expected interpretation is independently verified against official standard
+Property-based
+No breakpoint fallback; deterministic interpretation; no PDR with incomplete coverage; immutable raw observations
+API
+Auth, schema, uploads, validation, jobs, cancellation, provenance, artifact digests
+Integration
+Import → validate → AST → interpretation → resistance classification → report
+ML
+Group/time/site leakage tests, split reproducibility, calibration, out-of-domain abstention, class metrics
+Frontend
+Navigation, workflow transitions, chart rendering, hover/click, keyboard-only, 390px/desktop responsive
+Windows
+Frozen backend resources, offline mode, EXE/MSI install/uninstall/upgrade, sidecar health, no-orphan, artifact digest
+GPU
+Real compatible NVIDIA hardware only; separate telemetry from actual GPU compute support
+License
+Automated license inventory and policy gates for all shipped binaries/databases
+Acceptance thresholds:
+All existing regression suites remain green; no reduction in test count or removal of guards without a documented replacement.
+No new scientific interpretation ships without at least one independently reviewed known-answer suite for each supported standard/version lane.
+Every result is reproducible from stored raw observations, standard version and provenance.
+All frontend charts have real trace data and visible labels/units; screenshots are captured for desktop and narrow viewport.
+No critical/high security issue remains unresolved in the new upload and data processing surfaces.
+All external datasets/tools have documented licensing and update policy.
+Unsupported functions show honest NOT SUPPORTED / NOT ASSESSED rather than fabricated values.
+Skills: python-testing, react-testing, tdd-workflow, verification-loop, benchmark-methodology, browser-qa, windows-desktop-e2e, security-review.
+Stage 14 — Documentation, skill router and deliverables
+Add `skills/microbiology-amr/SKILL.md` as a project-specific scientific engineering skill. Include terminology, source hierarchy, versioning, data contracts, interpretation cautions, license rules and required tests.
+Update `scripts/skill_router.py` with a deterministic `bacteriology-amr` lane matching bacteriology, microbiology, organism, isolate, antibiotic, AST, MIC, breakpoint, AMR, resistome, AMRFinder, ResFinder, antibiogram and MDR/XDR/PDR.
+Select existing ECC skills for this lane: python-patterns, python-testing, fastapi-patterns, api-design, mle-workflow, ai-regression-testing, benchmark-methodology, react-patterns, react-testing, frontend-a11y, security-review, verification-loop, repo-scan and living-docs-governance. Do not invent missing `.agents/skills` entries; verify paths first.
+Update AGENTS.md task-to-skill routing table and add tests proving the AMR lane selects the expected skills and project skill.
+Update workspace registry, backend/frontend traceability matrix, feature matrix, architecture docs, QA gap register, data dictionary, source inventory and release notes.
+Regenerate ECC manifest only when upstream collection changes; do not modify imported ECC content to fit the AMR task.
+Record exact skills used in worklog/commit metadata.
+Skills: repo-scan, living-docs-governance, architecture-decision-records, python-testing, docx (for this Word deliverable).
+Required deliverables
+Baseline audit with current HEAD and source/test links.
+Updated gap register with PASS/PARTIAL/FAIL/BLOCKED/NOT TESTED and evidence.
+ADR and domain schema for Bacteriology/AMR.
+Dedicated frontend workspace and backend API/service modules.
+Taxonomy/antibiotic/isolate/AST reference data adapters with provenance.
+Versioned EUCAST/CLSI/FDA interpretation providers and known-answer tests.
+Resistance phenotype rules and AMR genomics adapters with license manifest.
+Antibiogram/surveillance and AMR ML lanes.
+PDF/CSV/XLSX/JSON exports with digest and reproducibility manifest.
+Updated skill router + project skill + tests.
+GitHub Actions workflow definitions and actual run links for all runner-addressable tests.
+Windows/GPU/manual test evidence and honest remaining blockers.
+Final round report, changelog and next-round resume map.
+Stage 15 — Execution order and stop/go gates
+Batch
+Scope
+Exit gate
+Batch 0
+Read-only audit, skill selection, reproduce and baseline
+No code changes until baseline is committed to report
+Batch 1
+Gaps G-7/G-8/G-9, docs reconciliation, low-risk P3 triage
+Tests + evidence; stale blocker document reconciled
+Batch 2
+AMR architecture, schemas, taxonomy/isolate/antibiotic catalog
+ADR approved, migrations tested, source/license inventory
+Batch 3
+AST/MIC and versioned breakpoint providers
+Known-answer tests + expert review; no fallback semantics
+Batch 4
+Resistance rules + genomics adapters
+Organism-specific rules, coverage tests, tool/license gates
+Batch 5
+Epidemiology, antibiograms and ML
+Leakage-controlled validation, correct denominators and calibration
+Batch 6
+Frontend, visualizations, reports and accessibility
+Browser evidence, keyboard audit, PDF/digest checks
+Batch 7
+GitHub Actions, Windows/GPU/security/low-disk validation
+Each lane has exact run evidence or explicit blocker
+Batch 8
+Final docs and release candidate
+All P0/P1 pass; no release without explicit owner approval
+Final reporting format
+For every requirement, report: ID; status; exact source files; exact tests; commands; GitHub Actions run/job links; environment; limitations; skill files read; and next action. Use these statuses precisely:
+Status
+Meaning
+PASS
+Implemented and required acceptance tests passed on the stated environment.
+PARTIAL
+Some behavior verified; remaining acceptance criteria listed.
+FAIL
+A test or required behavior failed; root cause and reproduction provided.
+BLOCKED
+Cannot execute due to missing hardware, credential, license or environment; exact unblock condition stated.
+NOT TESTED
+No valid test evidence exists; do not infer success.
+NOT APPLICABLE
+Requirement does not apply; rationale documented.
+Do not report a stage as complete merely because source code exists. Do not call a test passed because it was skipped, mocked, or run on an incompatible environment. Do not publish a release unless the owner explicitly authorizes it.
+
+بخش ششم — مهارت‌های پیشنهادی بر اساس پوشه skills
+نام‌های زیر از task-to-skill table در AGENTS.md و ساختار واقعی `.agents/skills/` انتخاب شده‌اند. برای هر task، ابتدا `scripts/skill_router.py` را اجرا کن، سپس فایل SKILL.md کامل مهارت‌های انتخاب‌شده را بخوان. skill اختصاصی Bacteriology/AMR در این دستور باید ایجاد شود؛ در حال حاضر در router موجود نیست.
+مرحله
+ECC skills پیشنهادی
+Project skills
+Audit / baseline
+repo-scan, codebase-onboarding, living-docs-governance, architecture-decision-records, verification-loop
+docx (برای گزارش Word)
+Python/API/data models
+python-patterns, python-testing, fastapi-patterns, api-design
+microbiology-amr (جدید)
+ML/AMR prediction
+mle-workflow, pytorch-patterns, ai-regression-testing, benchmark-methodology
+charts (برای نتایج در صورت نیاز)
+React workflow
+react-patterns, react-testing, react-performance, frontend-a11y
+charts
+Scientific AST/resistance
+python-patterns, python-testing, verification-loop, security-review
+microbiology-amr (جدید؛ اجباری)
+Genomics/file ingestion
+python-patterns, python-testing, fastapi-patterns, security-review
+microbiology-amr (جدید)
+Epidemiology/antibiogram
+mle-workflow, benchmark-methodology, react-patterns, react-testing
+charts
+Tauri/Windows/GPU
+rust-patterns, rust-testing, windows-desktop-e2e, deployment-patterns
+—
+Security/licensing
+security-review, repo-scan, verification-loop
+microbiology-amr (جدید)
+QA and release
+tdd-workflow, verification-loop, e2e-testing, browser-qa, deployment-patterns
+docx/pdf/xlsx as deliverable formats
+Docs/repository
+repo-scan, living-docs-governance, architecture-decision-records
+docx
+بخش هفتم — تصمیم‌های نهایی و محدودیت‌های این تحویل
+وضعیت Round 407 و v1.2.276 از GitHub قابل مشاهده و گزارش‌های Stage A–F با شواهد ثبت‌شده‌اند.
+GPU واقعی و تست تعاملی روی دسکتاپ مالک هنوز PASS نیستند؛ باید runner و محیط واقعی مناسب فراهم شود.
+G-7/G-8/G-9 و P3های ثبت‌شده در Feature Gap Report هنوز نیازمند اجرای مستقل‌اند.
+Cargo.lock را به‌عنوان Gap قطعی تکرار نکنید؛ Round 406 می‌گوید lockfile موجود بوده و اختلاف قبلی از زمان‌بندی clean-run ناشی شده است.
+RELEASE_BLOCKERS.md قدیمی است و باید با Final Audit همگام شود.
+در این نوبت هیچ فایل مخزن و هیچ workflow اجرا/dispatch نشده است؛ علت محدودیت ابزار GitHub در این نشست، نبود عملیات dispatch/edit در دسترس بود.
+این سند یک دستور اجرایی کامل برای coding agent است؛ پیاده‌سازی Bacteriology/AMR هنوز باید در branch مستقل و با تست‌های علمی انجام شود.
+منابع و پیوندهای GitHub پروژه
+Repository: https://github.com/MrMMA2004/pharma-ml-toolkit
+Latest verified commit: https://github.com/MrMMA2004/pharma-ml-toolkit/commit/4f0b6eac151e78941e355c109865b900b203f51c
+Final audit summary: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/4f0b6eac151e78941e355c109865b900b203f51c/pharma-ml-toolkit/docs/QA/FINAL_AUDIT_SUMMARY.md
+Feature gap report: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/4f0b6eac151e78941e355c109865b900b203f51c/pharma-ml-toolkit/docs/QA/FEATURE_GAP_AND_IMPROVEMENT_REPORT.md
+Defect register: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/4f0b6eac151e78941e355c109865b900b203f51c/pharma-ml-toolkit/docs/QA/DEFECT_REGISTER.md
+AGENTS instructions: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/4f0b6eac151e78941e355c109865b900b203f51c/AGENTS.md
+Skill router: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/4f0b6eac151e78941e355c109865b900b203f51c/scripts/skill_router.py
+ECC manifest: https://github.com/MrMMA2004/pharma-ml-toolkit/blob/4f0b6eac151e78941e355c109865b900b203f51c/skills/ecc/MANIFEST.json

@@ -1,0 +1,19 @@
+# branch: mlUnsupervised — the r587 aria-label lane (wave 3), the Persian twin
+#
+# The same seven keys, a real translation (ezafe constructions, the
+# machine tokens k-means / GMM / PCA kept Latin inside the Persian
+# prose). "hierarchical" translates as prose here (سلسله‌مراتبی) — the
+# METHOD option's own display name "Hierarchical" stays machine in the
+# select's options, exactly as the flight-46 discipline left it; the
+# aria is chrome prose naming the control, not the option token.
+#
+# Splice: inside the ``mlUnsupervised`` branch of fa.ts, after the
+# branch's last key (``headerShift``), before the branch's closing
+# brace — key-for-key identical to the en append.
+    clusteringMethodAria: "روشِ خوشه‌بندی",
+    kmeansKAria: "kِ k-means",
+    gmmComponentsAria: "مؤلفه‌هایِ GMM",
+    gmmCovarianceTypeAria: "نوعِ کوواریانسِ GMM",
+    gmmCriterionAria: "معیارِ GMM",
+    hierarchicalLinkageAria: "پیوندِ سلسله‌مراتبی",
+    pcaComponentsAria: "مؤلفه‌هایِ PCA",

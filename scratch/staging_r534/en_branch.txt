@@ -1,0 +1,48 @@
+  /**
+   * part27 Phase 6 (r534 — the thirty-rounds firing continuing) — the
+   * ML page's Algorithm Catalog annex lane rides the live locale
+   * through this branch: the catalog card's title template with its
+   * policy note, the nine category chips' display labels, the search
+   * input's placeholder, the Search/Clear buttons with their busy
+   * labels, the catalog-failure banner lead, the empty-query pointer,
+   * and the model card's eight field labels localize. Every VALUE
+   * stays machine — the estimator family names (the catalog's own
+   * entry names), the estimator short names (the status vocabulary
+   * native / external / reference, the tags), the request vocabulary
+   * (the machine category keys riding `?category=`, the typed search
+   * query), and the card's own field prose (task, schema,
+   * hyperparameters, validation, resources, limitations, persistence,
+   * engine) — so only the chrome localizes. The English values are
+   * byte-identical to the lane's pre-flight literals (the frozen
+   * anchors in the twin); the Persian is a real translation under the
+   * flight-1 rules (the machine tokens stay Latin inside the Persian
+   * prose).
+   */
+  mlAlgorithmCatalog: {
+    titleTemplate: "Algorithm catalog ({0} cards)",
+    headerNote: "Every requested algorithm categorised and carded — the seven model-card fields plus the engine audit (native / external / reference: a reference card ships no engine and says so).",
+    catalogFailedTemplate: "catalog failed: {0}",
+    categorySupervisedClassification: "Supervised classification",
+    categorySupervisedRegression: "Supervised regression",
+    categoryClustering: "Clustering (unsupervised)",
+    categoryDimensionalityReduction: "Dimensionality reduction",
+    categoryAnomalyDetection: "Anomaly detection",
+    categoryReinforcementLearning: "Reinforcement learning",
+    categoryEvolutionaryOptimization: "Evolutionary optimization",
+    categoryNeuralArchitecture: "Neural architectures",
+    categoryFramework: "Frameworks",
+    searchPlaceholder: "search name, task, engine, limitations — e.g. visualization, mode collapse",
+    searchButton: "Search",
+    searchingLabel: "searching…",
+    clearButton: "Clear",
+    needQuery: "the search query must not be empty",
+    loadingCategoryLabel: "loading the category…",
+    fieldTask: "Task:",
+    fieldSchema: "Schema:",
+    fieldHyperparameters: "Hyperparameters",
+    fieldValidation: "Validation:",
+    fieldResources: "Resources:",
+    fieldLimitations: "Limitations:",
+    fieldPersistence: "Persistence:",
+    fieldEngine: "Engine:",
+  },

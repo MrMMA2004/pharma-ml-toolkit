@@ -1,0 +1,126 @@
+........................................................................ [  5%]
+........................................................s............... [ 10%]
+........................................................................ [ 15%]
+.......................................................................F [ 20%]
+.....F.....F.....F...................................................... [ 25%]
+........................................................................ [ 30%]
+........................................................................ [ 35%]
+........................................................................ [ 40%]
+................................................FF..F......F...F....F... [ 45%]
+............F........................................................... [ 50%]
+..........................F..F.......................................... [ 55%]
+...............F...............................F........................ [ 60%]
+........................................................................ [ 65%]
+........................................................................ [ 70%]
+........................................................................ [ 75%]
+........................................................................ [ 80%]
+........................................................................ [ 85%]
+........................................................................ [ 91%]
+........................................................................ [ 96%]
+........................................................                 [100%]
+=================================== FAILURES ===================================
+__________________ test_the_page_carries_the_efficiency_card ___________________
+tests/test_frontend_dl_efficiency.py:111: in test_the_page_carries_the_efficiency_card
+    assert "Efficiency lab (DL-3" in src, (
+E   AssertionError: the efficiency card's title was removed
+E   assert 'Efficiency lab (DL-3' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { ArrowDownToLine } from "lucide-r...ts) */}\n      <WorkflowArtifactsCard workflow="dl" title="Deep-learning workflow artifacts" />\n    </div>\n  );\n}\n'
+_______________ test_the_page_carries_the_edge_attribution_card ________________
+tests/test_frontend_dl_gnn_explain.py:102: in test_the_page_carries_the_edge_attribution_card
+    assert "Edge attribution (GNN explainability)" in src, (
+E   AssertionError: the edge-attribution card's title was removed
+E   assert 'Edge attribution (GNN explainability)' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { ArrowDownToLine } from "lucide-r...ts) */}\n      <WorkflowArtifactsCard workflow="dl" title="Deep-learning workflow artifacts" />\n    </div>\n  );\n}\n'
+___________________ test_the_page_carries_the_molecular_lane ___________________
+tests/test_frontend_dl_mpnn.py:160: in test_the_page_carries_the_molecular_lane
+    assert "rejected:" in src
+E   assert 'rejected:' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { ArrowDownToLine } from "lucide-r...ts) */}\n      <WorkflowArtifactsCard workflow="dl" title="Deep-learning workflow artifacts" />\n    </div>\n  );\n}\n'
+____________________ test_the_page_carries_the_search_panel ____________________
+tests/test_frontend_dl_tune.py:137: in test_the_page_carries_the_search_panel
+    assert "search the hyperparameters instead of one fixed configuration" in (
+E   AssertionError: the search lane's arming checkbox was removed
+E   assert 'search the hyperparameters instead of one fixed configuration' in 'import { useCallback, useEffect, useMemo, useRef, useState } from "react";\nimport { ArrowDownToLine } from "lucide-r...ts) */}\n      <WorkflowArtifactsCard workflow="dl" title="Deep-learning workflow artifacts" />\n    </div>\n  );\n}\n'
+____________________ test_page_carries_both_sub_lane_cards _____________________
+tests/test_frontend_ml_ad_lanes.py:87: in test_page_carries_both_sub_lane_cards
+    assert "Distance-only AD (kNN)" in src, (
+E   AssertionError: the distance-only sub-lane title was lost
+E   assert 'Distance-only AD (kNN)' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+______________ test_the_sub_lanes_render_without_a_trained_model _______________
+tests/test_frontend_ml_ad_lanes.py:119: in test_the_sub_lanes_render_without_a_trained_model
+    assert "no trained model required" in src, (
+E   AssertionError: the distance-only lane lost its no-model chip
+E   assert 'no trained model required' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+_________________ test_the_box_lane_names_the_unchecked_reason _________________
+tests/test_frontend_ml_ad_lanes.py:175: in test_the_box_lane_names_the_unchecked_reason
+    assert "not checked — " in src, (
+E   AssertionError: the unchecked rendering lane was lost
+E   assert 'not checked — ' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+____________________ test_page_carries_the_drift_lane_card _____________________
+tests/test_frontend_ml_drift.py:117: in test_page_carries_the_drift_lane_card
+    assert "Data-drift check (PSI + KS)" in src, (
+E   AssertionError: the drift card's title was removed
+E   assert 'Data-drift check (PSI + KS)' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+______________________ test_the_four_paths_stay_consumed _______________________
+tests/test_frontend_model_evaluation.py:89: in test_the_four_paths_stay_consumed
+    assert "Run the conformal calibration" in page, (
+E   AssertionError: the conformal panel's run button vanished
+E   assert 'Run the conformal calibration' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+____________________ test_the_page_renders_the_honest_panel ____________________
+tests/test_frontend_model_evaluation.py:158: in test_the_page_renders_the_honest_panel
+    assert marker in page, f"the conformal panel lost: {marker!r}"
+E   AssertionError: the conformal panel lost: 'finite-sample guarantee needs exchangeable held-out rows'
+E   assert 'finite-sample guarantee needs exchangeable held-out rows' in 'import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, } from "react"; import { ArrowD...ode.skipped_reason !== null ? ( node.skipped_reason ) : ( "—" )} </td> </tr> ))} </tbody> </table> </div> </div> ); } '
+______________________ test_the_honest_renders_are_pinned ______________________
+tests/test_frontend_multiresponse.py:288: in test_the_honest_renders_are_pinned
+    assert "never instead" in page
+E   assert 'never instead' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+_______________ test_the_section_rides_the_existing_ml_workspace _______________
+tests/test_frontend_rsm.py:331: in test_the_section_rides_the_existing_ml_workspace
+    assert "part17 §6 (R1) lane" in page or "part17 §6, the R1 lane" in page
+E   assert ('part17 §6 (R1) lane' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n' or 'part17 §6, the R1 lane' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n')
+______________________ test_the_honest_renders_are_pinned ______________________
+tests/test_frontend_rsm.py:375: in test_the_honest_renders_are_pinned
+    assert "extrapolation flagged on" in page
+E   assert 'extrapolation flagged on' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+_ TestPageAndParserContract.test_ml_page_pins_the_leakage_verdict_and_the_group_gate _
+tests/test_frontend_split_strategy.py:207: in test_ml_page_pins_the_leakage_verdict_and_the_group_gate
+    assert "shared groups across the sides" in src  # the verdict line
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   assert 'shared groups across the sides' in 'import {\n  Fragment,\n  useCallback,\n  useEffect,\n  useMemo,\n  useRef,\n  useState,\n  type ReactNode,\n} from "r...</td>\n              </tr>\n            ))}\n          </tbody>\n        </table>\n      </div>\n    </div>\n  );\n}\n'
+_____________ test_the_lane_carries_the_six_chips_and_the_pca_card _____________
+tests/test_frontend_unsupervised_methods.py:139: in test_the_lane_carries_the_six_chips_and_the_pca_card
+    assert "Reduce (PCA)" in src, "the pca card lost its run button"
+E   AssertionError: the pca card lost its run button
+E   assert 'Reduce (PCA)' in '/**\n * The part18 frontend lanes: the Unsupervised Learning section\n * (DBSCAN / mean-shift / spectral clustering +...\n              )}\n            </div>\n          )}\n        </CardContent>\n      </Card>\n    </section>\n  );\n}\n'
+=============================== warnings summary ===============================
+tests/test_features.py::TestFilterLowVariance::test_inf_poisoned_column_is_cut
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+tests/test_features.py::TestFilterLowVariance::test_inf_column_agrees_with_ranker_undefined
+  /home/z/.venv/lib/python3.12/site-packages/pandas/core/nanops.py:1016: RuntimeWarning: invalid value encountered in subtract
+    sqr = _ensure_numeric((avg - values) ** 2)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/ddtrace/internal/module.py:313: PythonQtWarning: Selected binding 'pyqt5' could not be found; falling back to 'pyside6'
+    self.loader.exec_module(module)
+
+tests/test_freeze_equivalent.py::TestSmokeDriver::test_full_unfrozen_run_verdict_pass
+  /home/z/.venv/lib/python3.12/site-packages/sklearn/base.py:486: UserWarning: X has feature names, but SelfTrainingClassifier was fitted without feature names
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_frontend_dl_efficiency.py::test_the_page_carries_the_efficiency_card
+FAILED tests/test_frontend_dl_gnn_explain.py::test_the_page_carries_the_edge_attribution_card
+FAILED tests/test_frontend_dl_mpnn.py::test_the_page_carries_the_molecular_lane
+FAILED tests/test_frontend_dl_tune.py::test_the_page_carries_the_search_panel
+FAILED tests/test_frontend_ml_ad_lanes.py::test_page_carries_both_sub_lane_cards
+FAILED tests/test_frontend_ml_ad_lanes.py::test_the_sub_lanes_render_without_a_trained_model
+FAILED tests/test_frontend_ml_ad_lanes.py::test_the_box_lane_names_the_unchecked_reason
+FAILED tests/test_frontend_ml_drift.py::test_page_carries_the_drift_lane_card
+FAILED tests/test_frontend_model_evaluation.py::test_the_four_paths_stay_consumed
+FAILED tests/test_frontend_model_evaluation.py::test_the_page_renders_the_honest_panel
+FAILED tests/test_frontend_multiresponse.py::test_the_honest_renders_are_pinned
+FAILED tests/test_frontend_rsm.py::test_the_section_rides_the_existing_ml_workspace
+FAILED tests/test_frontend_rsm.py::test_the_honest_renders_are_pinned - asser...
+FAILED tests/test_frontend_split_strategy.py::TestPageAndParserContract::test_ml_page_pins_the_leakage_verdict_and_the_group_gate
+FAILED tests/test_frontend_unsupervised_methods.py::test_the_lane_carries_the_six_chips_and_the_pca_card
+
+[gate] leg=f-g files=77 rc=1 duration=101s log=/home/z/my-project/scratch/p27_r501_530_gate_f-g.txt

@@ -1,0 +1,1474 @@
+پرامپت جامع ممیزی، اصلاح و توسعه
+
+PharmaML Studio
+
+برنامه اجرایی مرحله‌بندی‌شده برای رفع نقص‌ها، بهبود معماری و توسعه
+قابلیت‌های علمی و رابط کاربری
+
+مبنای ممیزی: GitHub main در ۲ دسامبر ۲۰۲۶ — Round 410
+
+نسخه سورس: 1.2.279 | آخرین Release ثبت‌شده: v1.2.276
+
+خروجی اصلی: Master Prompt انگلیسی قابل واگذاری به Coding Agent، به همراه
+ممیزی، معیارهای پذیرش، Skillها و منابع رسمی
+
+۱. هدف و نحوه استفاده
+
+این سند، تمام درخواست‌های ثبت‌شده در پیام و فایل پیوست را به یک برنامه
+اجرایی قابل واگذاری به عامل کدنویس تبدیل می‌کند. ابتدا واقعیت شاخه و
+وضعیت آزمون‌ها تثبیت می‌شود؛ سپس اصلاحات ریشه‌ای در لایه‌های علمی، Backend،
+Frontend و بسته‌بندی انجام می‌شوند؛ در پایان قابلیت‌های جدید با کنترل
+وابستگی و شواهد پذیرش تکمیل می‌شوند.
+
+-   این سند فارسی است؛ رابط کاربری نهایی محصول باید English-only باقی
+    بماند.
+
+-   معماری فعلی Tauri 2 + React/Vite/TypeScript + FastAPI/Python حفظ
+    شود؛ مهاجرت به WinUI/C# یا بازنویسی کامل مجاز نیست.
+
+-   برنامه Next.js در ریشه مخزن و PharmaML Studio دسکتاپ در
+    `pharma-ml-toolkit/` دو برنامه متمایزند؛ تغییرات آن‌ها را ترکیب
+    نکنید.
+
+-   `legacy/` و PySide6 تا اثبات feature parity و پذیرش مستقل Windows
+    بازنشسته/حذف نشوند.
+
+-   هر Phase باید در Batch کوچک، با تست fail-first، ثبت شواهد و Stop/Go
+    gate اجرا شود.
+
+۲. وضعیت GitHub و یافته‌های ممیزی
+
+  --------------------------------------------------------------------------------------
+  موضوع         شاهد بررسی‌شده                                تفسیر
+  ------------- -------------------------------------------- ---------------------------
+  Repo/Branch   `MrMMA2004/pharma-ml-toolkit`, شاخه `main`;  تمام اجراها از HEAD فعلی یا
+                HEAD                                         شاخه کاری ساخته‌شده از آن
+                `9bc2ddec09d89a95f197d19f357eeb85c0f767a4`   آغاز شوند.
+                (r410).                                      
+
+  Version       `pharma-ml-toolkit/VERSION` و README برابر   Source version را با
+                `1.2.279`; آخرین Release ثبت‌شده `v1.2.276`.  published release یکی
+                                                             نگیرید.
+
+  Vitest        گزارش r410: 807/807 در 119 فایل.             تست‌های مربوطه پس از هر
+                                                             تغییر و Full Gate در پایان
+                                                             لازم است.
+
+  API / Python  گزارش r410: API suite rc=0 حدود 616 ثانیه؛   نتایج مربوط به قبل از
+                doctest rc=0 حدود 93 ثانیه.                  تغییرات بعدی‌اند.
+
+  Contention    یک Smoke test دیگر زیر contention شکست خورد  نقص قطعی اثبات نشده؛ flake،
+                و در اجرای مستقل 13.74 ثانیه موفق شد؛ برخی   فشار دیسک و contention را
+                chunkها 10–20 برابر کند شدند.                از regression تفکیک کنید.
+
+  Security scan Run `46921860735` هنگام بسته شدن r410 هنوز   تا نتیجه نهایی دیده نشود
+                `in_progress` بود.                           PASS نیست.
+
+  Web Console   Turbopack در اجرای symlink خارج از tree      روی workspace واقعی و بدون
+                panic داشته؛ `turbopack.root` از قبل         symlink بازتولید کنید؛
+                `process.cwd()` است.                         config را حدسی تغییر ندهید.
+
+  QA docs       `FINAL_AUDIT_SUMMARY.md` snapshot ر406 است؛  گزارش‌ها باید با HEAD فعلی
+                gap report ر396؛ blockers ر340 با            reconcile شوند.
+                reconciliation ر408.                         
+
+  Cargo.lock    گزارش‌های قبلی روشن کرده‌اند lockfile وجود     بدون شاهد تازه این را
+                داشته؛ ادعای قدیمی عدم وجود آن نادرست بوده   blocker ثبت نکنید.
+                است.                                         
+  --------------------------------------------------------------------------------------
+
+محدودیت این نوبت: GitHub و سورس‌ها بررسی شده‌اند، اما در این دور هیچ تغییر
+سورس، branch، commit، PR یا Actions dispatch جدیدی انجام نشده است. این
+سند Master Prompt اجرایی است و نباید به‌عنوان ادعای اصلاح کد استفاده شود.
+
+۳. نقشه معماری و مرزهای مخزن
+
+  -------------------------------------------------------------------------------
+  دامنه        مسیر                                 قانون
+  ------------ ------------------------------------ -----------------------------
+  Desktop      `pharma-ml-toolkit/src/pharmaml/`,   درخواست‌های علمی و GUI اصلی در
+  PharmaML     `frontend/`, `src-tauri/`,           این دامنه‌اند.
+  Studio       `packaging/`, `tests/`.              
+
+  Root Web     `src/`, `src/app/page.tsx`.          از Desktop تغییرات جدا؛ فقط
+  Console                                           cross-carrier مستند مجاز.
+
+  Automation   `.github/`, `scripts/`, `tools/`,    Automation و evidence باید
+               `worklog.md`, `scratch/`.            بازتولیدپذیر و کم‌خطر بمانند.
+
+  Skills       `.agents/skills/`, `skills/ecc/`,    Router اجرا، SKILL.md کامل
+               Project `skills/`.                   خوانده و استفاده ثبت شود.
+
+  Legacy       `legacy/`, installer قدیمی           Inno Setup قدیمی مسیر retired
+               `packaging/windows/installer.iss`.   است؛ installer فعال Tauri را
+                                                    اصلاح کنید.
+  -------------------------------------------------------------------------------
+
+۴. وضعیت هر درخواست کاربر (Traceability R01–R25)
+
+  --------------------------------------------------------------------------------------------------------------------------------------------------
+  ID    درخواست                  وضعیت فعلی                                   کار باقی‌مانده
+  ----- ------------------------ -------------------------------------------- ----------------------------------------------------------------------
+  R01   ممیزی مراحل قبلی         QA reports از نظر زمان کهنه‌اند.              Reconcile گزارش‌ها، بررسی Actions، ثبت وضعیت دقیق.
+
+  R02   رفع مشکلات و بهبود       ساختار ماژولار وجود دارد؛ نقص‌ها باید در مسیر Root-cause fixes، ADR فقط برای تغییر معماری معنادار.
+        معماری                   واقعی ردیابی شوند.                           
+
+  R03   Descriptor/Fingerprint   نوع/radius/bits برای fingerprint قابل تنظیم؛ انتخاب شناسه دقیق، پارامترهای family-specific و Top-K بدون leakage.
+        exact + Top-K            descriptor فقط خانواده کلی دارد.             
+
+  R04   TerminatedWorkerError    shared memory-aware policy و default=1 موجود Reproduce، بررسی nested parallelism، resource budget و Windows stress.
+        n_jobs=14                است.                                         
+
+  R05   Back to Top              در جست‌وجوی اولیه کامپوننت عمومی واضح پیدا    Reusable، accessible، reduced motion و sticky-header-safe.
+                                 نشد.                                         
+
+  R06   SVG themes/features      Light/Dark/System و chart palette قبلاً ثبت   یافتن SVG واقعی، استخراج دقیق tokenها؛ عدم حدس اگر غایب.
+                                 شده؛ SVG منبع در فایل فعلی ضمیمه نیست.       
+
+  R07   Digest verified اما      API Artifact و client digest verification    اثبات ذخیره واقعی فایل بعد از hash verification؛ browser و Tauri.
+        دانلود نمی‌شود            موجودند.                                     
+
+  R08   Visualization در زیر هر  chart/artifact infrastructure و workflow     Trace operation→result→download؛ Visualization عمومی فقط موارد مستقل.
+        workflow                 charts وجود دارد.                            
+
+  R09   Resource Monitor         floating, draggable, resizable, collapsible  خوانایی و hierarchy، meters واقعی، accessibility.
+                                 panel موجود است.                             
+
+  R10   SA Score fpscores        `chem/sa_scoring.py` وابسته به RDKit Contrib بسته‌بندی رسمی `fpscores.pkl.gz` و تست frozen/installed app.
+                                 است.                                         
+
+  R11   Meeko bad residue        `allow_bad_res` در engine هست؛ برخی campaign GUI opt-in خاموش، audit residueهای حذف‌شده و تایید.
+                                 calls false می‌فرستند.                        
+
+  R12   Auto Grid Box            manual center/size و DOCKSTRING box وجود     Auto-detection علمی، preview، provenance و confirmation.
+                                 دارد.                                        
+
+  R13   PK/PD Stage 4 charts     sensitivity tornado/PK charts و تست‌های       Reproduce با داده/fixture، بررسی field mapping/axis/unit/series.
+                                 اختصاصی وجود دارند.                          
+
+  R14   Bulk delete              حذف تکی Dataset مشاهده شد.                   Bulk delete dataset و analysis result با dependency safety.
+
+  R15   Uninstall data delete    گزینه مشابه در installer قدیمی دیده شد؛      NSIS و MSI جاری: keep by default، opt-in delete.
+                                 production Tauri باید بررسی شود.             
+
+  R16   Suggested values         SuggestedValueInput و پیشنهادها در بخشی از   پوشش فرم‌های لازم، از جمله Generative AI stage 3، بدون حذف free input.
+        dropdown                 GUI هست.                                     
+
+  R17   Libraries                بخشی از stack از قبل موجود است.              Relevance matrix؛ core minimal، optional extras.
+
+  R18   Statistical              قابل پیاده‌سازی با SciPy.stats.               PDF/PMF/CDF/PPF/RVS seeded و parameter validation.
+        distributions                                                         
+
+  R19   Data cleaning            preprocessing موجود است.                     Rename/duplicates/range/missing/outliers/reverse/dummy/score-scale
+                                                                              به‌صورت audit pipeline.
+
+  R20   Sampling                 احتمالی و غیر‌احتمالی مخلوط‌اند.               تفکیک صحیح sampling و model validation split؛ weights/strata.
+
+  R21   Clustering               ماژول clustering/hierarchical موجود است.     Catalog UI و روش‌های KMeans/Hierarchical/DBSCAN/MeanShift/Spectral.
+
+  R22   Algorithms               بخش زیادی از مدل‌ها در ML catalog ممکن است    تفکیک
+                                 باشند.                                       classification/regression/cluster/reduction/anomaly/RL/optimization.
+
+  R23   Neural types             ML/DL modules شامل                           Gap analysis و تکمیل مدل‌های واقعاً غایب.
+                                 CNN/GNN/Transformer/Autoencoder/Generative   
+                                 هستند.                                       
+
+  R24   UI/UX sources            منابع از نوع component تا inspiration هستند. License, compatibility, accessibility, size/performance review.
+
+  R25   Bacteriology/AMR         `api/routes/amr.py`,                         Audit و توسعه gapها؛ ایجاد workspace تکراری ممنوع.
+                                 `frontend/src/features/bacteriology/` و      
+                                 router lane دیده می‌شوند.                     
+  --------------------------------------------------------------------------------------------------------------------------------------------------
+
+۵. قواعد اجباری Coding Agent
+
+-   Before editing, inspect the live HEAD, branch, dirty tree, latest
+    commits, tags, releases and current Actions. Never rely only on
+    historical reports.
+
+-   Run `python scripts/skill_router.py "<task description>"`; read
+    every relevant COMPLETE SKILL.md from paths returned by the router.
+    Verify project skills exist; do not guess missing paths.
+
+-   Use test-first implementation: add a failing regression test,
+    implement the smallest fix, then refactor.
+
+-   Work in small commits by domain. Do not mix scientific algorithm
+    changes, UI redesign, release tooling and large dependency updates
+    into one commit.
+
+-   Do not weaken, skip, xfail or delete tests to obtain a green build.
+    Every changed expected value needs scientific/contract
+    justification.
+
+-   Preserve API compatibility or write explicit migration logic. Schema
+    changes require migration, backup and rollback tests.
+
+-   Every visible control must call a real backend function. No
+    mocked/fabricated scientific output or placebo controls in
+    production.
+
+-   Long-running calculations must use JobManager/background execution
+    with progress, cancellation, bounded memory and clear errors.
+
+-   Never silently change rows, features, folds, random seed, estimator
+    parameters or hyperparameter search space to make a run succeed.
+
+-   Validate uploads by content, size, archive expansion ratio, path
+    traversal and filename; do not trust extensions.
+
+-   Do not mark Windows/GPU/DPI/sleep-resume/manual tests PASS without
+    evidence from the required platform.
+
+-   Do not tag or publish a release without release gates and explicit
+    authorization.
+
+۶. برنامه اجرایی مرحله‌بندی‌شده و Skillهای هر مرحله
+
+Phase 0 — Baseline and traceability
+
+هدف: تثبیت واقعیت مخزن و جلوگیری از کار تکراری.
+
+1.  HEAD و release tags را بررسی کنید؛ run `46921860735` و runهای مربوط
+    به r410/r411 را تا نتیجه نهایی بررسی کنید.
+
+2.  گزارش‌های FINAL_AUDIT_SUMMARY, FEATURE_GAP_AND_IMPROVEMENT_REPORT,
+    DEFECT_REGISTER, RELEASE_BLOCKERS, TEST_EXECUTION_REPORT,
+    WORKFLOW_ENHANCEMENT_ROADMAP و PART23_CHART_INTEGRATION_MATRIX را
+    reconcile کنید.
+
+3.  ماتریس R01–R25 بسازید؛ برای هر مورد implementation, tests, evidence,
+    status و dependencies را ثبت کنید.
+
+4.  Baseline tests را در jobهای محدود اجرا کنید؛ worker contention و
+    disk pressure را از regression واقعی جدا کنید.
+
+5.  هیچ refactor گسترده‌ای پیش از بازتولید baseline شروع نشود.
+
+Skills پیشنهادی: repo-scan, codebase-onboarding, living-docs-governance,
+verification-loop, tdd-workflow
+
+Phase 1 — Architecture and quality
+
+هدف: بهبود معماری بدون بازنویسی stack.
+
+6.  Data flow کامل UI→typed client→FastAPI schema/route→domain
+    service→JobManager→result/artifact→visualization/export را مستند
+    کنید.
+
+7.  منطق علمی در `pharmaml/<domain>/` بماند؛ routeها thin باشند؛
+    transformationها در frontend/backend duplicate نشوند.
+
+8.  API/OpenAPI و TypeScript client drift را بررسی و guardها را حفظ
+    کنید.
+
+9.  هر file move همراه ADR، reference sweep، migration و parity test
+    باشد.
+
+10. دو برنامه Next.js و PharmaML Studio را جدا نگه دارید.
+
+Skills پیشنهادی: architecture-decision-records, repo-scan,
+codebase-onboarding, python-patterns, fastapi-patterns, api-design,
+react-patterns, rust-patterns
+
+Phase 2 — ML worker termination
+
+هدف: رفع root cause و ایمن‌سازی n_jobs بالا.
+
+11. با تنظیمات واقعی کاربر شامل n_jobs=14، model, CV, HPO, estimator
+    settings بازتولید کنید؛ اگر داده اصلی موجود نیست، fixture بسازید و
+    این محدودیت را ثبت کنید.
+
+12. Outer joblib/CV/HPO، estimator داخلی (`n_jobs`/`thread_count`) و
+    BLAS/OpenMP را در یک concurrency budget واحد کنترل کنید.
+
+13. RAM available، matrix footprint، dtype/sparse/dense، folds، CPU
+    cores و peak RSS را در telemetry ذخیره کنید.
+
+14. از shared `pharmaml.ml.parallelism` استفاده کنید؛ default sequential
+    بماند؛ همه factoryهای all-core را اصلاح کنید.
+
+15. در عبور از budget درخواست را با توضیح رد یا visibly clamp کنید؛
+    rows/folds/search space را تغییر ندهید.
+
+16. پس از worker death، OOM را از segmentation fault/native crash تفکیک
+    کنید. Sequential retry فقط با حفظ seed/params مجاز و باید در
+    provenance ثبت شود.
+
+17. Stress tests برای RandomForest/ExtraTrees/XGBoost/LightGBM/CatBoost،
+    CV، nested HPO، sparse/dense و RAM محدود اضافه کنید.
+
+Skills پیشنهادی: mle-workflow, python-patterns, python-testing,
+ai-regression-testing, benchmark-methodology, verification-loop
+
+Phase 3 — Explicit descriptors/fingerprints + Top-K
+
+هدف: کنترل دقیق feature generation و انتخاب ویژگی.
+
+18. Descriptor catalog با stable ID، خانواده، توضیح، واحد، هزینه و
+    missing behavior بسازید؛ UI امکان select دقیق ستون‌ها و search/filter
+    داشته باشد.
+
+19. Fingerprint family-specific controls بسازید: kind، radius فقط در
+    خانواده دارای این معنا، n_bits، counts و chirality؛ مقادیر نامعتبر
+    با 422 روشن رد شوند.
+
+20. پیش از اجرا تعداد ستون و هزینه حافظه را تخمین بزنید؛
+    JobManager/progress/cancel حفظ شود.
+
+21. پس از محاسبه Top-K با K دقیق کاربر و method مشخص اضافه کنید؛
+    supervised selection باید داخل هر CV fold fit شود تا leakage رخ
+    ندهد.
+
+22. بدون target فقط روش unsupervised مانند variance/redundancy مجاز است؛
+    predictive relevance ادعا نشود.
+
+23. Feature IDs، پارامترها، selected columns، ranks/scores، seed،
+    dataset ID و نسخه engine persist شوند.
+
+24. SMILES/row alignment و invalid-row reasons حفظ شود؛ inference از
+    همان schema ذخیره‌شده استفاده کند.
+
+Skills پیشنهادی: python-patterns, python-testing, mle-workflow,
+ai-regression-testing, react-patterns, react-testing, frontend-a11y,
+verification-loop
+
+Phase 4 — RDKit SA Score packaging
+
+هدف: رفع fpscores در frozen app.
+
+25. `chem/sa_scoring.py` و PyInstaller spec/hooks/sidecar را دنبال کنید؛
+    خطا ناشی از نبود `rdkit/Contrib/SA_Score/fpscores.pkl.gz` است.
+
+26. RDKit wheel کامل یا data file رسمی Contrib را با provenance/license
+    و SHA-256 در بسته‌بندی تضمین کنید.
+
+27. Runtime path در source/frozen/installed Tauri درست resolve شود؛
+    `_internal` مسیر hardcoded نباشد.
+
+28. Build باید fail شود اگر فایل مورد انتظار غایب است؛ fallback علمی
+    بی‌صدا ممنوع.
+
+29. روی installed Windows app score reference molecules، batch behavior،
+    invalid SMILES و missing dependency تست شود.
+
+Skills پیشنهادی: python-patterns, python-testing, security-review,
+deployment-patterns, generating-python-installer, windows-desktop-e2e,
+verification-loop
+
+Phase 5 — Meeko receptor recovery
+
+هدف: حذف residue اختیاری و قابل‌ممیزی.
+
+30. `allow_bad_res` را از UI تا API/prepare_protein/campaign preparation
+    trace و end-to-end wire کنید.
+
+31. Checkbox اتوماتیک‌حذف residue به‌صورت opt-in و OFF by default باشد؛
+    chain/altloc/hetero policy حفظ شود.
+
+32. تمام residue IDs و atom counts حذف‌شده در report/UI ذخیره شود؛ اگر
+    نزدیک binding site است warning و confirmation بدهید.
+
+33. Original PDB را overwrite نکنید؛ cleaned structure یک artifact جدا
+    با provenance باشد.
+
+34. Fixtureهای A:972, A:973, A:976, A:992, A:1014 و altloc/non-standard
+    residues اضافه شوند.
+
+Skills پیشنهادی: python-patterns, python-testing, fastapi-patterns,
+react-patterns, react-testing, security-review, verification-loop
+
+Phase 6 — Automatic binding site/Grid Box
+
+هدف: auto-grid با منبع و اعتبار علمی.
+
+35. روش‌های معتبر را تعریف کنید: co-crystal/reference ligand، مختصات
+    ligand مشخص، selected residues یا pocket detector مستند.
+
+36. Protein centroid برای apo structure را به‌عنوان binding site معتبر
+    معرفی نکنید.
+
+37. Center، size X/Y/Z، margin، units Å، chain، input source، method،
+    confidence و atom coverage را preview کنید.
+
+38. در multi-pocket ambiguity چند candidate بدهید؛ manual override و
+    تایید کاربر حفظ شود.
+
+39. GridBoxViewer و submitted bounds sync و provenance در docking run
+    ثبت شود.
+
+Skills پیشنهادی: python-patterns, python-testing, fastapi-patterns,
+react-patterns, react-testing, frontend-a11y, verification-loop
+
+Phase 7 — PK/PD Stage 4 chart correction
+
+هدف: اصلاح نگاشت داده علمی نه صرفاً ظاهر.
+
+40. کارت دقیق Stage 4 را مشخص کنید؛ با fixture موجود یا user sample
+    reproduce کنید.
+
+41. از raw API JSON تا Plotly traces را trace کنید؛ قبل از دستکاری
+    style، source fields را بررسی کنید.
+
+42. Concentration-time: time محور X، concentration محور Y،
+    units/model/series/scale صحیح باشد.
+
+43. Sensitivity tornado: parameter names محور Y، signed
+    elasticity/effect محور X، zero baseline و ranking مطابق schema.
+
+44. UI داده علمی را جعل یا محاسبه موازی نکند؛ tests برای تمام model
+    families، null/empty/single point/units/sorting اضافه شود.
+
+45. Chart contract شامل endpoint، field mapping، units و expected chart
+    type ثبت شود.
+
+Skills پیشنهادی: python-testing, ai-regression-testing, react-patterns,
+react-testing, charts, verification-loop
+
+Phase 8 — Per-workflow visualization and real download
+
+هدف: مشاهده و دریافت خروجی واقعی.
+
+46. زیر همان محاسبه در هر workflow result card شامل
+    table/summary/chart/metadata/export نمایش دهید.
+
+47. Visualization عمومی فقط موارد بدون workflow owner و مقایسه
+    cross-workflow را نگه دارد؛ chart type مشابه می‌تواند در چند workflow
+    باشد اگر context فرق دارد.
+
+48. هر Artifact دارای run/job, dataset/model, filename, mime, size,
+    SHA-256 و timestamp باشد.
+
+49. بعد از دریافت bytes و hash verification، واقعاً browser download یا
+    Tauri save dialog را اجرا کنید؛ نمایش `digest verified` دانلود محسوب
+    نمی‌شود.
+
+50. Filename sanitize، object URL revoke، temp files cleanup، mismatch
+    failure و audit log پیاده شود.
+
+51. End-to-end tests برای click-to-file، filename/extension/bytes/hash و
+    Windows/Tauri save behavior اضافه شود.
+
+Skills پیشنهادی: react-patterns, react-testing, react-performance,
+frontend-a11y, fastapi-patterns, api-design, security-review,
+e2e-testing, browser-qa, verification-loop
+
+Phase 9 — Bulk Dataset and Analysis Result deletion
+
+هدف: مدیریت گروهی با حفاظت dependency.
+
+52. Dataset, Analysis Result, Job, Artifact, Model و source file
+    lifecycle را قبل از cascade تعیین کنید.
+
+53. UI checkbox selection، select all filtered، selected count، bulk
+    action bar و confirmation ارائه دهد.
+
+54. Bulk API شناسه‌ها را validate، duplicates/unknown IDs را گزارش و
+    transaction/idempotency/partial outcome داشته باشد.
+
+55. Soft delete/trash با undo را ترجیح دهید؛ permanent purge نیازمند
+    confirmation دوم.
+
+56. حذف Dataset نباید مدل/Run/Artifact یا source file را بی‌اجازه حذف
+    کند؛ dependencies preview شوند.
+
+57. Concurrency, rollback, restore, batch limits و partial failure تست
+    شوند.
+
+Skills پیشنهادی: python-patterns, python-testing, fastapi-patterns,
+api-design, react-patterns, react-testing, security-review,
+tdd-workflow, verification-loop
+
+Phase 10 — Active Tauri Uninstaller
+
+هدف: انتخاب حذف داده در بسته‌بندی production.
+
+58. Production packaging از `src-tauri`, NSIS و WiX/MSI جاری را پیدا
+    کنید؛ Inno Setup قدیمی reference است نه مسیر active.
+
+59. پیش‌فرض Uninstall حفظ داده باشد. گزینه حذف فقط opt-in با نمایش دقیق
+    directories/registry paths باشد.
+
+60. Backup warning و Keep my data به‌صورت default ارائه شود؛ فقط
+    PharmaML-owned paths پاک شوند.
+
+61. Upgrade همیشه داده را حفظ کند؛ MSI و NSIS رفتار یکسان داشته باشند.
+
+62. Clean Windows runner تست install/uninstall/upgrade، GUI keep/delete،
+    locked files، Unicode profile path و no cross-user deletion را اجرا
+    کند.
+
+Skills پیشنهادی: rust-patterns, rust-testing, windows-desktop-e2e,
+deployment-patterns, generating-python-installer, security-review,
+verification-loop
+
+Phase 11 — Navigation, themes, suggested values, Resource Monitor
+
+هدف: تکمیل یکپارچه GUI.
+
+63. `BackToTop` reusable برای هر workflow/stage: visible after scroll
+    threshold، keyboard accessible، reduced motion، sticky header safe.
+
+64. SVG واقعی tracked در GitHub tree را بیابید؛ palette, gradients,
+    shadows, icons, states را به design tokens نگاشت کنید. اگر مرجع
+    موجود نیست، فقدان آن را ثبت کنید و حدس نزنید.
+
+65. Light/Dark/System و chart palette همگام، colorblind-safe، contrast و
+    focus-visible رعایت شود.
+
+66. SuggestedValueInput برای numeric/text controls دارای preset،
+    dropdown suggestions + freeform entry + validation؛ مثال Generative
+    AI stage 3 پوشش یابد.
+
+67. Resource Monitor hierarchy، typographic scale، progress meter، unit،
+    tabular number، last update، real CPU/RAM/process/disk و honest GPU
+    unavailable بهبود یابد.
+
+68. Drag/resize/keyboard/polling preference/hidden-document pause حفظ
+    شود.
+
+Skills پیشنهادی: react-patterns, react-testing, react-performance,
+frontend-a11y, charts, verification-loop
+
+Phase 12 — Scientific and statistical libraries
+
+هدف: dependencyها بر اساس relevance انتخاب شوند.
+
+69. NumPy/pandas/SciPy/scikit-learn/matplotlib/PyTorch فعلی را reuse
+    کنید؛ duplicate install ممنوع.
+
+70. Polars برای Lazy/streaming large data optional؛ migration همه
+    DataFrameها ممنوع.
+
+71. Numba فقط برای hot loopهای profile شده و پس از benchmark؛ first-run
+    compile/Windows packaging لحاظ شود.
+
+72. statsmodels برای inference/diagnostics/GLM/time series optional؛
+    CVXPY فقط برای constrained optimization واقعی و solver/license
+    check.
+
+73. arch, PyPortfolioOpt, vectorbt به core اضافه نشوند؛ دامنه آن‌ها عمدتاً
+    finance/econometrics است.
+
+74. XGBoost/LightGBM/CatBoost موجود را reuse کنید؛ native thread policy
+    و DLL/Windows smoke بررسی شود.
+
+75. هر dependency جدید باید optional extra/lazy
+    import/license/SBOM/build size/missing dependency tests داشته باشد.
+
+Skills پیشنهادی: python-patterns, python-testing, mle-workflow,
+benchmark-methodology, security-review, deployment-patterns,
+verification-loop
+
+Phase 13 — Statistical distributions
+
+هدف: toolbox آماری با SciPy.stats.
+
+76. Normal, Student t, Chi-square, F, Binomial, Poisson, Uniform,
+    Exponential, Log-normal را پیاده کنید.
+
+77. Valid parameters/support، PDF/PMF، CDF، PPF/quantile، seeded random
+    variates را ارائه دهید.
+
+78. Continuous density و discrete probability mass جدا؛
+    units/support/scale مشخص باشد.
+
+79. Plot، sample diagnostics، parameter validation و statistical
+    property tests اضافه شوند.
+
+Skills پیشنهادی: mle-workflow, python-patterns, python-testing,
+react-patterns, react-testing, charts, verification-loop
+
+Phase 14 — Data cleaning and sampling
+
+هدف: پاکسازی و نمونه‌گیری قابل audit.
+
+80. Cleaning: rename, duplicates, range, missing, outliers,
+    reverse/recode, dummy encoding, scale score.
+
+81. هر عملیات dry-run/preview، raw source preservation، derived dataset،
+    تغییرات/drop reasons، provenance و undo داشته باشد.
+
+82. Imputer/scaler/encoder فقط روی training folds fit شوند؛ leakage
+    ممنوع.
+
+83. Probability sampling: simple random, systematic, stratified,
+    cluster, multistage؛ non-probability: convenience, snowball, quota,
+    purposive.
+
+84. Weights, inclusion probability, strata, cluster IDs در صورت کاربرد
+    نگهداری شوند؛ non-probability را representative معرفی نکنید.
+
+85. Sampling و train/test split جدا؛ model splits باید
+    patient/site/time/clone/scaffold-aware باشند.
+
+Skills پیشنهادی: mle-workflow, python-patterns, python-testing,
+react-patterns, react-testing, charts, verification-loop
+
+Phase 15 — Algorithm, clustering and DL catalog
+
+هدف: دسته‌بندی الگوریتم‌ها از نظر آماری صحیح.
+
+86. Classification: Logistic Regression, Decision Tree, Random Forest,
+    SVM/SVC, XGBoost, AdaBoost, Gradient Boosting, Naive Bayes, KNN,
+    neural classifier.
+
+87. Regression: Linear/Ridge/Lasso/ElasticNet, Decision Tree, RF, SVR,
+    XGBoost, AdaBoost, Gradient Boosting, KNN, MLP.
+
+88. Clustering: K-Means/K-Means++, hierarchical, DBSCAN, MeanShift,
+    spectral؛ unsupervised است.
+
+89. Dimensionality reduction: PCA, t-SNE؛ t-SNE visualization/manifold
+    است نه prediction classifier.
+
+90. Anomaly: Isolation Forest, Autoencoder. RL: Q-learning, SARSA, DQN,
+    policy gradient, actor-critic؛ MDP framework است.
+
+91. Genetic Algorithm را evolutionary optimization بدانید. Neural
+    architectures: MLP, CNN, RNN, LSTM, Transformer, Autoencoder, GAN,
+    Diffusion, GNN.
+
+92. قبل از افزودن، catalog/backend/tests فعلی را بررسی کنید؛ model card
+    شامل
+    task/schema/hyperparameters/validation/resources/limitations/persistence
+    باشد.
+
+Skills پیشنهادی: mle-workflow, pytorch-patterns, ai-regression-testing,
+benchmark-methodology, python-testing, react-patterns, react-testing,
+verification-loop
+
+Phase 16 — Bacteriology / AMR existing workspace audit
+
+هدف: توسعه workflow موجود بدون duplicate.
+
+93. `api/routes/amr.py`, `frontend/src/features/bacteriology/`, router
+    lane `bacteriology-amr` و project skill موجود را audit کنید.
+
+94. 10 modules: Organism/Taxonomy, Isolate Registry, Antibiotic Catalog,
+    AST/MIC, Breakpoint Engine, Resistance Phenotype, AMR Genomics,
+    Epidemiology, AMR ML, Reports/Export.
+
+95. Taxonomy با NCBI/BacDive داده‌محور؛ WHO BPPL priority list است نه
+    taxonomy کامل.
+
+96. Gram-negatives: Enterobacterales, A. baumannii, P. aeruginosa, N.
+    gonorrhoeae, H. influenzae, Campylobacter؛ Gram-positives: S.
+    aureus, E. faecium/faecalis, S. pneumoniae, S. pyogenes, S.
+    agalactiae؛ دیگر: TB complex, H. pylori, C. difficile, Listeria,
+    anaerobes, fastidious.
+
+97. Resistance tags: MRSA/VRE/ESBL/AmpC/CRE/CRAB/CRPA/MDR/XDR/PDR؛ تعریف
+    MDR/XDR/PDR organism-specific و coverage-aware باشد.
+
+98. Raw MIC/zone immutable؛ interpretation versioned. EUCAST/CLSI/FDA با
+    هم ترکیب نشوند؛ EUCAST I = Susceptible, Increased Exposure.
+
+99. Missing breakpoint یعنی uninterpretable، نه susceptible. No detected
+    gene یعنی susceptible نیست. Genotype با phenotype جدا باشد.
+
+100. AMRFinderPlus/ResFinder/CARD-RGI adapters optional؛ license/data
+     redistribution بررسی شود. FASTQ فقط با pipeline اعتبارسنجی‌شده.
+
+101. Antibiogram denominator, first isolate, deduplication, CI, time
+     window, minimum count ثبت شود؛ AMR ML split
+     patient/isolate/clone/site/time-aware باشد.
+
+102. کاربری صرفاً research/education؛ نه clinical diagnosis یا antibiotic
+     prescribing. Secure file/archive validation الزامی.
+
+Skills پیشنهادی: python-patterns, python-testing, fastapi-patterns,
+api-design, mle-workflow, ai-regression-testing, benchmark-methodology,
+react-patterns, react-testing, frontend-a11y, security-review,
+verification-loop, repo-scan, living-docs-governance, microbiology-amr
+
+Phase 17 — UI/UX ecosystem review
+
+هدف: ارزیابی انتخابی و کنترل license/performance.
+
+103. shadcn/Radix و Motion for React foundations اصلی باقی بمانند.
+
+104. mapcn فقط برای نقشه اپیدمیولوژی AMR؛ Anime.js و Motion Primitives
+     duplicate animation runtime نشوند مگر use-case خاص.
+
+105. Spline و liquid-glass-studio فقط marketing/onboarding، lazy-loaded
+     و دارای static fallback؛ نه core scientific workflow.
+
+106. Uiverse/React Bits/Aceternity/Magic UI/21st.dev componentها به صورت
+     isolated پس از license/a11y/reduced-motion/bundle review.
+
+107. Open Peeps/3dicons/unDraw فقط empty state/illustration؛ license
+     تک‌asset ثبت شود.
+
+108. getdesign.md/Refero/Mobbin/Httpster/Land-book/Component Gallery و
+     awesome-design-md research هستند؛ proprietary screen/asset را کپی
+     نکنید.
+
+Skills پیشنهادی: react-patterns, react-performance, frontend-a11y,
+security-review, verification-loop
+
+Phase 18 — Security, release and final acceptance
+
+هدف: بستن تمام Gateها.
+
+109. Threat model برای imports, downloads, paths, subprocess, datasets,
+     model artifacts و deletion actions به‌روز شود.
+
+110. Pen-test را تا verdict نهایی اجرا/بررسی کنید؛ in_progress برابر
+     PASS نیست.
+
+111. Responsive 390/768/1280/1920، keyboard-only، screen reader، reduced
+     motion و chart accessibility تست شود.
+
+112. Performance تست برای large CSV, descriptor matrices, parallel
+     models, charts و disk/CPU/RAM.
+
+113. GitHub Actions برای Windows build, Tauri compile, sidecar freeze,
+     EXE/MSI, install/uninstall/upgrade و hashes اجرا شود.
+
+114. واقعی GPU فقط روی self-hosted GPU runner؛ runner بدون GPU فقط
+     honest unavailable path را validate کند.
+
+115. Offline WebView2/DPI/multi-monitor/sleep-resume/AV/long stability و
+     owner-side smoke در نبود محیط مناسب NOT TESTED بماند.
+
+116. Code signing تا ارائه certificate BLOCKED؛ release بدون
+     authorization منتشر نشود.
+
+Skills پیشنهادی: security-review, tdd-workflow, python-testing,
+react-testing, rust-testing, windows-desktop-e2e, e2e-testing,
+browser-qa, benchmark-methodology, deployment-patterns,
+verification-loop
+
+Phase 19 — Documentation, skills and traceability
+
+هدف: تحویل قابل نگهداری.
+
+117. ROUND_411_BASELINE_AND_RESULTS و ROUND_411_FINAL_AUDIT_SUMMARY
+     بسازید و commit/Actions/test logs را cite کنید.
+
+118. DEFECT_REGISTER, gap report, blockers, roadmap و chart matrix را
+     reconcile کنید.
+
+119. اگر `skills/microbiology-amr/SKILL.md` وجود ندارد، آن را با
+     scientific safeguards و router/manifest tests بسازید.
+
+120. هر R01–R25 به source, API, UI, tests, evidence و status وصل شود.
+
+121. Deliverables: source changes, tests, CI evidence, screenshots,
+     docs/ADR, migrations, dependency/license/SBOM, draft release notes.
+
+122. PASS/PARTIAL/FAIL/BLOCKED/NOT TESTED/NOT APPLICABLE دقیق و بدون
+     بزرگ‌نمایی ثبت شود.
+
+Skills پیشنهادی: repo-scan, living-docs-governance,
+architecture-decision-records, verification-loop, docx, charts
+
+۷. معیارهای علمی و فنی لازم
+
+۷.۱ Feature generation و Top-K
+
+-   هر Descriptor باید stable ID داشته باشد؛ family، version، units،
+    dependency، cost و missing behavior ثبت شود.
+
+-   Fingerprint bits با numeric descriptors از نظر semantic متفاوت‌اند؛
+    Top-K باید روش امتیازدهی روشن و feature mask داشته باشد.
+
+-   Supervised feature selection باید داخل CV fold fit شود؛ انتخاب روی
+    کل dataset پیش از split leakage است.
+
+-   Without target، فقط unsupervised variance/redundancy selection و با
+    نام دقیق عرضه شود.
+
+-   K بزرگ‌تر از features موجود، K صفر یا منفی و invalid parameter باید
+    رفتار validation روشن داشته باشند.
+
+۷.۲ ML parallelism
+
+Metadata هر run: requested/effective n_jobs، outer/inner workers، CV/HPO
+concurrency، native thread limit، memory estimate، available RAM، peak
+RSS در صورت دسترس، versions و fallback history. ترتیب levers: کنترل
+nested parallelism، sequential safe mode، کاهش concurrency با گزارش، و
+پیشنهاد کاهش rows/features فقط با تایید کاربر.
+
+۷.۳ Visualization/Artifact contract
+
+  --------------------------------------------------------------------------
+  مورد            قاعده
+  --------------- ----------------------------------------------------------
+  Provenance      هر figure باید operation, job/run ID, dataset/model ID,
+                  created_at و input mapping داشته باشد.
+
+  Correctness     Trace مستقیم از response علمی engine؛ محور، واحد، سری،
+                  sorting و scale مستند.
+
+  Download        Digest باید بعد از fetch واقعی و پیش از ذخیره verify شود؛
+                  status به‌تنهایی دانلود نیست.
+
+  Placement       Context-specific plot زیر workflow تولیدکننده؛ generic
+                  workspace فقط موارد مستقل/مقایسه‌ای.
+
+  Accessibility   عنوان، محور، واحد، legend، keyboard inspection، colorblind
+                  palette و text alternative.
+  --------------------------------------------------------------------------
+
+۷.۴ AMR safety rules
+
+-   EUCAST/CLSI/FDA criteria جدا و versioned؛ EUCAST I یعنی Susceptible,
+    Increased Exposure.
+
+-   Missing breakpoint ≠ susceptible؛ no gene detected ≠ susceptible؛
+    incomplete AST ≠ PDR.
+
+-   MDR/XDR/PDR organism-specific و coverage-aware؛ AST phenotype و
+    genomic mechanism جدا.
+
+-   Raw MIC/zone immutable؛ report
+    source/version/date/organism/drug/method را ذخیره کند.
+
+۸. کتابخانه‌ها و منابع علمی
+
+اصل تصمیم: Core سبک و قابل بسته‌بندی بماند؛ تخصصی‌ها optional extras/lazy
+imports. URL یا علاقه به یک package به‌تنهایی دلیل افزودن dependency
+نیست.
+
+  --------------------------------------------------------------------------------------------
+  Library                           ارزیابی                             تصمیم
+  --------------------------------- ----------------------------------- ----------------------
+  NumPy/pandas/SciPy/scikit-learn   هسته عددی، جدولی، آماری و ML        Reuse/pin؛ duplicate
+                                    کلاسیک.                             ممنوع.
+
+  PyTorch                           DL/GNN؛ حجم و هزینه نصب بالا.       حفظ با CPU/GPU
+                                                                        capability detection.
+
+  Matplotlib                        static figures و گزارش‌ها.           نگه‌داری به‌عنوان
+                                                                        renderer پشتیبان.
+
+  Polars                            Lazy query optimization و streaming Optional؛ benchmark با
+                                    برای داده بزرگ.                     pandas.
+
+  Numba                             JIT برای hot loopهای                Optional پس از
+                                    profiler-confirmed.                 benchmark.
+
+  statsmodels                       Inference، diagnostics، GLM/ANOVA،  Optional statistics
+                                    time series.                        extra.
+
+  CVXPY                             Constrained optimization؛ شاید برای Optional +
+                                    دوز/قیود multiobjective.            solver/license check.
+
+  arch                              GARCH/volatility و econometrics.    خارج از core PharmaML.
+
+  PyPortfolioOpt/vectorbt           Portfolio optimization و financial  Core اضافه نشوند.
+                                    backtesting.                        
+
+  XGBoost/LightGBM/CatBoost         Boosting models/native libraries.   موجودها را reuse کنید؛
+                                                                        thread policy واحد.
+  --------------------------------------------------------------------------------------------
+
+NumPy: https://numpy.org/doc/stable/ — numerical arrays
+
+pandas: https://pandas.pydata.org/docs/user_guide/ — tabular data
+
+SciPy stats: https://docs.scipy.org/doc/scipy/reference/stats.html —
+probability distributions
+
+Polars: https://docs.pola.rs/user-guide/lazy/using/ — lazy/streaming
+
+Numba: https://numba.readthedocs.io/en/stable/ — JIT compilation
+
+statsmodels: https://www.statsmodels.org/stable/ — statistical inference
+
+scikit-learn: https://scikit-learn.org/stable/user_guide.html — classic
+ML
+
+PyTorch: https://docs.pytorch.org/docs/stable/ — deep learning
+
+CVXPY: https://www.cvxpy.org/tutorial/ — convex optimization
+
+XGBoost:
+https://xgboost.readthedocs.io/en/stable/python/python_intro.html —
+boosting
+
+CatBoost: https://catboost.ai/docs/en/concepts/python-installation —
+boosting
+
+arch: https://arch.readthedocs.io/ — finance/econometrics
+
+PyPortfolioOpt: https://pyportfolioopt.readthedocs.io/en/latest/ —
+finance only
+
+vectorbt: https://vectorbt.dev/ — backtesting
+
+۹. توزیع‌های آماری
+
+  -------------------------------------------------------------------------
+  Distribution   نوع          پارامترهای کنترل
+  -------------- ------------ ---------------------------------------------
+  Normal         Continuous   loc=μ, scale=σ>0
+
+  Student t      Continuous   df>0, loc, scale
+
+  Chi-square     Continuous   df>0
+
+  F              Continuous   dfn>0, dfd>0
+
+  Binomial       Discrete     n≥0, p∈[0,1]
+
+  Poisson        Discrete     λ≥0
+
+  Uniform        Continuous   low < high
+
+  Exponential    Continuous   scale>0 یا rate با تبدیل روشن
+
+  Log-normal     Continuous   shape=σ>0, scale=exp(μ)
+  -------------------------------------------------------------------------
+
+Acceptance: هر توزیع valid parameters/support، PDF یا PMF، CDF،
+PPF/quantile، seeded random sampling و plot دارد. Density و discrete
+mass با هم اشتباه نشوند؛ units/domain و seed ثبت شوند.
+
+۱۰. Data Cleaning
+
+  ------------------------------------------------------------------------------------
+  Operation        رفتار                                معیار پذیرش
+  ---------------- ------------------------------------ ------------------------------
+  Rename           تغییر نام با preview.                collision/empty name رد؛
+                                                        source untouched.
+
+  Duplicates       کلیدهای تکراری و keep                count و duplicate report.
+                   first/last/none.                     
+
+  Range            min/max و domain constraints.        drop یا flag انتخابی؛
+                                                        unit/inclusive روشن.
+
+  Missing          drop/impute/constant/indicator.      missing summary؛ fit imputer
+                                                        فقط train.
+
+  Outliers         flag/cap/winsorize/transform.        حذف خودکار ممنوع؛ raw حفظ شود.
+
+  Reverse/recode   reverse-code numeric/category با     عملیات مبهم ممنوع؛ derived
+                   تعریف دقیق.                          columns.
+
+  Dummy            one-hot/indicator encoding.          unknown category و reference
+                                                        واضح.
+
+  Scale score      standard/min-max/robust/normalize.   fit فقط train fold؛ provenance
+                                                        حفظ.
+  ------------------------------------------------------------------------------------
+
+۱۱. Sampling
+
+  -----------------------------------------------------------------------------------------------------
+  Category          Methods                                               Rules
+  ----------------- ----------------------------------------------------- -----------------------------
+  Probability       Simple random, systematic, stratified, cluster,       Weights/inclusion
+                    multistage.                                           probability/strata/PSU IDs
+                                                                          هرجا موجودند حفظ شوند.
+
+  Non-probability   Convenience, snowball, quota, purposive.              غیرنماینده جمعیت معرفی شوند؛
+                                                                          تعمیم population ممنوع.
+
+  Model split       Random/stratified/group/scaffold/patient/site/time.   با sampling اشتباه نشود؛
+  (separate)                                                              group isolation/leakage audit
+                                                                          لازم.
+  -----------------------------------------------------------------------------------------------------
+
+۱۲. Algorithm families
+
+  ------------------------------------------------------------------------------
+  Family           Methods                             Scientific guardrail
+  ---------------- ----------------------------------- -------------------------
+  Classification   Logistic Regression, Decision Tree, Categorical target؛
+                   Random Forest, SVM/SVC, XGBoost,    imbalance/calibration.
+                   AdaBoost, Gradient Boosting, Naive  
+                   Bayes, KNN, neural classifier.      
+
+  Regression       Linear/Ridge/Lasso/ElasticNet,      Continuous target؛
+                   Tree, RF, SVR, XGBoost, AdaBoost,   residual/uncertainty.
+                   Gradient Boosting, KNN, MLP.        
+
+  Clustering       K-Means/K-Means++, Hierarchical,    Unsupervised؛ labels را
+                   DBSCAN, MeanShift, Spectral.        ground truth
+                                                       classification ندانید.
+
+  Reduction        PCA, t-SNE.                         t-SNE
+                                                       visualization/manifold
+                                                       است نه prediction.
+
+  Anomaly          Isolation Forest, Autoencoder.      threshold/contamination
+                                                       شفاف.
+
+  RL               Q-learning, SARSA, DQN, Policy      MDP framework است نه
+                   Gradient, Actor-Critic.             الگوریتم پیش‌بینی.
+
+  Optimization     Genetic Algorithm.                  Evolutionary
+                                                       optimization، نه
+                                                       supervised estimator.
+  ------------------------------------------------------------------------------
+
+۱۳. Neural architectures
+
+  -------------------------------------------------------------------------
+  Architecture   کاربرد                     الزام
+  -------------- -------------------------- -------------------------------
+  MLP            tabular/features           task-specific head و scaling.
+
+  CNN            image/voxel/suitable       shape/channel contract.
+                 sequences                  
+
+  RNN/LSTM       sequences/time series      masking, padding, length.
+
+  Transformer    sequence/text/molecular    memory/attention masks.
+                 tokens                     
+
+  Autoencoder    representation/anomaly     reconstruction
+                                            target/threshold.
+
+  GAN            generative                 mode-collapse evaluation.
+
+  Diffusion      generative                 domain-specific validation؛ صرف
+                                            catalog entry کافی نیست.
+
+  GNN            molecular/protein graph    atom/bond schema and batching.
+  -------------------------------------------------------------------------
+
+۱۴. منابع UI/UX — تصمیم گزینشی
+
+  -------------------------------------------------------------------------------
+  Source                Use in PharmaML             Policy
+  --------------------- --------------------------- -----------------------------
+  shadcn/ui + Radix     component foundations       مرجع اصلی؛ reuse.
+                        موجود.                      
+
+  Motion for React      micro-interactions موجود.   استفاده موجود؛ avoid
+                                                    duplicate animation runtime.
+
+  mapcn                 AMR epidemiology maps.      فقط با نیاز واقعی MapLibre و
+                                                    attribution.
+
+  Uiverse               button/toggle/loader ideas. isolated components after
+                                                    a11y/license checks.
+
+  Anime.js / Motion     animation alternatives.     همپوشانی با Motion؛ core
+  Primitives                                        dependency اضافه نشود.
+
+  React Bits /          component inspiration.      selective copy only;
+  Aceternity / Magic UI                             performance/a11y/license
+  / 21st.dev                                        check.
+
+  Spline /              3D/glass marketing surface. marketing/onboarding only;
+  liquid-glass-studio                               lazy load/static fallback.
+
+  Open Peeps / 3dicons  illustrations/icons.        empty states only;
+  / unDraw                                          asset-specific license.
+
+  getdesign.md / Refero design research.            inspiration not permission to
+  / Mobbin / Httpster /                             copy proprietary UI/assets.
+  Land-book / Component                             
+  Gallery                                           
+  -------------------------------------------------------------------------------
+
+Spline docs: https://docs.spline.design/ — interactive 3D
+
+mapcn: https://www.mapcn.dev/ — MapLibre + shadcn maps
+
+Uiverse: https://uiverse.io/ — community UI elements
+
+Motion: https://motion.dev/docs/react — React Motion
+
+Motion Primitives repo:
+https://github.com/itsjwill/motion-primitives-website — animated React
+components
+
+Anime.js: https://animejs.com/documentation/ — JS animation
+
+React Bits: https://reactbits.dev/ — React visual components
+
+Open Peeps: https://www.openpeeps.com/ — CC0 illustrations
+
+3dicons: https://3dicons.co/ — check every asset license
+
+unDraw license: https://www.undraw.org/license-information/ — custom
+license, not MIT/CC0
+
+21st.dev: https://21st.dev/ — React component inspiration
+
+shadcn/ui: https://ui.shadcn.com/docs — existing component foundation
+
+Aceternity UI: https://ui.aceternity.com/ — animated UI patterns
+
+Magic UI: https://magicui.design/ — animated components
+
+getdesign.md: https://getdesign.md/about — design reference docs
+
+awesome-design-md: https://github.com/VoltAgent/awesome-design-md —
+collection of DESIGN.md system analyses
+
+Refero: https://refero.design/ — UI/UX research
+
+Mobbin terms: https://mobbin.com/terms — terms govern usage
+
+Component Gallery: https://component.gallery/design-systems/ — design
+system index
+
+Httpster: https://httpster.net/ — website inspiration
+
+Land-book: https://land-book.com/ — landing page inspiration
+
+liquid-glass-studio: https://github.com/iyinchao/liquid-glass-studio —
+MIT repo; WebGL2/WebGPU
+
+۱۵. منابع علمی رسمی AMR
+
+WHO BPPL 2024: https://www.who.int/publications/i/item/9789240093461 —
+priority list، نه taxonomy
+
+EUCAST breakpoints:
+https://www.eucast.org/bacteria/clinical-breakpoints-and-interpretation/clinical-breakpoint-tables/
+— version/effective date
+
+CLSI M100: https://clsi.org/shop/standards/m100/ — edition-controlled
+standard
+
+FDA AST criteria:
+https://www.fda.gov/drugs/development-resources/antibacterial-susceptibility-test-interpretive-criteria
+— STIC
+
+WHO GLASS: https://www.who.int/initiatives/glass/ — surveillance
+framework
+
+WHO GLASS data:
+https://www.who.int/data/gho/data/themes/topics/global-antimicrobial-resistance-surveillance-system-glass
+— data provenance
+
+NCBI Taxonomy: https://www.ncbi.nlm.nih.gov/datasets/taxonomy/ —
+taxonomy
+
+NCBI AMRFinderPlus: https://github.com/ncbi/amr — genomic resistance
+tool
+
+CARD: https://card.mcmaster.ca/ — knowledgebase/license check
+
+RGI: https://github.com/arpcard/rgi — CARD tool
+
+ResFinder: https://github.com/genomicepidemiology/resfinder — resistance
+genes
+
+BV-BRC: https://www.bv-brc.org/ — pathogen resource
+
+BacDive API: https://api.bacdive.dsmz.de/ — strain data
+
+ECDC EARS-Net:
+https://www.ecdc.europa.eu/en/antimicrobial-resistance/surveillance-and-disease-data
+— surveillance
+
+MDR/XDR/PDR definitions:
+https://doi.org/10.1111/j.1469-0691.2011.03570.x — organism-specific
+terminology
+
+WAI-ARIA APG: https://www.w3.org/WAI/ARIA/apg/ — accessible interactions
+
+GitHub self-hosted runners:
+https://docs.github.com/en/actions/hosting-your-own-runners/about-self-hosted-runners
+— real GPU runner
+
+۱۶. Skills به تفکیک مسیر
+
+  ----------------------------------------------------------------------------------------------
+  Task lane            ECC skills                           Project skill / source
+  -------------------- ------------------------------------ ------------------------------------
+  Repo audit           repo-scan, codebase-onboarding,      AGENTS.md, scripts/skill_router.py
+                       living-docs-governance,              
+                       verification-loop                    
+
+  Python/FastAPI/API   python-patterns, python-testing,     OpenAPI/domain docs
+                       fastapi-patterns, api-design         
+
+  ML/Scientific        mle-workflow, pytorch-patterns,      domain skills if present
+                       ai-regression-testing,               
+                       benchmark-methodology                
+
+  React/UI             react-patterns, react-testing,       charts, agent-browser
+                       react-performance, frontend-a11y     
+
+  Tauri/Windows        rust-patterns, rust-testing,         deployment-patterns,
+                       windows-desktop-e2e                  generating-python-installer
+
+  QA/E2E               tdd-workflow, verification-loop,     agent-browser
+                       e2e-testing, browser-qa              
+
+  Security/Release     security-review,                     current CI workflows
+                       deployment-patterns,                 
+                       generating-python-installer          
+
+  AMR                  python-patterns, python-testing,     microbiology-amr; verify
+                       fastapi-patterns, api-design,        `skills/microbiology-amr/SKILL.md`
+                       mle-workflow, ai-regression-testing, exists
+                       benchmark-methodology,               
+                       react-patterns, react-testing,       
+                       frontend-a11y, security-review,      
+                       verification-loop, repo-scan,        
+                       living-docs-governance               
+
+  Document             (project content skills)             `skills/docx/SKILL.md` for render/QA
+  ----------------------------------------------------------------------------------------------
+
+۱۷. Master Prompt — متن انگلیسی قابل کپی
+
+You are the principal engineer responsible for PharmaML Studio in
+https://github.com/MrMMA2004/pharma-ml-toolkit. Audit the live
+repository, reconcile previous work, fix verified defects, improve
+architecture without a rewrite, complete the scientific workflows, and
+provide reproducible evidence for requirements R01-R25 in this document.
+
+BASELINE TO RE-VERIFY: Last audited main HEAD was
+9bc2ddec09d89a95f197d19f357eeb85c0f767a4 (r410); source VERSION was
+1.2.279; last published release recorded was v1.2.276. The r410 record
+reported Vitest 807/807 over 119 files, API tests rc=0 (616s), doctests
+rc=0 (93s). One different smoke test failed under contention but passed
+independently in 13.74s; some other chunks and the web runtime recheck
+were not fully verified. Pen-test run 46921860735 was still in_progress
+at r410 close. Historical QA reports are stale and must be reconciled.
+Do not claim a new release.
+
+ARCHITECTURE: Keep root Next.js web console separate from
+`pharma-ml-toolkit/` desktop app. Preserve Tauri 2 +
+React/Vite/TypeScript + FastAPI/Python. Do not rewrite to WinUI/C#, and
+do not retire PySide6 legacy until parity and real Windows acceptance
+pass. Product GUI remains English-only.
+
+MANDATORY ENGINEERING WORKFLOW: Inspect live HEAD/branch/tree/Actions;
+run `python scripts/skill_router.py "<task>"`; read complete relevant
+SKILL.md files; write fail-first tests; make minimal domain-scoped
+changes; preserve API and stored-data compatibility; record exact
+skills, paths, commands, test counts, exit codes, Action run IDs and
+commit SHAs. Never weaken tests to get green. Never silently alter
+samples, features, folds, seed, estimator parameters or search space.
+Every visible control must call a real backend operation.
+
+PHASE 0 — BASELINE: Reconcile FINAL_AUDIT_SUMMARY,
+FEATURE_GAP_AND_IMPROVEMENT_REPORT, DEFECT_REGISTER, RELEASE_BLOCKERS,
+TEST_EXECUTION_REPORT, WORKFLOW_ENHANCEMENT_ROADMAP and
+PART23_CHART_INTEGRATION_MATRIX against live HEAD. Check run
+46921860735. Build R01-R25 traceability. Run baseline in bounded chunks
+and distinguish code regression from contention/disk pressure.
+
+PHASE 1 — ARCHITECTURE: Trace UI -> typed client -> FastAPI schema/route
+-> domain engine -> JobManager -> result/artifact ->
+visualization/export. Keep routes thin, scientific logic in domain
+modules, generated API contracts synchronized. Use ADR only for material
+architecture changes. Keep web and desktop scopes separate.
+
+PHASE 2 — ML PARALLELISM: Reproduce user `n_jobs=14` configuration if
+source data/config is available; otherwise create a deterministic stress
+fixture and clearly label it. Audit outer joblib/CV/HPO,
+estimator-internal `n_jobs`/`thread_count`, and BLAS/OpenMP as one
+budget. Reuse shared `pharmaml.ml.parallelism`; default sequential.
+Estimate matrix, folds, worker copies, preprocessing and estimator
+memory. Reject or visibly bound unsafe concurrency; never reduce
+scientific rows/folds/search silently. Diagnose OOM separately from
+native crash. A sequential retry is allowed only if seed and all
+scientific settings are unchanged and retry provenance is recorded. Add
+stress tests for RF, ExtraTrees, XGBoost, LightGBM, CatBoost, CV, nested
+HPO, sparse/dense matrices and constrained RAM.
+
+PHASE 3 — DESCRIPTORS/FINGERPRINTS: Extend the existing catalog. Expose
+exact stable Descriptor IDs and family-specific Fingerprint controls
+(kind, radius only when meaningful, bits, counts, chirality). Show
+resource estimates. Add user-configured Top-K. Supervised selection must
+fit inside each CV training fold; no full-dataset preselection. Without
+target, only explicitly unsupervised variance/redundancy methods.
+Persist IDs, parameters, selected names, scores/ranks, seed, source
+dataset and versions. Preserve row/SMILES alignment and invalid-row
+reasons. Saved model inference must reuse the persisted feature schema.
+
+PHASE 4 — RDKit SA SCORE: Fix packaging of official RDKit
+`Contrib/SA_Score/fpscores.pkl.gz` in source, PyInstaller and installed
+Tauri sidecar. Verify provenance/license/SHA-256; do not unpickle
+untrusted input. Fail packaging if the file is absent. Do not silently
+change/degrade the algorithm. Test reference molecules, batch and
+invalid SMILES on installed Windows app.
+
+PHASE 5 — MEEKO: Wire `allow_bad_res` from UI to API/engine/campaign
+path. Make it opt-in and OFF by default. Keep chain/altloc options.
+Report every removed residue/atom; warn if near binding site; require
+confirmation. Never overwrite original PDB. Add tests for A:972, A:973,
+A:976, A:992, A:1014 and edge cases.
+
+PHASE 6 — AUTO GRID: Define valid auto sources (co-crystal/reference
+ligand, known ligand coordinates, selected residues, documented pocket
+detector). Never call protein centroid a binding site for arbitrary apo
+PDB. Preview center, XYZ size, margin, Å units, chain, source, method,
+confidence and atom coverage. Preserve manual override, ambiguity
+confirmation, GridBoxViewer sync and run provenance.
+
+PHASE 7 — PK/PD STAGE 4: Identify exact Stage-4 card and reproduce with
+fixture/user data. Trace raw API JSON to traces. Validate
+concentration-time axis/time units/model/series/scale; for sensitivity
+tornado map parameter to Y and signed effect/elasticity to X with
+correct zero baseline and ranking. Do not fabricate values or recompute
+science in UI. Test all model families, empty/single series, nulls,
+units, dose events, sorting. Document chart contract.
+
+PHASE 8 — WORKFLOW VISUALIZATION/DOWNLOAD: Show result cards under
+producing calculations; generic Visualization contains only
+unowned/independent charts and cross-workflow comparisons. The same
+chart type may occur in multiple workflows with different context. Each
+artifact has run/job, dataset/model, filename, MIME, size, SHA-256 and
+timestamp. After fetch and digest verification, perform a real browser
+download or Tauri save dialog: status text alone is not a download.
+Sanitize filename, revoke Blob URLs, handle mismatches, log audit.
+End-to-end test click-to-file and Windows/Tauri paths.
+
+PHASE 9 — BULK DELETE: Define lifecycle/dependencies for datasets,
+analysis results, jobs, artifacts, models and source files. Add GUI
+selection, filtered select-all, selected count, confirmation and results
+summary. Add validated, idempotent bulk API with transaction/rollback or
+explicit per-ID outcomes. Prefer recoverable soft delete. No unintended
+cascade. Test mixed IDs, dependencies, limits, concurrency, restore and
+partial failure.
+
+PHASE 10 — UNINSTALL: Modify active Tauri NSIS and WiX/MSI, not retired
+Inno Setup. Preserve user data by default. Offer opt-in deletion naming
+exact PharmaML-owned folders/registry keys. Upgrade must preserve data.
+Test silent and interactive uninstall, keep/delete, locked files,
+Unicode profile paths and no cross-user deletion on disposable Windows
+runners.
+
+PHASE 11 — UI: Add accessible Back-to-Top per workflow, scroll
+threshold, reduced motion and sticky header safe. Find the actual
+tracked SVG; extract tokens and states, never invent missing reference.
+Preserve Light/Dark/System and accessible chart palette. Extend
+SuggestedValueInput with dropdown presets plus free typing; cover
+Generative AI Stage 3. Improve Resource Monitor hierarchy/meters using
+real CPU/RAM/process/disk values, units, last-updated and honest GPU
+state; preserve move/resize/keyboard/polling behavior.
+
+PHASE 12 — LIBRARIES: Reuse
+NumPy/pandas/SciPy/scikit-learn/matplotlib/PyTorch. Evaluate Polars and
+Numba only as optional extras after workload benchmarks; statsmodels
+optional for inferential statistics. CVXPY only for real constrained
+optimization and license/solver review. Do not add arch, PyPortfolioOpt
+or vectorbt to core; they target finance/econometrics. Reuse existing
+XGBoost/LightGBM/CatBoost; ensure one thread policy. New dependencies
+need lazy import, optional extra, license/SBOM and Windows packaging
+tests.
+
+PHASE 13 — DISTRIBUTIONS: Add Normal, Student t, Chi-square, F,
+Binomial, Poisson, Uniform, Exponential and Log-normal via scipy.stats.
+Provide valid parameters/support, PDF or PMF, CDF, PPF/quantile, seeded
+random sampling and plots. Distinguish discrete mass from continuous
+density.
+
+PHASE 14 — CLEANING/SAMPLING: Cleaning operations: rename, duplicates,
+range, missing, outliers, reverse/recode, dummy encoding, score scaling.
+All operations preview/dry-run, preserve raw source, register derived
+dataset, report changed/dropped rows/reasons and support undo. Fit
+transforms only within training folds. Separate probability sampling
+(simple random, systematic, stratified, cluster, multistage) from
+non-probability sampling (convenience, snowball, quota, purposive).
+Preserve weights/inclusion probabilities/strata/cluster IDs; do not
+confuse sampling with model splits.
+
+PHASE 15 — ALGORITHMS/DL: Categorize supervised classification,
+regression, unsupervised clustering, dimensionality reduction, anomaly,
+RL and evolutionary optimization. Include applicable requested
+algorithms only after auditing current catalog: logistic/linear
+regression, trees/forests, SVM/SVR, XGBoost, AdaBoost, gradient
+boosting, Naive Bayes, KNN, K-Means/K-Means++, hierarchical, DBSCAN,
+MeanShift, spectral, PCA, t-SNE, Isolation Forest, MLP, CNN, RNN, LSTM,
+Transformer, Autoencoder, GAN, Diffusion, GNN, Q-learning, SARSA, DQN,
+policy gradient, actor-critic, GA. MDP is a framework; clustering is
+unsupervised; t-SNE is visualization; GAN/Diffusion are generative.
+Reuse current engines.
+
+PHASE 16 — BACTERIOLOGY/AMR: Audit existing `api/routes/amr.py` and
+`frontend/src/features/bacteriology/`; do not create duplicate
+workspace. Cover taxonomy, isolates, antibiotics, AST/MIC, breakpoint
+interpretation, resistance phenotype, genomics, surveillance, AMR ML and
+reports. Keep EUCAST/CLSI/FDA separate and versioned; EUCAST I =
+Susceptible, Increased Exposure. Raw MIC/zone immutable. Missing
+breakpoint is uninterpretable; absence of gene is not susceptible.
+MDR/XDR/PDR organism-specific and coverage-aware; incomplete AST cannot
+yield PDR. Keep phenotype/genotype separate.
+AMRFinderPlus/ResFinder/CARD-RGI optional adapters subject to license.
+FASTQ only if validated pipeline. ML split by
+isolate/patient/clone/site/time with leakage controls, calibration,
+uncertainty and applicability domain. Research/education only, not
+diagnostics or prescribing. Validate uploads/archive security.
+
+PHASE 17 — UI/UX ECOSYSTEM: shadcn/Radix and existing Motion remain
+primary. mapcn only for actual AMR maps. Uiverse/React Bits/Motion
+Primitives/Anime.js/21st.dev/Aceternity/Magic UI as selected
+references/components, not parallel app frameworks. Spline/liquid-glass
+only optional marketing/onboarding, lazy-loaded with fallback. Open
+Peeps/3dicons/unDraw for non-scientific illustrations after asset
+license review. getdesign.md/Refero/Mobbin/Httpster/Land-book/Component
+Gallery are research sources, not permission to copy proprietary assets.
+Check a11y, reduced motion, offline behavior, WebView2, size,
+maintenance and license.
+
+PHASE 18 — SECURITY/RELEASE: Run tests after every phase, then full
+bounded suite. Run ruff, mypy, tsc, Vitest, API, doctests, scientific
+fixtures, E2E/browser, packaging and security scans. Use GitHub Actions
+for Windows build, Tauri, sidecar, EXE/MSI, install/uninstall/upgrade
+and hashes. GPU PASS requires GPU hardware/self-hosted runner; no-GPU
+hosted runners only test honest unavailable behavior. Consumer Windows
+manual tests and code signing remain blocked until evidence/certificate
+exists. Update version carriers, changelog, manifests, checksums and
+SBOM consistently. Do not publish without authorization.
+
+PHASE 19 — FINAL DOCUMENTATION: Deliver R01-R25 traceability,
+architecture/data-flow and ADRs, source changes/migrations, test
+commands/counts/exit codes, Action URLs/run IDs, Windows install
+evidence, dependency/license/SBOM changes, updated
+reports/worklog/skills and draft release notes.
+
+STATUS RULES: PASS only when implemented and acceptance tests executed.
+PARTIAL if implementation or acceptance incomplete. FAIL if verified
+defect/regression. BLOCKED if required
+environment/permission/GPU/certificate unavailable. NOT TESTED if not
+executed. NOT APPLICABLE only with explanation/evidence. No phase moves
+to GO until its gate passes or an explicit blocker is documented.
+
+۱۸. وضعیت پایان کار و شواهد تحویل
+
+  ------------------------------------------------------------------------
+  Status       تعریف
+  ------------ -----------------------------------------------------------
+  PASS         پیاده‌سازی و تمام تست‌های پذیرش مرتبط اجرا و موفق شده‌اند.
+
+  PARTIAL      بخش‌هایی پیاده شده، ولی یک یا چند معیار پذیرش باقی مانده.
+
+  FAIL         نقص بازتولید شده یا regression وجود دارد.
+
+  BLOCKED      محیط/دسترسی/سخت‌افزار/گواهی/مجوز لازم موجود نیست.
+
+  NOT TESTED   آزمون اجرا نشده و نباید PASS تلقی شود.
+
+  NOT          با شواهد توضیح داده شده چرا مورد به محصول مربوط نیست.
+  APPLICABLE   
+  ------------------------------------------------------------------------
+
+تحویل نهایی باید شامل R01–R25 traceability، commit/Actions URLs، دستور
+تست و exit code، screenshots برای جریان‌های بحرانی، ADR/migration،
+تغییرات dependency/license/SBOM، known blockers و draft release notes
+باشد.
+
+۱۹. لینک‌های GitHub پروژه
+
+Repository: https://github.com/MrMMA2004/pharma-ml-toolkit — main branch
+
+Latest audited commit:
+https://github.com/MrMMA2004/pharma-ml-toolkit/commit/9bc2ddec09d89a95f197d19f357eeb85c0f767a4
+— r410 evidence
+
+Actions: https://github.com/MrMMA2004/pharma-ml-toolkit/actions — CI,
+Windows and security workflows
+
+Releases: https://github.com/MrMMA2004/pharma-ml-toolkit/releases —
+source version and release version differ
+
+پایان سند — این Master Prompt باید مرحله‌به‌مرحله اجرا شود؛ هیچ قابلیت یا
+تستی بدون شواهد نباید PASS اعلام شود.

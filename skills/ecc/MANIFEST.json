@@ -1,0 +1,5939 @@
+{
+ "upstream": {
+  "repository": "https://github.com/affaan-m/ECC",
+  "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+  "commit_date": "2026-11-19T20:13:45-05:00",
+  "import_date": "2026-12-01",
+  "imported_by": "part23 Stage E (\u00a78.1) \u2014 the PharmaML repository ECC import",
+  "license": "MIT \u2014 preserved verbatim at skills/ecc/LICENSE (Copyright (c) 2026 Affaan Mustafa)",
+  "license_sha256": "326146379f01bb137c0a5d3c54770c1aa31076705c8b88a7f6b26a460f6221b2"
+ },
+ "skill_count": 328,
+ "file_count": 660,
+ "skills": [
+  {
+   "name": "accessibility",
+   "upstream_path": "skills/accessibility",
+   "local_path": "skills/ecc/accessibility",
+   "skill_sha256": "6b6622a9863ded2e7b208c604aa67df2007d6a5e18ec6f4e8898a357f69cf653",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "09910fdadf0d7e6ce8a40708f02909491b22a1964aa5f71f7fa3258921c6d300",
+     "bytes": 7104
+    }
+   ]
+  },
+  {
+   "name": "agent-architecture-audit",
+   "upstream_path": "skills/agent-architecture-audit",
+   "local_path": "skills/ecc/agent-architecture-audit",
+   "skill_sha256": "58b6a9b5f260d1b3f80684afaa417a53d8d5bcbb47e247e10c6fb3d278b5758f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "64f57e232c3533877403703bc95b3c75df9de23f657899a306f13c703009ff57",
+     "bytes": 10278
+    }
+   ]
+  },
+  {
+   "name": "agent-eval",
+   "upstream_path": "skills/agent-eval",
+   "local_path": "skills/ecc/agent-eval",
+   "skill_sha256": "867f47401194d0161fe8e76d73e5d4c2fd212deb2d851f2db9846c80214a67f9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "57fa683e356b6f5612bc6d7dc101ae39c126e6edf9a48f4ec53afea3e80d7e5d",
+     "bytes": 4696
+    }
+   ]
+  },
+  {
+   "name": "agent-harness-construction",
+   "upstream_path": "skills/agent-harness-construction",
+   "local_path": "skills/ecc/agent-harness-construction",
+   "skill_sha256": "382f7c5dcc976b813defe94f16add9a87dda3d83db58f6800ba7e101c7f41014",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6d79c5a080cc6ed4cc11782da08a875e208da3b13eb43d9e7574bf4879ce5541",
+     "bytes": 3438
+    }
+   ]
+  },
+  {
+   "name": "agent-introspection-debugging",
+   "upstream_path": "skills/agent-introspection-debugging",
+   "local_path": "skills/ecc/agent-introspection-debugging",
+   "skill_sha256": "9b3f268344cb180320e17a5e1e26cc5eef436034b6e5da667d18a922868caf03",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "0cdbfe3c822ff50d21df8cd0e20c72407a6f5658089edc0e96e79a03927cb956",
+     "bytes": 5627
+    }
+   ]
+  },
+  {
+   "name": "agent-payment-x402",
+   "upstream_path": "skills/agent-payment-x402",
+   "local_path": "skills/ecc/agent-payment-x402",
+   "skill_sha256": "0e5059fe722d8dfdc4987d639cb25bb74b151a54a2289e656c5c1d04a0fa38bc",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "dcd0cb5fa77eea493324c2321026132384282f211f076e1b81a345bf1c471e69",
+     "bytes": 36610
+    }
+   ]
+  },
+  {
+   "name": "agent-runtime-gateway-smoke-test",
+   "upstream_path": "skills/agent-runtime-gateway-smoke-test",
+   "local_path": "skills/ecc/agent-runtime-gateway-smoke-test",
+   "skill_sha256": "71d403868c9c2bb973a49ad7117b83e1de3e1d8aa61d1d3f9fddcede8ab00191",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "69c3a3825244aed5b5d3b2de517185f9cf0adfc3db83b128049440a626f2ddbf",
+     "bytes": 5556
+    }
+   ]
+  },
+  {
+   "name": "agent-security-hardening",
+   "upstream_path": "skills/agent-security-hardening",
+   "local_path": "skills/ecc/agent-security-hardening",
+   "skill_sha256": "257b725180739ca5fc6ab837a0111852c6d9ac56889b6a916d9f1fa3d44c9544",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "0e0895ada90aa8fa085e4257961ebe15f2dff43b843785b1533d4c731186ad81",
+     "bytes": 10678
+    }
+   ]
+  },
+  {
+   "name": "agent-self-evaluation",
+   "upstream_path": "skills/agent-self-evaluation",
+   "local_path": "skills/ecc/agent-self-evaluation",
+   "skill_sha256": "127cc900a982e2417ee388ed7edfe7aaeadd1764bb9867839d08ba6f29f464ca",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ae77c0c905720f86a83edbe95659e893904b2f68f1a0972d429ba344eb89618f",
+     "bytes": 8303
+    },
+    {
+     "path": "examples/high-score-example.md",
+     "sha256": "59467219aaaa41365953f904d7ffebb46b55c13d497e3646b0561a9ef5f56b0e",
+     "bytes": 3545
+    },
+    {
+     "path": "examples/low-score-example.md",
+     "sha256": "ee286d3adcbab489c5f277ae094a25e38e9401dc01b6c39987c3f5bf3b61706e",
+     "bytes": 3702
+    },
+    {
+     "path": "references/evaluation-criteria.md",
+     "sha256": "d1ccdbc90dfe2485a42e7aef2f06b71506dca3010da1ea8765382b8f038f7c61",
+     "bytes": 5820
+    },
+    {
+     "path": "references/hook-integration.md",
+     "sha256": "65888876994a12410c17723ca768f6715cb33a8ad963264a7caef67e3ef2fa8a",
+     "bytes": 2500
+    },
+    {
+     "path": "scripts/evaluate.py",
+     "sha256": "04b2a9460a7baba2a8d86993c8aecb068380ee72c5de8ca07d996c4055dcaf5c",
+     "bytes": 15334
+    },
+    {
+     "path": "templates/evaluation-report.md",
+     "sha256": "5fc8a0820de9bc74e0a1470e55aaa50b3957aa1b0f947c4b458213b8e39fedbe",
+     "bytes": 3485
+    }
+   ]
+  },
+  {
+   "name": "agent-sort",
+   "upstream_path": "skills/agent-sort",
+   "local_path": "skills/ecc/agent-sort",
+   "skill_sha256": "4acf1f352b51b03002644b3d0c73174c430031e25bb08f21bad8f080d047c25d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "5847fc20cf0fd0d00c0c2dbacca03472c5a43af429978cf874dd41ecc144dc53",
+     "bytes": 5922
+    }
+   ]
+  },
+  {
+   "name": "agentic-engineering",
+   "upstream_path": "skills/agentic-engineering",
+   "local_path": "skills/ecc/agentic-engineering",
+   "skill_sha256": "d688fdda4f781fc7f8cf6a05722bf0a544b44fedfea6a2a2157b9fd47f1c5ee3",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c626eb66387447af2878a686977e3e95476fe441a46dcab82f3163d7f8e2b66d",
+     "bytes": 5527
+    }
+   ]
+  },
+  {
+   "name": "agentic-os",
+   "upstream_path": "skills/agentic-os",
+   "local_path": "skills/ecc/agentic-os",
+   "skill_sha256": "38b925a3937bd34d032c3bca0c63b3e1f255fa703c75f30b61d2127e61ebd69d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e1d1207353652456ac84a821e5522def1d108677318630af4fd7ac16735b5c04",
+     "bytes": 12349
+    }
+   ]
+  },
+  {
+   "name": "ai-first-engineering",
+   "upstream_path": "skills/ai-first-engineering",
+   "local_path": "skills/ecc/ai-first-engineering",
+   "skill_sha256": "a206ca1f3bd3431af1709414b0b84cefb39c3ca185649e622442a58f05e207d4",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "114913bdcb6127392df56d96f7f1312f36c74d69c278dece6d377b9bd92123a5",
+     "bytes": 1454
+    }
+   ]
+  },
+  {
+   "name": "ai-regression-testing",
+   "upstream_path": "skills/ai-regression-testing",
+   "local_path": "skills/ecc/ai-regression-testing",
+   "skill_sha256": "64ebb62a9a64069b3bf0dd28739d4f639a7efc73ea3d2d6b1cf019592a1ffceb",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "83f2f5c4083af5762dd658f742d4a390eb3a6f969d835f69e8f47efba296c127",
+     "bytes": 11659
+    }
+   ]
+  },
+  {
+   "name": "android-clean-architecture",
+   "upstream_path": "skills/android-clean-architecture",
+   "local_path": "skills/ecc/android-clean-architecture",
+   "skill_sha256": "a5eb8cb4e4d53bf0c87c17cf72821f4fe6559def3a5301ba6367ff3e8e3593a4",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "20cbb9d7778462c549ccd32c830c0004fc7b92cfa009db99900d773373115f12",
+     "bytes": 8887
+    }
+   ]
+  },
+  {
+   "name": "angular-developer",
+   "upstream_path": "skills/angular-developer",
+   "local_path": "skills/ecc/angular-developer",
+   "skill_sha256": "b7fb661c585de5686f6695c6e160989a2d3df0fd526cc97c4bb13ba26a86be39",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "28ee37a8cf63add48fffc7c8676c6368aee35f3042525e79769b5a3d4e01aed1",
+     "bytes": 11021
+    },
+    {
+     "path": "references/angular-animations.md",
+     "sha256": "0361278cabc4925807c8a93ebce717f1c8d52d553870ddd8634b1075b0395dbc",
+     "bytes": 3955
+    },
+    {
+     "path": "references/angular-aria.md",
+     "sha256": "96daed398824f2947c5f4221065cdeabf82ac020874f99cb4338e5e84cd96aa1",
+     "bytes": 12642
+    },
+    {
+     "path": "references/cli.md",
+     "sha256": "b7a5f9f85125659966fe087b623939fe2b89ea5d7cdf53265476adf1666e37d9",
+     "bytes": 3714
+    },
+    {
+     "path": "references/component-harnesses.md",
+     "sha256": "ffa4258a4877fe4e200c2fca5eb65507dafc85296e2861ba420765f43cd98d16",
+     "bytes": 2903
+    },
+    {
+     "path": "references/component-styling.md",
+     "sha256": "de3351fdb72174361c6eee150940193f20d148afaceab0f22107758a3cb2d787",
+     "bytes": 2531
+    },
+    {
+     "path": "references/components.md",
+     "sha256": "dbfb520f2dddd017acb617369c45544374440fcb0b178d9648fab7ada0178468",
+     "bytes": 3422
+    },
+    {
+     "path": "references/creating-services.md",
+     "sha256": "9b0d8b6d627ec33e5957638049877eac655cd31444cd4afa440597e191e4cb94",
+     "bytes": 2700
+    },
+    {
+     "path": "references/data-resolvers.md",
+     "sha256": "0a6eb7ee89b29d1766941ed88881803b32870e705f2e438a7cae1c4e59ed8289",
+     "bytes": 1587
+    },
+    {
+     "path": "references/define-routes.md",
+     "sha256": "1288b38bad6cc9749e9d0fd35a294771ea2181dd712bfc2887d80e8b40fab7e6",
+     "bytes": 1727
+    },
+    {
+     "path": "references/defining-providers.md",
+     "sha256": "e654c23a080c642cf7031b5cc5de1101b8c75030c15256f7e3b81b0336953c6d",
+     "bytes": 2256
+    },
+    {
+     "path": "references/di-fundamentals.md",
+     "sha256": "45d4431765c46d7492d1daeb2de2aecc326e3255518e95b7b8303e259a4d8a64",
+     "bytes": 3594
+    },
+    {
+     "path": "references/e2e-testing.md",
+     "sha256": "50aa1fa9a832666407b66c524ffc05fb2fe8e7063300fb26e304dc278cb907fc",
+     "bytes": 1904
+    },
+    {
+     "path": "references/effects.md",
+     "sha256": "c06ad02460be7f57d024bb8e263a3390e72059815879bf6bcd0583e510a2b4ad",
+     "bytes": 2758
+    },
+    {
+     "path": "references/hierarchical-injectors.md",
+     "sha256": "05546d8043b93a2ab8deccdc2bd9c1704350883107701139e790ff8adb0f626a",
+     "bytes": 2091
+    },
+    {
+     "path": "references/host-elements.md",
+     "sha256": "b898bab74d518feba3c527dbf9694abe6d3ec7bfa44d81b34cff119016984080",
+     "bytes": 2114
+    },
+    {
+     "path": "references/injection-context.md",
+     "sha256": "0ab76274d761da9c8ad5d789be2a4b4158d637f06074908d6fb4540cb8f45a34",
+     "bytes": 1927
+    },
+    {
+     "path": "references/inputs.md",
+     "sha256": "229a6e37f7006a6f3426cc2bc42baa67ecbbab77c343d141e44b10c1bb11de09",
+     "bytes": 2445
+    },
+    {
+     "path": "references/linked-signal.md",
+     "sha256": "4971692a36c4d470b5c8efec1a8106418ac28cdc33601e554ecff9dded95d289",
+     "bytes": 2584
+    },
+    {
+     "path": "references/loading-strategies.md",
+     "sha256": "fa82c48573532a7f5e3ccf7eaa50dc7a2db1f23a8599638d9c18e023dbd73e2f",
+     "bytes": 1457
+    },
+    {
+     "path": "references/mcp.md",
+     "sha256": "7197d06d79bb57084a5c4ff203ddf9d86a30116dddb103b9d4fc138bf2dd8cb1",
+     "bytes": 4079
+    },
+    {
+     "path": "references/navigate-to-routes.md",
+     "sha256": "ea3c3d53b5db47b4f8d8b05124330e72bea92fc908d42c06aa7edb9e652b425e",
+     "bytes": 1639
+    },
+    {
+     "path": "references/outputs.md",
+     "sha256": "a191f8982d9ac6868023d56c887f362052c4fccc70a89adc8a6bc546f851e5dc",
+     "bytes": 2604
+    },
+    {
+     "path": "references/reactive-forms.md",
+     "sha256": "e71118562247c94141dfaca74efd246e38226bf26ffedbd7f3337f1866113283",
+     "bytes": 3561
+    },
+    {
+     "path": "references/rendering-strategies.md",
+     "sha256": "329aa9aa35c85dd2048c899f26025439d3b0244067dbb508e724d291fdad7c97",
+     "bytes": 1828
+    },
+    {
+     "path": "references/resource.md",
+     "sha256": "ff03e5f21219cb0cb6e8ea9fe3c47ead2308471a15a925cbcaf051473669c40c",
+     "bytes": 2714
+    },
+    {
+     "path": "references/route-animations.md",
+     "sha256": "eda1452f85ce05f3f28753cc77cd8c31c7a52515d7ccebbb35de0ec1e3beb374",
+     "bytes": 1688
+    },
+    {
+     "path": "references/route-guards.md",
+     "sha256": "491a93cb49fbcba04f7e8ffcd0f784fce7319ca3e2fe393c553f3d683a68424c",
+     "bytes": 1397
+    },
+    {
+     "path": "references/router-lifecycle.md",
+     "sha256": "4abc8cb8dfeb2e9f57dc11c117d5f4a5b756b39dc076910d9ced9da640effc2d",
+     "bytes": 1534
+    },
+    {
+     "path": "references/router-testing.md",
+     "sha256": "42bdaa9ac7d523093fb44ab945f3235ff72715ac4faeb99176bb0ae2fc406213",
+     "bytes": 3840
+    },
+    {
+     "path": "references/show-routes-with-outlets.md",
+     "sha256": "43a2ed62ea2edafa8569bf7045f20928110f8f844d5890bfb6a2f2dde45e754b",
+     "bytes": 1672
+    },
+    {
+     "path": "references/signal-forms.md",
+     "sha256": "7ff19051876697eeb43058fb52ab01ec9bc6bd486fd8674be723978dcde16b90",
+     "bytes": 24203
+    },
+    {
+     "path": "references/signals-overview.md",
+     "sha256": "f0a4d5fe4a88a3f06d81683cedddf1b65ee1c771ef3eaaec4ff1ca5d804e45a3",
+     "bytes": 2841
+    },
+    {
+     "path": "references/tailwind-css.md",
+     "sha256": "bdb952d0dd2d415560a796ecaf843cacff5ac20d8ef961eaaf75656fef9b9263",
+     "bytes": 1868
+    },
+    {
+     "path": "references/template-driven-forms.md",
+     "sha256": "52e83e576b0c6dc05f854e903c4cfda1222bcd55c50ddee07344d1e53d02c1df",
+     "bytes": 3752
+    },
+    {
+     "path": "references/testing-fundamentals.md",
+     "sha256": "94fe1a3b42f4cc299d71d3dcc12190485913bba00fc1d0757097c91306084356",
+     "bytes": 2640
+    }
+   ]
+  },
+  {
+   "name": "api-connector-builder",
+   "upstream_path": "skills/api-connector-builder",
+   "local_path": "skills/ecc/api-connector-builder",
+   "skill_sha256": "00c4cc54f8a3f142522355966d4059c55692041f937663cdfbaabeafc8f50648",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "00a0d01e234f213d343f0040bbebd56e042978768ce5bb7117776a75bd9547e8",
+     "bytes": 2664
+    }
+   ]
+  },
+  {
+   "name": "api-design",
+   "upstream_path": "skills/api-design",
+   "local_path": "skills/ecc/api-design",
+   "skill_sha256": "0aef4813900d15d454c4d9a7097f508c0c5f82b5547b5d3b6600f1f25a2d0ff3",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "250e464413a13c0eb93cc73447b423df1f9aa8e4f80e5e68c41f895b2c33e352",
+     "bytes": 13224
+    }
+   ]
+  },
+  {
+   "name": "architecture-decision-records",
+   "upstream_path": "skills/architecture-decision-records",
+   "local_path": "skills/ecc/architecture-decision-records",
+   "skill_sha256": "8ee61bfeccf0612b4946d72bf897d43a35e62b30b5d87c095a5d9bea5659c7df",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "263b20e81801aa5fa7e75eaec6c38345c0ac028ca0edbd67b1b9071c5fcbe11f",
+     "bytes": 7182
+    }
+   ]
+  },
+  {
+   "name": "article-writing",
+   "upstream_path": "skills/article-writing",
+   "local_path": "skills/ecc/article-writing",
+   "skill_sha256": "30fc8e212cbd8dda168698707b65df35d1ac9fe8bb14785c697bbf070014489b",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "4aa61709450a2148ef4036896d870da748e93ad68528bb7679b74f3597ffb021",
+     "bytes": 2926
+    }
+   ]
+  },
+  {
+   "name": "automation-audit-ops",
+   "upstream_path": "skills/automation-audit-ops",
+   "local_path": "skills/ecc/automation-audit-ops",
+   "skill_sha256": "b362e6315542341083cf1f1537c1f05b008543e2dcb2a77efe9198e0edd6d813",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "71aa878fd06ef02f0c8ca50eaaee0ec45995981d769d8701806b9b83ca8a2f2c",
+     "bytes": 4167
+    }
+   ]
+  },
+  {
+   "name": "autonomous-agent-harness",
+   "upstream_path": "skills/autonomous-agent-harness",
+   "local_path": "skills/ecc/autonomous-agent-harness",
+   "skill_sha256": "ec12e20a8ffe5d8ebd24e29b3ed7dc8ece08b0590d37369fdd98fe7cbd1a470b",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "74afde3fa6e8423bdbf43f53b24c7b4a8b441648a1ad8f23953dc6eba3378409",
+     "bytes": 12864
+    }
+   ]
+  },
+  {
+   "name": "autonomous-loops",
+   "upstream_path": "skills/autonomous-loops",
+   "local_path": "skills/ecc/autonomous-loops",
+   "skill_sha256": "4ae650cc1e8101e5056565d2aa5606490ec7dabfdfc3a118e5bedb51aae6a453",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "8ea5ee2cab40ca2c5c5ea606f5927b6139b04acddc4f00c5883c12e1f512cc40",
+     "bytes": 25314
+    }
+   ]
+  },
+  {
+   "name": "backend-patterns",
+   "upstream_path": "skills/backend-patterns",
+   "local_path": "skills/ecc/backend-patterns",
+   "skill_sha256": "d75c9b64fe9162666f6dc5b519982d41a73a5f217a479c5fecc86acc6f2e5263",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9b983d0297a983110fdfda8dce55d19b750ca3e53ef155d75a3eff740d3874b8",
+     "bytes": 13349
+    }
+   ]
+  },
+  {
+   "name": "benchmark",
+   "upstream_path": "skills/benchmark",
+   "local_path": "skills/ecc/benchmark",
+   "skill_sha256": "76cdd69cdf2bc97350b92df3b0d3e73d46d8494df8550d70d5c4a831332b4b20",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "58e34c3ccf60ee5155e3db74357b73770015a7aad3594649b6758ba8375ab6ff",
+     "bytes": 2630
+    }
+   ]
+  },
+  {
+   "name": "benchmark-methodology",
+   "upstream_path": "skills/benchmark-methodology",
+   "local_path": "skills/ecc/benchmark-methodology",
+   "skill_sha256": "a3319d4dbcd8185cb845546d03624f52b544242cfd051bacf38fd57002f988c3",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "f24585262b9c3e106dc27d45f75c4b965501680a16ff6dc5a9995a53322549df",
+     "bytes": 9942
+    }
+   ]
+  },
+  {
+   "name": "benchmark-optimization-loop",
+   "upstream_path": "skills/benchmark-optimization-loop",
+   "local_path": "skills/ecc/benchmark-optimization-loop",
+   "skill_sha256": "368f8e3fad266264168781af2f4b91348b817edf148927b9d7d7eea0c25fc392",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "b179eaae200cffb54eaa5ce7f2a0f21eaca081e76373248ed1f0e666b7def0bd",
+     "bytes": 8050
+    },
+    {
+     "path": "references/sources.md",
+     "sha256": "64889bf5b96207ed5ea40245540025572245ce561b863e92a884256d5862879a",
+     "bytes": 2017
+    }
+   ]
+  },
+  {
+   "name": "bengali-nlp",
+   "upstream_path": "skills/bengali-nlp",
+   "local_path": "skills/ecc/bengali-nlp",
+   "skill_sha256": "eff93243abd8d8919b74856d105507c63a9513bc094884a58a7b8d0efe435d52",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "7080235437516fbc227f759aac138219e85c95e8ce271187c3c978e51b094bde",
+     "bytes": 16109
+    }
+   ]
+  },
+  {
+   "name": "blender-motion-state-inspection",
+   "upstream_path": "skills/blender-motion-state-inspection",
+   "local_path": "skills/ecc/blender-motion-state-inspection",
+   "skill_sha256": "ad537564741bb999708ac55216d6a366881111f1fe4fb37e67b906b219168d5a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "85f6ad9b0a54de1e4f6ff93ae0d681da25ffcdfe1fc67b9e3261fe1b6da11ee5",
+     "bytes": 8124
+    }
+   ]
+  },
+  {
+   "name": "blueprint",
+   "upstream_path": "skills/blueprint",
+   "local_path": "skills/ecc/blueprint",
+   "skill_sha256": "0221125e336958bd4e82a3203429910a69b67ddc6f130edc3beb52c73fc74990",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "878eae8ed0ea4d46d21c8f88d471f6ffce7b0815202a43501060a163e7f446f3",
+     "bytes": 5153
+    }
+   ]
+  },
+  {
+   "name": "brand-discovery",
+   "upstream_path": "skills/brand-discovery",
+   "local_path": "skills/ecc/brand-discovery",
+   "skill_sha256": "c232f3a9080581f568b82ca72260ed2650377f73ca68d9777dca85953116b5ef",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e6b9999ef722a42e0a01cd663072608609f69acc6bfd558fa3d4a14fcc3650b9",
+     "bytes": 7550
+    },
+    {
+     "path": "references/10_purpose-why.md",
+     "sha256": "d70beb1dcf73512e235a377c59ca43f544de084dd555701f99a65574b17939ea",
+     "bytes": 1179
+    },
+    {
+     "path": "references/20_positioning.md",
+     "sha256": "50e2c71b8b4d6a44d59b45609c06aa258f6c16871a4d2a184f68983433e954c4",
+     "bytes": 1481
+    },
+    {
+     "path": "references/30_audience-niche.md",
+     "sha256": "189e8d41d08df421fa5bad5d15e814334dc8fe706255701b277e258100b6007d",
+     "bytes": 1496
+    },
+    {
+     "path": "references/40_personality-archetype.md",
+     "sha256": "58b04b09cf1e206d1240fc01d8c77c22fcc9b9c0d8ef326ad418476589072182",
+     "bytes": 1925
+    },
+    {
+     "path": "references/50_voice-tone.md",
+     "sha256": "cf69dc9573ed00561cfb8e7e489450ae644b90703a2d9315b77d8629af69bde3",
+     "bytes": 1767
+    },
+    {
+     "path": "references/60_narrative-story.md",
+     "sha256": "46a6184f00ffa8d6900d59d58164f5e767012bc12dd67dc2b2ba53976d6811b9",
+     "bytes": 1560
+    },
+    {
+     "path": "references/70_founder-tension.md",
+     "sha256": "88e7149f2ace5d3f726d33e5fb7ca2caddb7e3301574e849517e16277590ab39",
+     "bytes": 1517
+    },
+    {
+     "path": "references/90_SYNTHESIS.md",
+     "sha256": "04d0215bb054685ab8f6956f8369a7eb9d39e16acd1f7ae5ffe46725f2c00c61",
+     "bytes": 3063
+    }
+   ]
+  },
+  {
+   "name": "brand-voice",
+   "upstream_path": "skills/brand-voice",
+   "local_path": "skills/ecc/brand-voice",
+   "skill_sha256": "cb1be05d16cd86106f2fc047b1b11167c547573f76883b91adcef61f71eae6cf",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "57c7f8440b7bd4c91c0d325640b5c6fb7a3dc7fc05595946c7bc705761a987a7",
+     "bytes": 3648
+    },
+    {
+     "path": "references/voice-profile-schema.md",
+     "sha256": "3c5c2b04fd4b68642d2d3279829541bc56d211fdefc3498e86c1486abee8261b",
+     "bytes": 1063
+    }
+   ]
+  },
+  {
+   "name": "brownfield-retrospective",
+   "upstream_path": "skills/brownfield-retrospective",
+   "local_path": "skills/ecc/brownfield-retrospective",
+   "skill_sha256": "1ef18aa168115831db94a4f1497ecc1f6c3f4dbfb6b4eb75c428f2a559971b5c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "805439bc795d40dff6bceb34da6a2ab2115badfea6c9f4729e7fe0ccda62c382",
+     "bytes": 11440
+    }
+   ]
+  },
+  {
+   "name": "browser-qa",
+   "upstream_path": "skills/browser-qa",
+   "local_path": "skills/ecc/browser-qa",
+   "skill_sha256": "1f1ad2cb2e8dd8a098205f484c6dc51c94e9a541d83498d4c330d4b64e187de0",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6226f5fb711aca989a3c7fec9e0eeab15049741b54dc5bbe4165fc95a1e1d967",
+     "bytes": 4101
+    }
+   ]
+  },
+  {
+   "name": "bun-runtime",
+   "upstream_path": "skills/bun-runtime",
+   "local_path": "skills/ecc/bun-runtime",
+   "skill_sha256": "1c226f5af510559bd6ceb0434d4a1948d4259cb49f57f3ecf4aee2d90515d486",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "fc0ff230f098d3537c5a6c6fa0466a4d3cc20c3a903cee40c774713fb52aa61f",
+     "bytes": 5755
+    }
+   ]
+  },
+  {
+   "name": "canary-watch",
+   "upstream_path": "skills/canary-watch",
+   "local_path": "skills/ecc/canary-watch",
+   "skill_sha256": "2c2ac11171a37207e959b488b50cedb6194bf1c98f65cee59b658719342a8d00",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e0c1dbbacd42e8e001a3d06cc79907329407d374ffec7f64655b2fc9e180d09d",
+     "bytes": 3115
+    }
+   ]
+  },
+  {
+   "name": "carrier-relationship-management",
+   "upstream_path": "skills/carrier-relationship-management",
+   "local_path": "skills/ecc/carrier-relationship-management",
+   "skill_sha256": "3872dc6ecad46a7edee3b83b4c3c86564cd69b54468f9d2cc077fbe0960fc3e2",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e325d73fd0078a101e826a84178c87aeeb80700d037faf45cda8e9ba9e53b27e",
+     "bytes": 23645
+    }
+   ]
+  },
+  {
+   "name": "change-impact",
+   "upstream_path": "skills/change-impact",
+   "local_path": "skills/ecc/change-impact",
+   "skill_sha256": "a2aeb208464e6697183f01b09d902c5079a94357354c663038280bba501d796d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "b8d8a11417af8b84e93983a8eb682e3b9a16d04f926778eb635c96e90019bf18",
+     "bytes": 6216
+    }
+   ]
+  },
+  {
+   "name": "cisco-ios-patterns",
+   "upstream_path": "skills/cisco-ios-patterns",
+   "local_path": "skills/ecc/cisco-ios-patterns",
+   "skill_sha256": "c9c6a6a88a6cf7df4d7d77115786a3eaf7dcdfb5960de92660ec0022c34f657e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "85b6a97574cc236d4a9336b1c74b42aaf4386338417e787cbed0c88677bf1179",
+     "bytes": 5305
+    }
+   ]
+  },
+  {
+   "name": "ck",
+   "upstream_path": "skills/ck",
+   "local_path": "skills/ecc/ck",
+   "skill_sha256": "9c1a69cba38af5c32873e11be2f9daf203587cd544e0c74bce01617420290373",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "af10359be29ca95b0d22502b0f8484b149fb272f1770791682c30f8d6ae2bbc0",
+     "bytes": 5862
+    },
+    {
+     "path": "commands/forget.mjs",
+     "sha256": "3c26794114322cbe12ecd7c924447e8dda9a899db7af7e2d8267dd17a21cd0b9",
+     "bytes": 1600
+    },
+    {
+     "path": "commands/info.mjs",
+     "sha256": "f294480e80aafe155d789ab3e005891efd7aa22635f0392886c36457dd46ba75",
+     "bytes": 650
+    },
+    {
+     "path": "commands/init.mjs",
+     "sha256": "347bbe29846be3cd651a9ceff08ec0b3a7929c9c70cbd9ff0e23f6808202caef",
+     "bytes": 6172
+    },
+    {
+     "path": "commands/list.mjs",
+     "sha256": "93b096bacec7d1c1fa403e191f399de89a22fbebf4ddf3c599f65dc878553845",
+     "bytes": 1141
+    },
+    {
+     "path": "commands/migrate.mjs",
+     "sha256": "eadc87b15cd89273e303d6d2d77f33797e5a42a21219b0efaf0d2381b9b2adc7",
+     "bytes": 8016
+    },
+    {
+     "path": "commands/resume.mjs",
+     "sha256": "9bcf5073f23a5efcc579561f4fdb2269ac69e07d98abfb2f23e72b37abf7f65b",
+     "bytes": 967
+    },
+    {
+     "path": "commands/save.mjs",
+     "sha256": "b9eca781ee37f1c7866bb6901cf9dac6dca52d986e1b8bf19d87b0a867648729",
+     "bytes": 8853
+    },
+    {
+     "path": "commands/shared.mjs",
+     "sha256": "a4d596e8a26ee72c96d66944a344a3baca35666faa036a6eae1410bdfe0b854b",
+     "bytes": 15849
+    },
+    {
+     "path": "hooks/session-start.mjs",
+     "sha256": "3ff7266d836f45a958e77162c62e967cd3e67e374f1408a278fef29a54b0e8cb",
+     "bytes": 9466
+    }
+   ]
+  },
+  {
+   "name": "click-path-audit",
+   "upstream_path": "skills/click-path-audit",
+   "local_path": "skills/ecc/click-path-audit",
+   "skill_sha256": "76b4a910853f2fb920825a9ad8455836d65066084dffab4288b2169e8fb1dd3c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "662fc5d02483bcd8ff799d6d3109a38da673182341cfc14445e9076fcd920162",
+     "bytes": 7975
+    }
+   ]
+  },
+  {
+   "name": "clickhouse-io",
+   "upstream_path": "skills/clickhouse-io",
+   "local_path": "skills/ecc/clickhouse-io",
+   "skill_sha256": "3e7d737226488ed4206420353fb29de46120a955de28c6dbf3d740e05d75273a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9f0f2b632f3feb1bd4ca7bae119fe05454668ab763b7d3c3d304f8740b8fd415",
+     "bytes": 10731
+    }
+   ]
+  },
+  {
+   "name": "code-tour",
+   "upstream_path": "skills/code-tour",
+   "local_path": "skills/ecc/code-tour",
+   "skill_sha256": "ac209313a64fb6e4d1cb57d57c3c38bdf8cd790f09d6960db77d077d2a8a2d11",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "416c7eb9229554a1ef113bbb873ff0b260a2ad9ae6e6075a75c375955d3fcf6f",
+     "bytes": 8030
+    }
+   ]
+  },
+  {
+   "name": "codebase-onboarding",
+   "upstream_path": "skills/codebase-onboarding",
+   "local_path": "skills/ecc/codebase-onboarding",
+   "skill_sha256": "8f99f7c3d3a752a3c93e6c37a4e8aac9dc13d54e64bb861eda1377ff99eb0b29",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ef88873a4b0d0fe155c0a196ffecd5c7b5e28edd00fbbdb5c1fd2ca8fd0eb6f0",
+     "bytes": 8235
+    }
+   ]
+  },
+  {
+   "name": "codehealth-mcp",
+   "upstream_path": "skills/codehealth-mcp",
+   "local_path": "skills/ecc/codehealth-mcp",
+   "skill_sha256": "10203d3829c0911c40e34113f5cff310cab006172c286ff03a5383b978127168",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c5943c4c353b02dcd87b751de15bb087caae2f11c36e84a74e181fe2eadee394",
+     "bytes": 7463
+    }
+   ]
+  },
+  {
+   "name": "coding-standards",
+   "upstream_path": "skills/coding-standards",
+   "local_path": "skills/ecc/coding-standards",
+   "skill_sha256": "ce3b5e1f7960300fde5c126be71a0a7a345258aed9faf5d08a26eb8bb97978cc",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e80544c3d1eac5b14f22022146bd91a6b0ecc30e099cf5181894853aeb81dee1",
+     "bytes": 12866
+    }
+   ]
+  },
+  {
+   "name": "competitive-platform-analysis",
+   "upstream_path": "skills/competitive-platform-analysis",
+   "local_path": "skills/ecc/competitive-platform-analysis",
+   "skill_sha256": "dce81529b1c6f7656b80a90a17b9896594b418c5d5d2c9a3f1b3ef1d37314ebf",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9d868bf06258b7228dc9cd91fe8d0e5b3e2edfd0da5caba6366a188fc830826e",
+     "bytes": 11978
+    }
+   ]
+  },
+  {
+   "name": "competitive-report-structure",
+   "upstream_path": "skills/competitive-report-structure",
+   "local_path": "skills/ecc/competitive-report-structure",
+   "skill_sha256": "3fa3468e1db8615da35f6106c818d62f4530d858555408aa8e2b3f97792f20ae",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "316894ef4f7751ddb9defa6a9c71171e21489f4836047c1500e8102500cf6e9d",
+     "bytes": 8551
+    }
+   ]
+  },
+  {
+   "name": "compose-multiplatform-patterns",
+   "upstream_path": "skills/compose-multiplatform-patterns",
+   "local_path": "skills/ecc/compose-multiplatform-patterns",
+   "skill_sha256": "3cf8e2a6842e8aa528995a94b2ca36114fc5573b0883bcfc2237734dcaea09a8",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "37a50a5eb0a717eebac646360dbd8828f626236ec04d98d8c4a6b191a5efb0d0",
+     "bytes": 8229
+    }
+   ]
+  },
+  {
+   "name": "config-gc",
+   "upstream_path": "skills/config-gc",
+   "local_path": "skills/ecc/config-gc",
+   "skill_sha256": "43b93c638a9c6bd13c56d9007f9b498a54fed39adfc359cadbfc37e006fbc654",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e8ade5c8d48728db6c1137e4392308b6d56290a19d4f78d365122d7ab05276a1",
+     "bytes": 7942
+    }
+   ]
+  },
+  {
+   "name": "config-health",
+   "upstream_path": "skills/config-health",
+   "local_path": "skills/ecc/config-health",
+   "skill_sha256": "54b4b54886bc173513afc759bec5e248cf0cc023067f8aa444e2e1c453a8d8a9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "957ab3623e21ec827c00bff16ba02a25f6f1cd08d4942d93b4eaca062c2e0ff3",
+     "bytes": 14421
+    }
+   ]
+  },
+  {
+   "name": "configure-ecc",
+   "upstream_path": "skills/configure-ecc",
+   "local_path": "skills/ecc/configure-ecc",
+   "skill_sha256": "eab667ffdc50d82b919126ae81ce11332dd1223b58d0164eba48d154b084578b",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ad87612e3cd745332625cd707179f4e98dc78da99183640f985637022ec9d650",
+     "bytes": 7979
+    }
+   ]
+  },
+  {
+   "name": "connections-optimizer",
+   "upstream_path": "skills/connections-optimizer",
+   "local_path": "skills/ecc/connections-optimizer",
+   "skill_sha256": "1e3f3bea052e9939989afeec1ee8286377012277b60ace4a1b2b483c6ec6ebd0",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "499c7e7e361ec17afdad57b725b4d105efb21f707b5724115f71152fe1755c67",
+     "bytes": 5477
+    }
+   ]
+  },
+  {
+   "name": "content-engine",
+   "upstream_path": "skills/content-engine",
+   "local_path": "skills/ecc/content-engine",
+   "skill_sha256": "fd291ae6b09e7fc118802a9d1a47a6ea952aa1d75b27fe74271e62538c544c4a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "a1ccc0ecfe30ae53db26a73159a80ecad8c63a6a96c461a297789d889bf9ad2c",
+     "bytes": 4370
+    }
+   ]
+  },
+  {
+   "name": "content-hash-cache-pattern",
+   "upstream_path": "skills/content-hash-cache-pattern",
+   "local_path": "skills/ecc/content-hash-cache-pattern",
+   "skill_sha256": "ab52fea3f69086dd4e340938f5e45d40555bf071b0b48ec6d896ab8e946cdc39",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c0242ee2fcb5c096d0625cb6957481fce2266e92985036795f5b5c13c329d802",
+     "bytes": 5732
+    }
+   ]
+  },
+  {
+   "name": "context-and-decisions",
+   "upstream_path": "skills/context-and-decisions",
+   "local_path": "skills/ecc/context-and-decisions",
+   "skill_sha256": "2efaf9a0261f87247315f499096f92cd9059d3f9a0a1ef99fa566f3c324065a8",
+   "files": [
+    {
+     "path": "LICENSE",
+     "sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+     "bytes": 1068
+    },
+    {
+     "path": "SKILL.md",
+     "sha256": "b48edce72b47828fed94d7836237566e1b46f464050a799728b0cb7e41f11267",
+     "bytes": 8318
+    },
+    {
+     "path": "references/source.md",
+     "sha256": "8ccc04835bd5992a9fff2f8a8aa3a06d2d3a1403c510c13883da56c35fd7f06e",
+     "bytes": 770
+    },
+    {
+     "path": "templates/context.example.md",
+     "sha256": "97218e527f3b86be7423276409dd04c342c47a845df02da78ef4bbae8e02198b",
+     "bytes": 1402
+    }
+   ]
+  },
+  {
+   "name": "context-budget",
+   "upstream_path": "skills/context-budget",
+   "local_path": "skills/ecc/context-budget",
+   "skill_sha256": "2639d7c59f9b15c340754cf22011a69d493b4f28adfe83ea709460fcfa37a70d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "793d51ac6639a466213800c228189a48b102c88d7cfb5b0651baa3480a577206",
+     "bytes": 6225
+    }
+   ]
+  },
+  {
+   "name": "continuous-agent-loop",
+   "upstream_path": "skills/continuous-agent-loop",
+   "local_path": "skills/ecc/continuous-agent-loop",
+   "skill_sha256": "aea0874df50f678ecdc55a534da2eced2367d67112b58bac9a92ec1bff152cc7",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "f228cd383a9063b3a0116c5aea02565e859992f63fae5e799adf9c9e44e2454d",
+     "bytes": 1190
+    }
+   ]
+  },
+  {
+   "name": "continuous-learning",
+   "upstream_path": "skills/continuous-learning",
+   "local_path": "skills/ecc/continuous-learning",
+   "skill_sha256": "be33c757d27957f80c920fd2edd42be812bc40fe08316f7cf30a1a458b5e8c14",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "38dc4d34773cbfae6d51f1aab82b4bb6655483d5c2bef57bcb00950dff80371b",
+     "bytes": 6128
+    },
+    {
+     "path": "config.json",
+     "sha256": "5984b5959b7c388450ce3d066d55dd71eb7c339de1604e217613cd6a025110b5",
+     "bytes": 421
+    },
+    {
+     "path": "evaluate-session.sh",
+     "sha256": "3e07e0b2916fbcdd7670648548d418ee87bdce0c6548c48e298965e5db387fcd",
+     "bytes": 2391
+    }
+   ]
+  },
+  {
+   "name": "continuous-learning-v2",
+   "upstream_path": "skills/continuous-learning-v2",
+   "local_path": "skills/ecc/continuous-learning-v2",
+   "skill_sha256": "91b56f2f148251eef41502aed396a464eb7e019c7728e0fc854372f9c6f3f6ad",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "b4d5f321543ba70952a9044863e2163bd6d905bbe4226cced3b3698a473faa39",
+     "bytes": 14461
+    },
+    {
+     "path": "agents/observer-loop.sh",
+     "sha256": "a6d119252c8ff2eda7aa7b345c2254fd6bdaf14056f6b5bf54835a2738ff310d",
+     "bytes": 19899
+    },
+    {
+     "path": "agents/observer.md",
+     "sha256": "320d50ff2965efeabd6f07c2be134e11da160293e958c1bc27c309d613839ad2",
+     "bytes": 6892
+    },
+    {
+     "path": "agents/session-guardian.sh",
+     "sha256": "ee6e4c0990f8d538cae1c85aa194e01e9ca2336e5d993ef68eb608b96cb0d82c",
+     "bytes": 6392
+    },
+    {
+     "path": "agents/start-observer.sh",
+     "sha256": "6f5beed1e96f685c09ffa7f614f9673ba68f1466a60830252b8b9138efe05e84",
+     "bytes": 8643
+    },
+    {
+     "path": "config.json",
+     "sha256": "6f17e7a99aafe252ecd0b9212fb5f606be50b8ce1685f5a6435e46e87ffeb970",
+     "bytes": 135
+    },
+    {
+     "path": "hooks/observe.sh",
+     "sha256": "d82e628959155ec4d14860336f6112a693109dc640d9a7df3923da532bd82284",
+     "bytes": 43403
+    },
+    {
+     "path": "scripts/detect-project.sh",
+     "sha256": "5a5e4129243866c7f2c6f68b50361fc39462caeff5573b98c2dfda6d130c3999",
+     "bytes": 20656
+    },
+    {
+     "path": "scripts/instinct-cli.py",
+     "sha256": "0b69c59fad38ccace3babee930b29cdf6d71bb3ac080eb001473737412f40193",
+     "bytes": 92912
+    },
+    {
+     "path": "scripts/lib/homunculus-dir.sh",
+     "sha256": "99dfa99ae0f7c6e2e15ed5b5bf3c46e91a5f089f4060ba93d5da5e85e04fd308",
+     "bytes": 1010
+    },
+    {
+     "path": "scripts/migrate-homunculus.sh",
+     "sha256": "34f121c143a676d330f06209618aae8cb08f8155298cb5fa70c893314bf9b303",
+     "bytes": 2256
+    },
+    {
+     "path": "scripts/test_parse_instinct.py",
+     "sha256": "ef532da862e1482b62cabfafd9079036bd291a58327ac164d2cf67063711a51d",
+     "bytes": 56243
+    }
+   ]
+  },
+  {
+   "name": "contract-first",
+   "upstream_path": "skills/contract-first",
+   "local_path": "skills/ecc/contract-first",
+   "skill_sha256": "6aeb7bab82df390ff086bcbced6f0f2ba952bd0f2bbe8dd4b57c54a5dc78e607",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "3eaacf16a9bbd92888659e9c1e15b0fa4eb96a41c257dd9e08f2e63b824f0cea",
+     "bytes": 9761
+    }
+   ]
+  },
+  {
+   "name": "conventional-commit-review",
+   "upstream_path": "skills/conventional-commit-review",
+   "local_path": "skills/ecc/conventional-commit-review",
+   "skill_sha256": "557a4dff2b1168271386923b8423da7d1a98198003a14e02e5602dab84754d32",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c81397a4bfc2ec66986aae7a4dff5a02f78c519bc9774a80778fa9055e7fa2fe",
+     "bytes": 4647
+    }
+   ]
+  },
+  {
+   "name": "cost-aware-llm-pipeline",
+   "upstream_path": "skills/cost-aware-llm-pipeline",
+   "local_path": "skills/ecc/cost-aware-llm-pipeline",
+   "skill_sha256": "383869a61dec71693dbcbc113d1eb5d9ec20dd092df326c7be6eef43d44c3cde",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "2d6c19c2d21a473db8720c4f723f17d265eeec48f84614f0169be2df2fbe28ff",
+     "bytes": 5992
+    }
+   ]
+  },
+  {
+   "name": "cost-tracking",
+   "upstream_path": "skills/cost-tracking",
+   "local_path": "skills/ecc/cost-tracking",
+   "skill_sha256": "8aaa37b71506bb180fe124485c520b578229ffe0937b804d0be7a2aebd35a118",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "f868207abd550308bc18902ecdfd2c51ad1ea85ba692dbe95cd9c3561da2a8bb",
+     "bytes": 5102
+    }
+   ]
+  },
+  {
+   "name": "council",
+   "upstream_path": "skills/council",
+   "local_path": "skills/ecc/council",
+   "skill_sha256": "af476c4b33465b23364b9365260fbfbca9655452b41f9343e25a0327fb058de9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "2104d002d301a061a16d21ea2e00292f80b66b20c9883a33525a7de404153502",
+     "bytes": 6358
+    }
+   ]
+  },
+  {
+   "name": "council-multi-model",
+   "upstream_path": "skills/council-multi-model",
+   "local_path": "skills/ecc/council-multi-model",
+   "skill_sha256": "3d894501158f63490a3ff7d1162da29be21bac2b4763e1687e1a27c7a539b7ab",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "3c67816efdab97c89f8433b8a88d720ca736871467f7d6d1ff344fee59f18ce5",
+     "bytes": 5987
+    },
+    {
+     "path": "scripts/review-with-codex.js",
+     "sha256": "af1af9e76f89a321a7148077c5cae6ca62fc0d912329195c49c264359d3becdf",
+     "bytes": 9479
+    }
+   ]
+  },
+  {
+   "name": "counterparty-channel-discipline",
+   "upstream_path": "skills/counterparty-channel-discipline",
+   "local_path": "skills/ecc/counterparty-channel-discipline",
+   "skill_sha256": "5d230fac81056a36e33e17a8aadf589607b5d19811b559d1a5cb59189930bff6",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "51f719cf28a6d3c43e511a2c75e903a41d566205f8e93a2eeb276e0c1eb92463",
+     "bytes": 9023
+    },
+    {
+     "path": "references/channel-policy.example.yaml",
+     "sha256": "59540fdc12acd9f020d0e021e2c370cf7564ac1277b1b0ef79c2408f536bbd2d",
+     "bytes": 1738
+    },
+    {
+     "path": "references/strict-prompt.template.md",
+     "sha256": "e719cbb83dfcac4f572dc0544662e15a2d36eb9c995db72f0aac41ce308a8f92",
+     "bytes": 1692
+    }
+   ]
+  },
+  {
+   "name": "cpp-coding-standards",
+   "upstream_path": "skills/cpp-coding-standards",
+   "local_path": "skills/ecc/cpp-coding-standards",
+   "skill_sha256": "82b42e1409691e8b1b6b040e5afc9502c1df9a92b7e730d2fc753119966f1176",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "f870b47d3493b0ad0b6e3808a679ac3c429b60f03193af6c9dc0e0d9e6981436",
+     "bytes": 22291
+    }
+   ]
+  },
+  {
+   "name": "cpp-testing",
+   "upstream_path": "skills/cpp-testing",
+   "local_path": "skills/ecc/cpp-testing",
+   "skill_sha256": "f61b3f6d99c71c36f9c94977171427ff8bfba7e92bdc6f4ac31772c483fb67f3",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "a92fb5da9b7e3cd1b4dee185b3eb9d0a55352af6396bf996d2eef72d683784df",
+     "bytes": 9175
+    }
+   ]
+  },
+  {
+   "name": "crosspost",
+   "upstream_path": "skills/crosspost",
+   "local_path": "skills/ecc/crosspost",
+   "skill_sha256": "a2b6fef61050f8070d151ef02c69e9024c95a210c99d650f7a146bbd29ecf514",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "03bd2ef6e08191cd336e9b8e7a55c29040e7a3225defdaeab1b51d983565661f",
+     "bytes": 4345
+    }
+   ]
+  },
+  {
+   "name": "csharp-testing",
+   "upstream_path": "skills/csharp-testing",
+   "local_path": "skills/ecc/csharp-testing",
+   "skill_sha256": "c0d9d92d6b32c2991ed20e84f90c94a072b422db7cf4b158e0d0daf5a7a79579",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ee93aae975fa9d44bebc33be010b24435d38177e77395c697048622d9be68ad1",
+     "bytes": 8726
+    }
+   ]
+  },
+  {
+   "name": "customer-billing-ops",
+   "upstream_path": "skills/customer-billing-ops",
+   "local_path": "skills/ecc/customer-billing-ops",
+   "skill_sha256": "dfbd3045f5dd3fb8ea074ed5807428cbae03313f1a7e03db8dd93343ecca881b",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "4214d79be7d1bcb62587cf6364e96ed3b70b875ec41871ac632e827ef96b370e",
+     "bytes": 4289
+    }
+   ]
+  },
+  {
+   "name": "customs-trade-compliance",
+   "upstream_path": "skills/customs-trade-compliance",
+   "local_path": "skills/ecc/customs-trade-compliance",
+   "skill_sha256": "b1ab9ba8415ee32f6319318f0d24bef6b63ee8fcf4651b920c4d2f1abd3908a3",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "f4d418c1407a0792e05e5bfea64635e752cdcfb97827851665c6c9902e7063d4",
+     "bytes": 29039
+    }
+   ]
+  },
+  {
+   "name": "dart-flutter-patterns",
+   "upstream_path": "skills/dart-flutter-patterns",
+   "local_path": "skills/ecc/dart-flutter-patterns",
+   "skill_sha256": "88fb15ea377313a943cea6d3f8c2be5133b1bdde78e5f1e49bbc530af21ccb52",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "43b6e45cc3f15d8de113ed2aa9884528a9207f83f6bb1901f72a712698705706",
+     "bytes": 16024
+    }
+   ]
+  },
+  {
+   "name": "dashboard-builder",
+   "upstream_path": "skills/dashboard-builder",
+   "local_path": "skills/ecc/dashboard-builder",
+   "skill_sha256": "145ea2bb1f2e06907552d618cc9a67adb968ea6dec00dcdcacbb335f6c56f88a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6823d9984c060597a312b867c317e0969e1cb0a2dec19730ce944fe789f41d38",
+     "bytes": 2358
+    }
+   ]
+  },
+  {
+   "name": "data-scraper-agent",
+   "upstream_path": "skills/data-scraper-agent",
+   "local_path": "skills/ecc/data-scraper-agent",
+   "skill_sha256": "8dabdc616f57d49320e524f3052c9f0df777e1c032222ba761964e8153b62954",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "53d450949f1db37e279dd02bb315fdf2cf61b7483575d6b6814dd0d99c04a7fd",
+     "bytes": 26449
+    }
+   ]
+  },
+  {
+   "name": "data-throughput-accelerator",
+   "upstream_path": "skills/data-throughput-accelerator",
+   "local_path": "skills/ecc/data-throughput-accelerator",
+   "skill_sha256": "c4e0f6c44ee7dfd642720e61dc59b1bb7d43712d6da2351dac884aab6ce268ed",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "59e98c2c2871627ee42984a1509da0d2c3e92d80b10b04d4f93338e5e0c9b0d6",
+     "bytes": 2832
+    }
+   ]
+  },
+  {
+   "name": "database-migrations",
+   "upstream_path": "skills/database-migrations",
+   "local_path": "skills/ecc/database-migrations",
+   "skill_sha256": "bcfb8939191c4b3744ba5cd0f813acb7ba1eee59e3b3e056cf076f00e0ba56a8",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "34c3735e759063f8a0c5c36a4974af7baf99c05b206c761a4e42e9584f5fb34f",
+     "bytes": 16232
+    },
+    {
+     "path": "examples/postgres-add-column.sql",
+     "sha256": "6a55d77daa0c1277fa301d6dfd0da36f794bf75cfdb0b1f3cd18f1773aeab1c9",
+     "bytes": 2186
+    },
+    {
+     "path": "examples/postgres-column-rename.sql",
+     "sha256": "67c65e3c824eac86c011b9830c76e4ffdb034fc44ae1ac291927e0f3562c86c1",
+     "bytes": 3191
+    }
+   ]
+  },
+  {
+   "name": "deep-research",
+   "upstream_path": "skills/deep-research",
+   "local_path": "skills/ecc/deep-research",
+   "skill_sha256": "ce5fc7d9bffa158be876cb1ed7ade54dd48068842e68138593331859726ca82d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ca02a97ff8cd794c55a1313ab423a6a165fdf2ce59059a73e08f7cfd957b5319",
+     "bytes": 6057
+    }
+   ]
+  },
+  {
+   "name": "deepseek-harness-setup",
+   "upstream_path": "skills/deepseek-harness-setup",
+   "local_path": "skills/ecc/deepseek-harness-setup",
+   "skill_sha256": "e487f572b532bab3399554ae8365b7eb61bb2c100a9567e9058c8f4bbe962616",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "63431ebd83dbcf712031cf22efccc55179ecff6352aca34213121bd7a5685180",
+     "bytes": 3717
+    }
+   ]
+  },
+  {
+   "name": "defi-amm-security",
+   "upstream_path": "skills/defi-amm-security",
+   "local_path": "skills/ecc/defi-amm-security",
+   "skill_sha256": "a793f2633e08eea6be7488e34481a491a02029d5955add25e331bcfabecd0ff9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "06f662a81b1faebb9930118302d88d649dbc5bcbf7dfe87c3780ddc72f2d6516",
+     "bytes": 5390
+    }
+   ]
+  },
+  {
+   "name": "delivery-gate",
+   "upstream_path": "skills/delivery-gate",
+   "local_path": "skills/ecc/delivery-gate",
+   "skill_sha256": "14e7b1fd64367840220c4e3a2ce8d66a84115f81b2a71b5e169240af05c278b1",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "0d97c5b171392756d72a48ddd689953cd01ed7b84dbf9a4ac409dc35caa09f40",
+     "bytes": 6129
+    },
+    {
+     "path": "hooks/quality-gate.py",
+     "sha256": "574f762eedfb6f3d02b10978818066a16eb877a5ac6e205bea3cf5f99d37f126",
+     "bytes": 8110
+    }
+   ]
+  },
+  {
+   "name": "deployment-patterns",
+   "upstream_path": "skills/deployment-patterns",
+   "local_path": "skills/ecc/deployment-patterns",
+   "skill_sha256": "fa4622db60fdb98a22e7514e432a4b623fbc0b7d45db4ae39ab35ffa8e73d2cc",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "b864abd1954570c4a469b7e1deb897e57858d25db2fd98d035ff7bca4a15b9b6",
+     "bytes": 11113
+    }
+   ]
+  },
+  {
+   "name": "design-system",
+   "upstream_path": "skills/design-system",
+   "local_path": "skills/ecc/design-system",
+   "skill_sha256": "1eed334e951a0878ff776a036724fc51e900b230c491d08f2355231664e20ec0",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "1969e4cb6cd13cdafff5f84353047d6e55cebc24e1a595ec48e6e2c666f3d8b1",
+     "bytes": 2815
+    }
+   ]
+  },
+  {
+   "name": "dev-team",
+   "upstream_path": "skills/dev-team",
+   "local_path": "skills/ecc/dev-team",
+   "skill_sha256": "e37fbabb3e4b5be1f88e2429a20c9d6b7b594997b43c08eb032b55a1e06ffca9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "727b093c8f8284923e54619b9193e5dee9e9ae0ea87b5fb65e1e01e0206fe621",
+     "bytes": 8318
+    }
+   ]
+  },
+  {
+   "name": "devfleet",
+   "upstream_path": "skills/devfleet",
+   "local_path": "skills/ecc/devfleet",
+   "skill_sha256": "ed44cde2e42ec8d8072c98a5220fe4762322933f511269ffc780514de2730d6f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9c51efcbeb9a9afe7bfe3007f111272f92f6ef734d6b73fc1e006de5f810dde1",
+     "bytes": 6209
+    }
+   ]
+  },
+  {
+   "name": "django-celery",
+   "upstream_path": "skills/django-celery",
+   "local_path": "skills/ecc/django-celery",
+   "skill_sha256": "c7ce46dced924df7e23ee4791018d6583fc8c4fa73c577854a7c4f77a0a74092",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "b00e8009253354d340953ecc0d429b8375b9122ad6cba444910b681f0a283461",
+     "bytes": 16254
+    },
+    {
+     "path": "references/reliability.md",
+     "sha256": "cfa8320c652be9287b699a7382a4f2b59761abb61609e45c506d34d03d4ac6b6",
+     "bytes": 3991
+    }
+   ]
+  },
+  {
+   "name": "django-patterns",
+   "upstream_path": "skills/django-patterns",
+   "local_path": "skills/ecc/django-patterns",
+   "skill_sha256": "faf117ec92d0f3a40f125f06cd87eec5a21870e11214933a2baba20b4a8cad4c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "14abe2b635054dff872c07d4993057e614b48ac718c0431f1299931be7d69516",
+     "bytes": 21116
+    }
+   ]
+  },
+  {
+   "name": "django-security",
+   "upstream_path": "skills/django-security",
+   "local_path": "skills/ecc/django-security",
+   "skill_sha256": "1bc6d90b9cc9488ad6fc63a618b8ea196b09bf0b04240a824755e434a6ad384c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9bee68f0fd5ae193693745c1fdc99b6335d30f9b113aebe171fe3d675cf5ad8e",
+     "bytes": 17222
+    }
+   ]
+  },
+  {
+   "name": "django-tdd",
+   "upstream_path": "skills/django-tdd",
+   "local_path": "skills/ecc/django-tdd",
+   "skill_sha256": "612b15a4618e5864b8602ee7a8b02373669ce2793e6bfc65018b159f28b750ec",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "20bd5378fb9b76b396916daa8781dd45eef6336e5d4b3a46edb0c3e4eefaf074",
+     "bytes": 21031
+    }
+   ]
+  },
+  {
+   "name": "django-verification",
+   "upstream_path": "skills/django-verification",
+   "local_path": "skills/ecc/django-verification",
+   "skill_sha256": "35cefd72de21ada77d029799a89d4320c4b908edfcd927ccca0e6b0662937b92",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "01d2d2a8382737fefff259fe7624e1928e373a7772e220535dbea128373e81a2",
+     "bytes": 11733
+    }
+   ]
+  },
+  {
+   "name": "dmux-workflows",
+   "upstream_path": "skills/dmux-workflows",
+   "local_path": "skills/ecc/dmux-workflows",
+   "skill_sha256": "dcb7426ed6469c975d0b5002ff17d4669a9e0f3ff06950b4b6ce43fa4b4d3176",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "921836c6a10e65516654974815ec5acd358ce093e8043932781ba43bdd0a64a5",
+     "bytes": 6803
+    }
+   ]
+  },
+  {
+   "name": "docker-patterns",
+   "upstream_path": "skills/docker-patterns",
+   "local_path": "skills/ecc/docker-patterns",
+   "skill_sha256": "645f5f944e735e688e71965c5b3b9876d215eca0c41c6171d267cfcee90c6f14",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c0cedeb9b64d4468f5af3bb0a97659c654f0ceb916acbec867a29dc682dd633f",
+     "bytes": 16807
+    }
+   ]
+  },
+  {
+   "name": "docs-governance",
+   "upstream_path": "skills/docs-governance",
+   "local_path": "skills/ecc/docs-governance",
+   "skill_sha256": "38389b471b63085148f0e93a0d7847b41848058404b7aa59814a666f46a61916",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "46f1a9fb999db9dfb8eb952b495b1a83723afaadb0ee8e43b98f813bc5ba5ab0",
+     "bytes": 6016
+    },
+    {
+     "path": "references/artifact-role-contract.md",
+     "sha256": "ea861b28882416f6028382f663a98bf4e9faa3588080eaf50a94f95c3198ae43",
+     "bytes": 4567
+    },
+    {
+     "path": "scripts/audit-docs.py",
+     "sha256": "d2b61d11d2576f377e79defaf41dce4cde43b816d78f1e36bed8ae5c57026375",
+     "bytes": 27677
+    },
+    {
+     "path": "scripts/markdown_links.py",
+     "sha256": "34c5be8e703b076dc58d98bda7f05e4fb8d04ac71af7faf87af465fdef53da34",
+     "bytes": 10032
+    },
+    {
+     "path": "scripts/module_audit.py",
+     "sha256": "9404f0740bb1d320626d03cc06bec0a8e9ada96f659c239ba87204e5dcb3ee47",
+     "bytes": 3719
+    }
+   ]
+  },
+  {
+   "name": "documentation-lookup",
+   "upstream_path": "skills/documentation-lookup",
+   "local_path": "skills/ecc/documentation-lookup",
+   "skill_sha256": "5c33016081bcc3c77349611a0026801ce2cf8e83fa5aa53034f39972c001ee45",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "81ad2b5b4acbe02259f4b6cbfd9111d81d5cfe51025051b6048959c45f6516c1",
+     "bytes": 4912
+    }
+   ]
+  },
+  {
+   "name": "dotnet-patterns",
+   "upstream_path": "skills/dotnet-patterns",
+   "local_path": "skills/ecc/dotnet-patterns",
+   "skill_sha256": "0358fa0197223feda6a9da11bf2b0fcb788432a8b20b5dda6c8ff15796ef6d44",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "61bc21a6c6d6d1230d90f0bbebca55101b1b63de68ece8574152cbad152cef07",
+     "bytes": 9316
+    }
+   ]
+  },
+  {
+   "name": "dynamic-workflow-mode",
+   "upstream_path": "skills/dynamic-workflow-mode",
+   "local_path": "skills/ecc/dynamic-workflow-mode",
+   "skill_sha256": "3d50b87e1e04bdd09cc2c8256b007996daf7352e1c05d26687ce6225aa3d55da",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "54f4d2accc9c89b64e621c1f2c43ceda6e43a741bcc6b0ee159127db53aaa5e6",
+     "bytes": 8062
+    }
+   ]
+  },
+  {
+   "name": "e2e-testing",
+   "upstream_path": "skills/e2e-testing",
+   "local_path": "skills/ecc/e2e-testing",
+   "skill_sha256": "f48a0eb91a47f2be8f4340ca8f4ef4143f6ae0aed6cd5b5a1bb8a72c7a98f43b",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "b0e00e7e17cb259101139900816c5528aed18dd10bcf5f9cb42cfc35baf8a755",
+     "bytes": 8170
+    }
+   ]
+  },
+  {
+   "name": "ecc-contribution-review",
+   "upstream_path": "skills/ecc-contribution-review",
+   "local_path": "skills/ecc/ecc-contribution-review",
+   "skill_sha256": "66134697a114b491591c3a9a58ec8d71d12f308e7d1fa6e861af7994dccf2cb4",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "b605804d0a63308851099d9ba88df53685397b39c52278b021131651315d84a3",
+     "bytes": 3597
+    },
+    {
+     "path": "agents/openai.yaml",
+     "sha256": "43a1fec439fa8ef2b1bb57f938a61df11ef78ef3c2e901038b8836868cb8e3b1",
+     "bytes": 337
+    },
+    {
+     "path": "docs/DESIGN.md",
+     "sha256": "3000bb0fc8274262de90d083aa6c64e65b39f2af4cff0e05c737a372cdd5bc2d",
+     "bytes": 1498
+    },
+    {
+     "path": "docs/SECURITY-EVIDENCE.md",
+     "sha256": "edb7c40359db8629899d6558275e7fab84b722afe6d49c8fcf200e8f5b0767e1",
+     "bytes": 3751
+    },
+    {
+     "path": "docs/WORKFLOW.md",
+     "sha256": "f411ff7c9555a4981ce026d52cd3b7460287c93d216bba3e6cfbe81986ce152a",
+     "bytes": 1911
+    },
+    {
+     "path": "references/contribution-review-contract.md",
+     "sha256": "e9a962b1d39a77149119751d040824240a4cff685954938dd914ed539ac21c5a",
+     "bytes": 1970
+    },
+    {
+     "path": "scripts/compile_contribution_review.py",
+     "sha256": "51be6d82e222eb7dcf35f6c2db55dd06dd04a480d6c5734d2e671bac1bbb820c",
+     "bytes": 13224
+    },
+    {
+     "path": "scripts/contribution_review_validation.py",
+     "sha256": "34420b91f55c5e2f1619e7f82d0d0ef920ffe119cbf2013e5ea7f7d62d382f35",
+     "bytes": 29220
+    },
+    {
+     "path": "templates/contribution-review-observation.json",
+     "sha256": "84772c2cff17581a275eabc2db98e403774284ddeea62725c913eaf105b7a7f0",
+     "bytes": 5079
+    },
+    {
+     "path": "tests/fixtures/synthetic-contribution-review-observation.json",
+     "sha256": "7ad9141f00661b859d6077cb86c6e643e8d3714c20ef525f2790df9052948d80",
+     "bytes": 11838
+    },
+    {
+     "path": "tests/fixtures/unsafe-contribution-review-observation.json",
+     "sha256": "e54fe4e6d4339fb0f5a81cbaa31893637e66f462aadd4d53baaa5ec17fe9304f",
+     "bytes": 657
+    },
+    {
+     "path": "tests/record_security_evidence.py",
+     "sha256": "527d5a4bb922fee759768e6f46f40404344075f314dfe045ed6e293aff0ff6c7",
+     "bytes": 2382
+    },
+    {
+     "path": "tests/security-evidence/bandit.json",
+     "sha256": "e18f4d116743e6612bb43ccf03dbcd394a3a21a0ffc93ab00f13daba0e14a3da",
+     "bytes": 1560
+    },
+    {
+     "path": "tests/security-evidence/source-sha256.json",
+     "sha256": "4ed85e3f5c11b5170763dbd1e59384cbc45b1f30e8f7f02d2b1bdd62b01be2fe",
+     "bytes": 1386
+    },
+    {
+     "path": "tests/test_compile_contribution_review.py",
+     "sha256": "609e562330237f1cbd92ee500a4c2773b749c196085e6c8bef39dbc4d4c05cba",
+     "bytes": 7449
+    },
+    {
+     "path": "tests/test_packet_review_fixes.py",
+     "sha256": "391f763657e48accfba29814100d284aee986200d9d10d6aa578d051fdb1d160",
+     "bytes": 1573
+    },
+    {
+     "path": "tests/test_review_regressions.py",
+     "sha256": "956f8e7fb026a73a59226053bac167581bbf1644666824f81510396eb025f202",
+     "bytes": 6401
+    },
+    {
+     "path": "tests/test_security_evidence.py",
+     "sha256": "e3d1d2f82612efa45343ab696aca84951b965ecbe6057051ea17633a7729ac76",
+     "bytes": 5661
+    },
+    {
+     "path": "tests/test_security_regression.py",
+     "sha256": "6ff109c9d052bd6d8bf9a2e2dcd37f238e0d53c833c57caf051f54c6eff4b4d8",
+     "bytes": 8993
+    },
+    {
+     "path": "tests/test_validation_findings.py",
+     "sha256": "ac3719be89b018e4d0f233d1d29ce333a246e7d1207934ba8b93b922e3ede4f3",
+     "bytes": 6006
+    }
+   ]
+  },
+  {
+   "name": "ecc-guide",
+   "upstream_path": "skills/ecc-guide",
+   "local_path": "skills/ecc/ecc-guide",
+   "skill_sha256": "dd512144a5984f5f8ca6bf46e3df752b3c93dc17cb562f6c05b8f6c21c70d943",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "472d72a270cbd7f4eaf7fc73a1313f40a4995575c5e2d2ff4f91c280f5ee5df9",
+     "bytes": 5713
+    }
+   ]
+  },
+  {
+   "name": "ecc-recipes",
+   "upstream_path": "skills/ecc-recipes",
+   "local_path": "skills/ecc/ecc-recipes",
+   "skill_sha256": "fa9d39d31e6b8cd38477a78f59e0a2843fd2820ab3e9748d24ba35dad99b6d10",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "0c3250fe8c8c1384f1dc4a8b8bd57e3a80037d4964c7c18848e449bf03866644",
+     "bytes": 6451
+    }
+   ]
+  },
+  {
+   "name": "ecc-tools-cost-audit",
+   "upstream_path": "skills/ecc-tools-cost-audit",
+   "local_path": "skills/ecc/ecc-tools-cost-audit",
+   "skill_sha256": "9ec066721144ba1670baa339f9c0a96f60b2f7971fe0648b9e681cb0436e3a10",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "efcc5b7c850d5a2f1b853c25a92b392fa0bf62451e5799b9a5efb905dbf45337",
+     "bytes": 6477
+    }
+   ]
+  },
+  {
+   "name": "email-ops",
+   "upstream_path": "skills/email-ops",
+   "local_path": "skills/ecc/email-ops",
+   "skill_sha256": "2a32f53c3758d9ff9c4793dbe16559e815237465256eed7f204fbfc373be1bf5",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "188b226ec0dfd4304d6c9b60498b5f0dc2b3c97b14e159e5bde5db323ad45721",
+     "bytes": 4401
+    }
+   ]
+  },
+  {
+   "name": "energy-procurement",
+   "upstream_path": "skills/energy-procurement",
+   "local_path": "skills/ecc/energy-procurement",
+   "skill_sha256": "219e1bd54e4bd96fe566a76d14f25cb80cb8625827146e591aa23d1ff85ef60f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "4b4cb5d87f571cf02c26631e647fa06df21601a4faed6baf97a8100e1f32cc50",
+     "bytes": 29934
+    }
+   ]
+  },
+  {
+   "name": "enterprise-agent-ops",
+   "upstream_path": "skills/enterprise-agent-ops",
+   "local_path": "skills/ecc/enterprise-agent-ops",
+   "skill_sha256": "255d2bda920804dff052d833386679eb93e31672b5fdda0bc7b992269381a139",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "468a10e507520d1fd2f15e5cf326499456206740697fd9462570321996ddfb35",
+     "bytes": 1536
+    }
+   ]
+  },
+  {
+   "name": "error-handling",
+   "upstream_path": "skills/error-handling",
+   "local_path": "skills/ecc/error-handling",
+   "skill_sha256": "6923310a6acadda3eca6c2c5e33d1d9eba80250ccfc48dd88b94a7d6c0d2188a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e8eec6756c950b570486493e64e3bf14c12baf6bf0858bf3928097fe2bfeaf79",
+     "bytes": 10984
+    }
+   ]
+  },
+  {
+   "name": "esign-field-placement",
+   "upstream_path": "skills/esign-field-placement",
+   "local_path": "skills/ecc/esign-field-placement",
+   "skill_sha256": "70e193d68c2830593f48fd5ada721826d56da4922f86ae4a3fc9ce1552acf2c0",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "712e73679a640a521291db96ca7e8147f4d3252832c56ac91b8151cffb9aece5",
+     "bytes": 10333
+    },
+    {
+     "path": "references/placement-checklist.md",
+     "sha256": "62fd7002b29d37120c2046342e72f343a1d2ed4d4eafa57472134318853b03ea",
+     "bytes": 4651
+    }
+   ]
+  },
+  {
+   "name": "eval-harness",
+   "upstream_path": "skills/eval-harness",
+   "local_path": "skills/ecc/eval-harness",
+   "skill_sha256": "11d1fedf34d23eac7464422646a8dea9e37186ed0200fd94455e930ad4bc52d7",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "3a5339a5a80099a5c9d55da9b6c8e05a690f5befc6f78d779c75dd79d818ca07",
+     "bytes": 8738
+    }
+   ]
+  },
+  {
+   "name": "evm-token-decimals",
+   "upstream_path": "skills/evm-token-decimals",
+   "local_path": "skills/ecc/evm-token-decimals",
+   "skill_sha256": "663daddf19b10dafd03b74e47f19b6d2ea38702042139f7a1d5229fc2b2561c9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "4e3fd13794f55a2a424cabdfe90935effb35d37155fda3fcacd27cfe20102838",
+     "bytes": 3988
+    }
+   ]
+  },
+  {
+   "name": "exa-search",
+   "upstream_path": "skills/exa-search",
+   "local_path": "skills/ecc/exa-search",
+   "skill_sha256": "5616ea99c08be5a1c6c0a2a0a01aeb7a5d71a16e13c48cf04f5dd1eb13a0e51c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ebc8e7ab299a6649f575e218f0c25f4d869017b8ad4b5f7725cedceaf82700e5",
+     "bytes": 4425
+    }
+   ]
+  },
+  {
+   "name": "fal-ai-media",
+   "upstream_path": "skills/fal-ai-media",
+   "local_path": "skills/ecc/fal-ai-media",
+   "skill_sha256": "b79a2f0e6063451723cafaaf6dd6e955a1758582664237d44a43f004b78c3929",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "723ffbe93063a8927a07a9d2c6d5743045ffb15d292f90472dee89582ed7714f",
+     "bytes": 7515
+    }
+   ]
+  },
+  {
+   "name": "fastapi-patterns",
+   "upstream_path": "skills/fastapi-patterns",
+   "local_path": "skills/ecc/fastapi-patterns",
+   "skill_sha256": "7db79673e0cf992d246e97d02137c9764f6584cb974aa1e27815b760b6b0834e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "3ad1bb7ce5d48722d41504e4b84bbc2c9898e9accc1e5a659ec0418be11b4553",
+     "bytes": 15646
+    }
+   ]
+  },
+  {
+   "name": "finance-billing-ops",
+   "upstream_path": "skills/finance-billing-ops",
+   "local_path": "skills/ecc/finance-billing-ops",
+   "skill_sha256": "e72305982b84542597b0a759fa631024a879bd4ac1e4924163b355566053087f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "823a1b8f75495022227bb9af4537eb5c0b1c62793d68b74c6bd1af14eea79786",
+     "bytes": 3831
+    }
+   ]
+  },
+  {
+   "name": "flox-environments",
+   "upstream_path": "skills/flox-environments",
+   "local_path": "skills/ecc/flox-environments",
+   "skill_sha256": "3a26fe19828717b67022f40e6c9b501bab1bfeffdc5c3e59ebe81384419b3305",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ab73da7c17ec6a003db7527676dbf20088c9836461952953b449f4e4b409a320",
+     "bytes": 14185
+    }
+   ]
+  },
+  {
+   "name": "flutter-dart-code-review",
+   "upstream_path": "skills/flutter-dart-code-review",
+   "local_path": "skills/ecc/flutter-dart-code-review",
+   "skill_sha256": "1eb5665cb6bce10b2de901144483b0113cf7fb13c3b9830a89fd05ff372a3f91",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "5ceac13c9b99c97340f9a47c081737aceee1f803ed9045b7fbc980243b01db03",
+     "bytes": 23194
+    }
+   ]
+  },
+  {
+   "name": "foundation-models-on-device",
+   "upstream_path": "skills/foundation-models-on-device",
+   "local_path": "skills/ecc/foundation-models-on-device",
+   "skill_sha256": "24b12226e57c0612518faf904d5553190269aa4581164e4985ea0c6af2b48bcb",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "4f239588e43f7ff0d6415cdcd2c85528a854cdd712986c00c690c6d3cb09491e",
+     "bytes": 8255
+    }
+   ]
+  },
+  {
+   "name": "frontend-a11y",
+   "upstream_path": "skills/frontend-a11y",
+   "local_path": "skills/ecc/frontend-a11y",
+   "skill_sha256": "f256bfff4a4b4da28e0e6e80c41dc54291584b2e14fd200e477b73b7a7c74aa8",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e00991a3f4d47fcf1529dd74a080afcf46137dc5061e70dc6e3da7b27f2ae3f3",
+     "bytes": 12861
+    }
+   ]
+  },
+  {
+   "name": "frontend-design-direction",
+   "upstream_path": "skills/frontend-design-direction",
+   "local_path": "skills/ecc/frontend-design-direction",
+   "skill_sha256": "8386c045d436a0177e3d6792a08df30128eef52071639e5a7b8c091e81f5086b",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "71a40f7bc4a28da01b54527fe5590f6055c93adc630e6ceee8c892b35c980893",
+     "bytes": 8820
+    },
+    {
+     "path": "scripts/check-evidence.js",
+     "sha256": "f1cefbb0c2e15ea42b82f1b11d063c54cf949acc12b5574046025c62549b6db6",
+     "bytes": 3715
+    }
+   ]
+  },
+  {
+   "name": "frontend-patterns",
+   "upstream_path": "skills/frontend-patterns",
+   "local_path": "skills/ecc/frontend-patterns",
+   "skill_sha256": "15a8381ad0275e2b490b9b36b3b215cc0a0d39150a743319d36a61c90e306ddc",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "a5b971eb9e74cd763c7e3308bfd888e0d9cf69f8b88477659889d77182479740",
+     "bytes": 15432
+    }
+   ]
+  },
+  {
+   "name": "frontend-slides",
+   "upstream_path": "skills/frontend-slides",
+   "local_path": "skills/ecc/frontend-slides",
+   "skill_sha256": "9c06ffaa13aabb5deaa915bb366b2fa0af0767bb382e7d93f6efc79524ed45ff",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "7e66ef7b130bd58c591dc561088f59dff1c698c1daae26d370959d22913fe92d",
+     "bytes": 7099
+    },
+    {
+     "path": "STYLE_PRESETS.md",
+     "sha256": "df7997328c33b889a9852f859edebfe734d61900b9c3265384bd72aaeb28eb0d",
+     "bytes": 10306
+    },
+    {
+     "path": "animation-patterns.md",
+     "sha256": "152ac81e87eba92dea96ef5ac488e3e0a341836aca034e908b0c1b6d60bff204",
+     "bytes": 4233
+    },
+    {
+     "path": "html-template.md",
+     "sha256": "0ba1acf5016472f0f902ee2a67cf2d6e20e8dbd3f733df9cd8f5ee67d5ca0adf",
+     "bytes": 12533
+    },
+    {
+     "path": "scripts/export-pdf.sh",
+     "sha256": "24a6296c9b4128e28f59bbb33aed8104e4ac0f90176874c4980505eece628381",
+     "bytes": 12940
+    },
+    {
+     "path": "scripts/extract-pptx.py",
+     "sha256": "4f5e7603c99b8b53e20c5b2a65abdf5edf9422b4c490dca9f2b872a752c17d2a",
+     "bytes": 2917
+    },
+    {
+     "path": "viewport-base.css",
+     "sha256": "dab42c1a556a0fa51d3c39f7edfb93d8303e5c29625ade479a18ba97f2640734",
+     "bytes": 4037
+    }
+   ]
+  },
+  {
+   "name": "fsharp-testing",
+   "upstream_path": "skills/fsharp-testing",
+   "local_path": "skills/ecc/fsharp-testing",
+   "skill_sha256": "da21a17597835310b086aacb42ea029743b99301c5f4befcaa741824116bac41",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "d89f8cb5235f7896b014aae4aa94026bd1a38bc6add956d3fc7ccf2963f2adb7",
+     "bytes": 7941
+    }
+   ]
+  },
+  {
+   "name": "gan-style-harness",
+   "upstream_path": "skills/gan-style-harness",
+   "local_path": "skills/ecc/gan-style-harness",
+   "skill_sha256": "9f7929512415136cf1970f452510ba17a2d3d147348e3cf923d680e147c62759",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "d91da8ca4a77a797d9ab78bb748aeb16567d75a1b109c894dc07d8815aa19dde",
+     "bytes": 12431
+    }
+   ]
+  },
+  {
+   "name": "gateguard",
+   "upstream_path": "skills/gateguard",
+   "local_path": "skills/ecc/gateguard",
+   "skill_sha256": "3dd45f727a9fb0cdf53f642b03a154b10fde8ecae590fe98bdb61e6ec75d1e88",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "de155882076fb4c04e83d76140d30b8efb3f25240d8b3363f03a5074c0748bd2",
+     "bytes": 43702
+    }
+   ]
+  },
+  {
+   "name": "generating-python-installer",
+   "upstream_path": "skills/generating-python-installer",
+   "local_path": "skills/ecc/generating-python-installer",
+   "skill_sha256": "47c20b1194cd325a81295a59d7ec5b52448582f4f2afaf8d78f5f60bd97abd8c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "47e73ef601d900be3b5ccb5d1a1ba2371d3e46c67b5243c1810e51cd2d8f62f3",
+     "bytes": 30327
+    }
+   ]
+  },
+  {
+   "name": "git-workflow",
+   "upstream_path": "skills/git-workflow",
+   "local_path": "skills/ecc/git-workflow",
+   "skill_sha256": "e73afb68915dc52c07c74cb538e96fab9f9b3efb041149a64d093d3defad677c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "7094ab94802d7e839dc33c6ea230020327260518b1b1ce62b42d56d051c1d7c5",
+     "bytes": 15308
+    }
+   ]
+  },
+  {
+   "name": "github-ops",
+   "upstream_path": "skills/github-ops",
+   "local_path": "skills/ecc/github-ops",
+   "skill_sha256": "0048a57941c216a34755eb6b8032607065e89479abd702646e4ab87faf39f3f5",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "281e19fbf138c8d7ac7379864825721aa6f6efcf4008e976a6ea34b3c96e2b54",
+     "bytes": 6202
+    },
+    {
+     "path": "references/ecc-release-checklist.md",
+     "sha256": "abeda37b5364854c0b3610227d3029706d6f42ec287573397abe795f4af8a463",
+     "bytes": 6940
+    }
+   ]
+  },
+  {
+   "name": "godot-patterns",
+   "upstream_path": "skills/godot-patterns",
+   "local_path": "skills/ecc/godot-patterns",
+   "skill_sha256": "3ec7b2b56f4b338c3d69fbb668f361648bf76950a4211ee9a544a59ab5d5e4ae",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e9a566f2802164f58d55abd26a8c97aa12a9b2731dadcb644d4f2ba4c1eaac01",
+     "bytes": 9366
+    }
+   ]
+  },
+  {
+   "name": "godot-testing",
+   "upstream_path": "skills/godot-testing",
+   "local_path": "skills/ecc/godot-testing",
+   "skill_sha256": "a2464d49abe017c112135d3f01e4bef889164b7e235ced6af7025fd64cbae2a2",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "fdb58a17378f873dcc860f12aae4f903bc7e6813a88944d6c256b0fb37af45fa",
+     "bytes": 8861
+    }
+   ]
+  },
+  {
+   "name": "golang-patterns",
+   "upstream_path": "skills/golang-patterns",
+   "local_path": "skills/ecc/golang-patterns",
+   "skill_sha256": "3d533e573dada0153dc1d7086cee7570daabda274ba54dbe2d2248f4ebb742d6",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6d5b957e83c469f8484ebe50dec5a8c4dd6c2bceea4341d5a953f3676e9b1c13",
+     "bytes": 14497
+    }
+   ]
+  },
+  {
+   "name": "golang-testing",
+   "upstream_path": "skills/golang-testing",
+   "local_path": "skills/ecc/golang-testing",
+   "skill_sha256": "bcfc98afc06746716e7419f3d7ba22a18a6eda68acfff70592b95231860ae333",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e3399562c58590dfcbd09bfcbf8f401120a2ded0418eb33bbfca6c697ac485ad",
+     "bytes": 16744
+    }
+   ]
+  },
+  {
+   "name": "google-workspace-ops",
+   "upstream_path": "skills/google-workspace-ops",
+   "local_path": "skills/ecc/google-workspace-ops",
+   "skill_sha256": "4684b25a4820470a217048df8fc01bc4da6b37745f92ada83e9730d9be8da4e8",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "93ab16b44764e3c00472c7dfb0b58cf59a3c7493ac99ab93fcabf280f164b6a1",
+     "bytes": 2736
+    }
+   ]
+  },
+  {
+   "name": "growth-log",
+   "upstream_path": "skills/growth-log",
+   "local_path": "skills/ecc/growth-log",
+   "skill_sha256": "e1d0ef6123a3d2a8f73f1f610b5369f07f8f161236a0d8769ef9152be47a1ffd",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "1cfaf2a0bf341087bbeeb8db0dc7c5edd5bad241ce4d89df728d22f2c5c72809",
+     "bytes": 7034
+    }
+   ]
+  },
+  {
+   "name": "healthcare-cdss-patterns",
+   "upstream_path": "skills/healthcare-cdss-patterns",
+   "local_path": "skills/ecc/healthcare-cdss-patterns",
+   "skill_sha256": "840cfbf88b4a09565c6f0bf2d649476f43971a2a9ee16ffd8737a10d7124e59c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "439875d2fff3bbf14e0b46b7310b4c815c2596e54a6cafaafb4b2b93b4865626",
+     "bytes": 9461
+    }
+   ]
+  },
+  {
+   "name": "healthcare-emr-patterns",
+   "upstream_path": "skills/healthcare-emr-patterns",
+   "local_path": "skills/ecc/healthcare-emr-patterns",
+   "skill_sha256": "6224333daa41e26144939e416aca1f94dce442fa32ecd80f3e4fd0afd8aa5e88",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "117e1861c5313f1874c82791c73798d28e9985cac8964a95d73bed915a8aff39",
+     "bytes": 6746
+    }
+   ]
+  },
+  {
+   "name": "healthcare-eval-harness",
+   "upstream_path": "skills/healthcare-eval-harness",
+   "local_path": "skills/ecc/healthcare-eval-harness",
+   "skill_sha256": "712cad75c79e531698fbc4ba9ab957242a7a190240d3ac03aa227c309f02c013",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "0c74bb0309d4fb7e3bf04b0f779909156520c73bd6162bd405f7232af19c0a68",
+     "bytes": 7849
+    }
+   ]
+  },
+  {
+   "name": "healthcare-phi-compliance",
+   "upstream_path": "skills/healthcare-phi-compliance",
+   "local_path": "skills/ecc/healthcare-phi-compliance",
+   "skill_sha256": "fe02cec9bccda9a16bd6c587e20ae74d110eaf16ec04377e74337e1bf1a2d256",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "02f9091e652f278a722230d5b96948d6ceaf10f9f37bc4c7eb6ddaad7bc8a271",
+     "bytes": 5753
+    }
+   ]
+  },
+  {
+   "name": "hermes-imports",
+   "upstream_path": "skills/hermes-imports",
+   "local_path": "skills/ecc/hermes-imports",
+   "skill_sha256": "5ba34ca516e5ea62176402c4bf738ba4f6855aae97b3fa4158b1f1f440574185",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "4e425b32c9830c936f845b3f63352f6f199d869eb27eef484ce28ddc8ce4f3b4",
+     "bytes": 3006
+    }
+   ]
+  },
+  {
+   "name": "hexagonal-architecture",
+   "upstream_path": "skills/hexagonal-architecture",
+   "local_path": "skills/ecc/hexagonal-architecture",
+   "skill_sha256": "8ca74919a4b02aa02e57a289be83c961e6beffc5fd978575403174da401a51a2",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "1579f70e4cd5a2dde39d29a2055d18b39f06b063a308d3b43a498900c99495b7",
+     "bytes": 11520
+    }
+   ]
+  },
+  {
+   "name": "hipaa-compliance",
+   "upstream_path": "skills/hipaa-compliance",
+   "local_path": "skills/ecc/hipaa-compliance",
+   "skill_sha256": "b4a58f2cd413efa86fd349fc7c4156e68731968a45a25435073d95007c23af26",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "4bc1f29a3be7986f89bdd7b5ec3894451e67c687a558b683cab62bd8d1fd2264",
+     "bytes": 3631
+    }
+   ]
+  },
+  {
+   "name": "homelab-network-readiness",
+   "upstream_path": "skills/homelab-network-readiness",
+   "local_path": "skills/ecc/homelab-network-readiness",
+   "skill_sha256": "c7f8434474a40076cd97fa17250fc34de0e4b9a898b415a0945dcbc7d3b90d3c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "22ca735343716f296daa024c57128ceb6d5c38d54b3edb3045f6a9ef376a61f8",
+     "bytes": 7782
+    }
+   ]
+  },
+  {
+   "name": "homelab-network-setup",
+   "upstream_path": "skills/homelab-network-setup",
+   "local_path": "skills/ecc/homelab-network-setup",
+   "skill_sha256": "cd794d73e21c98279ed195602a788d34d9bf69778e5c70f0c09b7f2a06368ed3",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "8104e87516857c7f773da9aba0dd13b61c3e490913adb4555d036614a9a937be",
+     "bytes": 4432
+    }
+   ]
+  },
+  {
+   "name": "homelab-pihole-dns",
+   "upstream_path": "skills/homelab-pihole-dns",
+   "local_path": "skills/ecc/homelab-pihole-dns",
+   "skill_sha256": "3577a92162d1cd066df48d8ecb671707810af399828c41eaffb2e839f3d493eb",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "23a801545a4839c4fc04dc287e1122cc3913016a116b2cb5c7720e193edfa6c2",
+     "bytes": 9592
+    }
+   ]
+  },
+  {
+   "name": "homelab-vlan-segmentation",
+   "upstream_path": "skills/homelab-vlan-segmentation",
+   "local_path": "skills/ecc/homelab-vlan-segmentation",
+   "skill_sha256": "a73845642b212e27c7220649b78606adecfd6f304b809cdd2ff565375d461e41",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "a6e5d6574566881d31e949cc0fad927e1e547d2ebe6f11d1f94f2890ed6ddd5e",
+     "bytes": 10290
+    }
+   ]
+  },
+  {
+   "name": "homelab-wireguard-vpn",
+   "upstream_path": "skills/homelab-wireguard-vpn",
+   "local_path": "skills/ecc/homelab-wireguard-vpn",
+   "skill_sha256": "64f4a40901b2812fff400035a7996f803f4f9212266ff5b50b44a8f5a503da25",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "38df424e399549d3ba42d6f50c77554d9a88a46b3bac4dd1436158874535c13c",
+     "bytes": 10628
+    }
+   ]
+  },
+  {
+   "name": "hookify-rules",
+   "upstream_path": "skills/hookify-rules",
+   "local_path": "skills/ecc/hookify-rules",
+   "skill_sha256": "f05986a189557bfa15ea46ca43e82e3ed9483f7f5455077aa79a223b19b08973",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6d1fdfe8e594ad1465ee1e02ee2fb6fce51570ef9e4ee1231bdc43df937ed4c4",
+     "bytes": 4801
+    }
+   ]
+  },
+  {
+   "name": "i18n-sync",
+   "upstream_path": "skills/i18n-sync",
+   "local_path": "skills/ecc/i18n-sync",
+   "skill_sha256": "5da229f0d8a71234c63c53b513f4d6d824d0873aac569850026aee21ffd70434",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "05fc3e2ae72c2f55cc44fa0e9531688c1112081037d628e1124fd5bf40825325",
+     "bytes": 7051
+    }
+   ]
+  },
+  {
+   "name": "inherit-legacy-style",
+   "upstream_path": "skills/inherit-legacy-style",
+   "local_path": "skills/ecc/inherit-legacy-style",
+   "skill_sha256": "faa339a938772194a3b439cc838a14a900aa2f75f4f63cb30ba541f5af00b61e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ccce44b6240e346e2d564a035f45abf01842cfc03f4c0253050b8304c505f709",
+     "bytes": 8416
+    }
+   ]
+  },
+  {
+   "name": "intent-driven-development",
+   "upstream_path": "skills/intent-driven-development",
+   "local_path": "skills/ecc/intent-driven-development",
+   "skill_sha256": "5ddecae84276392cf0f28238f9ee0311ed018930f54a10b9b863a49d828f8869",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "245c9dd85fea8c2af4edb7d5302afb7a8244d3c456af6b53599dbc4ee9a0c1fc",
+     "bytes": 20774
+    }
+   ]
+  },
+  {
+   "name": "inventory-demand-planning",
+   "upstream_path": "skills/inventory-demand-planning",
+   "local_path": "skills/ecc/inventory-demand-planning",
+   "skill_sha256": "25f42d3a28067deb9d2360b9076247341ded44eacd64d4b790c71b2b39f75952",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ad5bf71e6d95d80611beb8c4f424f8bbd6a49fb7e4766562d45133e9fdf4a6f2",
+     "bytes": 24381
+    }
+   ]
+  },
+  {
+   "name": "investor-materials",
+   "upstream_path": "skills/investor-materials",
+   "local_path": "skills/ecc/investor-materials",
+   "skill_sha256": "46ac09e7499ba9694e35d0c2dd2b058c5dd54d74f3add383090e69be817f93eb",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e2c8d64412e2af9a2def3144b3d1e32f0fd69c724f2d17615fcf5a9bfa5f01cc",
+     "bytes": 2735
+    }
+   ]
+  },
+  {
+   "name": "investor-outreach",
+   "upstream_path": "skills/investor-outreach",
+   "local_path": "skills/ecc/investor-outreach",
+   "skill_sha256": "31c477193883a7e769bdbf61ae9483bfe0a9be58fcc04d1efd601c41c04e3a4a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e5d4918dcbc62eb25d42829b56683ae6befe3a623f7ce6ed66bef37ce1a57c65",
+     "bytes": 2655
+    }
+   ]
+  },
+  {
+   "name": "ios-icon-gen",
+   "upstream_path": "skills/ios-icon-gen",
+   "local_path": "skills/ecc/ios-icon-gen",
+   "skill_sha256": "878d35dad2c051574b54918ebc747edc0c34c72907847d7588c629e51899b99b",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "893627c44e6d209f9b2e02de2f4879188649d22ae9723cd5b9445de6df3d6482",
+     "bytes": 5653
+    },
+    {
+     "path": "scripts/generate_icons.swift",
+     "sha256": "41efd2b2dc30a744e65252d7715b36ae951c489262262b42d96e06d42fd3ca2e",
+     "bytes": 8371
+    },
+    {
+     "path": "scripts/iconify_gen.sh",
+     "sha256": "5a0efeece4dfd4b60d345b5e2034ab152557793a4248ef6cba2f8fa4d6533c4a",
+     "bytes": 7098
+    }
+   ]
+  },
+  {
+   "name": "issue-review",
+   "upstream_path": "skills/issue-review",
+   "local_path": "skills/ecc/issue-review",
+   "skill_sha256": "c127057f4645a8a2dc52fda181e18551426229465616712e5091a847ffb59015",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "926f451e454232815d8288476e4e4f2077f6671985bfde162a54e11caff0c9d9",
+     "bytes": 22972
+    }
+   ]
+  },
+  {
+   "name": "iterative-retrieval",
+   "upstream_path": "skills/iterative-retrieval",
+   "local_path": "skills/ecc/iterative-retrieval",
+   "skill_sha256": "99464032aca6dfe71da45d1191061d6dcdded8723e14c5cac248eae80b6aab8e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "b453b16d3e36174b8487c05ab807d0321a66c2d058812b2ae129d82824183725",
+     "bytes": 6786
+    }
+   ]
+  },
+  {
+   "name": "ito-baskets",
+   "upstream_path": "skills/ito-baskets",
+   "local_path": "skills/ecc/ito-baskets",
+   "skill_sha256": "b9f7be0750352d9f742b22a275b41d2e843b380c45d35b03943010e95830227e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ef5e4353d1d90a75ad0b9c435d831c178187b4be407b9270e2d32b2bb64589bc",
+     "bytes": 13385
+    },
+    {
+     "path": "agents/openai.yaml",
+     "sha256": "b5fc7bf3b938608ae9794248dc64e6aaf71942c12caae4131289e95056c1c441",
+     "bytes": 326
+    },
+    {
+     "path": "scripts/ito-baskets.js",
+     "sha256": "696d05df7600ce3babcc5887a997b7e799e331015384bd5d6a0b4fd6a2ea51ee",
+     "bytes": 9956
+    }
+   ]
+  },
+  {
+   "name": "ito-compute",
+   "upstream_path": "skills/ito-compute",
+   "local_path": "skills/ecc/ito-compute",
+   "skill_sha256": "be0977812fa8ad44a6912edb3d980a1237bd962a87109bfd2dd44ff19eb789ac",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ed0664f44307b1243cd7fa7521b05ca3f50a1dd4460e93b55edb8bcda988e815",
+     "bytes": 6619
+    },
+    {
+     "path": "agents/openai.yaml",
+     "sha256": "75e87ae788bd1431fb25c0a1e070313e4e4a5d2ea8cb5f85b228b7a22f969e08",
+     "bytes": 253
+    }
+   ]
+  },
+  {
+   "name": "ito-inference",
+   "upstream_path": "skills/ito-inference",
+   "local_path": "skills/ecc/ito-inference",
+   "skill_sha256": "00c1e81becef433ea746ca326981263f59df8a34b9eea8422c960742b34308ea",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "60d2094ff4e8eb43f4599eaf806331231525a7a6cc5fee609f1764a0f848cc7b",
+     "bytes": 6147
+    }
+   ]
+  },
+  {
+   "name": "ito-training",
+   "upstream_path": "skills/ito-training",
+   "local_path": "skills/ecc/ito-training",
+   "skill_sha256": "5ba4bc280916711306bd14a0d33e32694b664eae51753074bc586ea6300f2cd9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "43ce5354855709d10d7171bae301157b0b88e6ac9a3775c9acd9599c0b7617d5",
+     "bytes": 6087
+    }
+   ]
+  },
+  {
+   "name": "java-coding-standards",
+   "upstream_path": "skills/java-coding-standards",
+   "local_path": "skills/ecc/java-coding-standards",
+   "skill_sha256": "0eb8a23043dbddfd30e0bb50118c66d60641bf4327b162c3477b9824dc319ac7",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c7088a434cd7efb4f3bb449bed2178cf683c1d71bc50f8ae5234a8880d3633f4",
+     "bytes": 11550
+    }
+   ]
+  },
+  {
+   "name": "jira-integration",
+   "upstream_path": "skills/jira-integration",
+   "local_path": "skills/ecc/jira-integration",
+   "skill_sha256": "a10b6d7800275922683054f1847aa8f982b816d8390d6b22d16dfaf121afd05e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "193c0f418a4231ac1e7168db3d893d6afbc285521632dfee84a51bc95e755efd",
+     "bytes": 9849
+    }
+   ]
+  },
+  {
+   "name": "jpa-patterns",
+   "upstream_path": "skills/jpa-patterns",
+   "local_path": "skills/ecc/jpa-patterns",
+   "skill_sha256": "0c6f6a46ca73e732b6bf2d1f77ed0e3d2539f7f9022118886d09c38a6dcb3b78",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "bcdd45c5e435df259856b20aae47182209b0467b542eacfc7e32bcf452326839",
+     "bytes": 4679
+    }
+   ]
+  },
+  {
+   "name": "knowledge-ops",
+   "upstream_path": "skills/knowledge-ops",
+   "local_path": "skills/ecc/knowledge-ops",
+   "skill_sha256": "a5ae284acab8693aa15e57943cb5e254e82be567d4e6719ccff039953cfaa5aa",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "958529713af2ab29c7b31b3cb758953271174b8909c94f1238dd7c78671672c2",
+     "bytes": 6752
+    }
+   ]
+  },
+  {
+   "name": "kotlin-coroutines-flows",
+   "upstream_path": "skills/kotlin-coroutines-flows",
+   "local_path": "skills/ecc/kotlin-coroutines-flows",
+   "skill_sha256": "b57d303812888258e803679411c59a88049b76504d6e06c02610f4b79083b490",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ed7d895ecd6c717fbdbf7f1469110df74a6337792acd1232c4ad7286abee76e4",
+     "bytes": 7869
+    }
+   ]
+  },
+  {
+   "name": "kotlin-exposed-patterns",
+   "upstream_path": "skills/kotlin-exposed-patterns",
+   "local_path": "skills/ecc/kotlin-exposed-patterns",
+   "skill_sha256": "2ad91cb7df1262922451c02090c091c7d04f1d97e7af2c63e2cd94719075e0b7",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "dda4952840ddff31a9ea4ad7161dd75fbc13ff73ebf73d5ee9fa42fcce287167",
+     "bytes": 22119
+    }
+   ]
+  },
+  {
+   "name": "kotlin-ktor-patterns",
+   "upstream_path": "skills/kotlin-ktor-patterns",
+   "local_path": "skills/ecc/kotlin-ktor-patterns",
+   "skill_sha256": "94d812c5662c5ab146489b824aae69fe1ab067eb56b51f53189d951417dd4a78",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "f2fa0b135ad0f37ee7a79dd346d236758f25c60c525de451bba28678659a5261",
+     "bytes": 19536
+    }
+   ]
+  },
+  {
+   "name": "kotlin-patterns",
+   "upstream_path": "skills/kotlin-patterns",
+   "local_path": "skills/ecc/kotlin-patterns",
+   "skill_sha256": "93443b6f92de73f9c3aec5ac70ba15cf0fa066f97bb3855efdb2aeea8b6815aa",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e519234772a3697763ad484908d180c4c653439fea75a56c03440c272f9f0896",
+     "bytes": 18951
+    }
+   ]
+  },
+  {
+   "name": "kotlin-testing",
+   "upstream_path": "skills/kotlin-testing",
+   "local_path": "skills/ecc/kotlin-testing",
+   "skill_sha256": "6781b3ceae55ff3f26bbed64632c5e6bc8a025833f3611f1cf893d1c5263e527",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "13e39ad65e86e86c22fbdb6273bdc8d17d3784c221a8f08207a1e9e2e9c29a0a",
+     "bytes": 20800
+    }
+   ]
+  },
+  {
+   "name": "kubernetes-patterns",
+   "upstream_path": "skills/kubernetes-patterns",
+   "local_path": "skills/ecc/kubernetes-patterns",
+   "skill_sha256": "cae6e82c0666e2a2c66334ff1c726992c869e2055cd83b9e6c574b8b4aab79c9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "b8245dbbe3e9cf690c1f13e830feae700c5ff4fee207cfb190d1de14bc47cdd3",
+     "bytes": 22589
+    }
+   ]
+  },
+  {
+   "name": "laravel-patterns",
+   "upstream_path": "skills/laravel-patterns",
+   "local_path": "skills/ecc/laravel-patterns",
+   "skill_sha256": "47be8eb4c5303437f620809845737b5adcb048401d73ec85567a76fab8521ee4",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6fa9d96a7b944ef9775e2ecb93a56bc29d6219e34eb5af491792638fc5cb46b4",
+     "bytes": 10664
+    }
+   ]
+  },
+  {
+   "name": "laravel-plugin-discovery",
+   "upstream_path": "skills/laravel-plugin-discovery",
+   "local_path": "skills/ecc/laravel-plugin-discovery",
+   "skill_sha256": "5f47629f31b44738a6930fba8c2c25ae61f7db6c685914db1107b97cd5571672",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6cf2b48ae39f26df7f8d17cf6480635b5203f6942a756a290efa27cf339169d3",
+     "bytes": 6393
+    }
+   ]
+  },
+  {
+   "name": "laravel-security",
+   "upstream_path": "skills/laravel-security",
+   "local_path": "skills/ecc/laravel-security",
+   "skill_sha256": "3c32cc2a7dd2376a6701998abb5805cedea7c65de23322882ceb6bab62764f09",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "1300ff41c52cef3f868f651427aa331971c48a53fe1492e0024d0ae0468d3198",
+     "bytes": 26827
+    }
+   ]
+  },
+  {
+   "name": "laravel-tdd",
+   "upstream_path": "skills/laravel-tdd",
+   "local_path": "skills/ecc/laravel-tdd",
+   "skill_sha256": "d60fbc5faff066bd0e0c74be115ac846c0e50747cabfc4e371f1fdb0bbdab771",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "505fa6c5caad022a5db0c359aebdcdcce1ad16e5863dc13ef862aec48cfa1628",
+     "bytes": 17863
+    }
+   ]
+  },
+  {
+   "name": "laravel-verification",
+   "upstream_path": "skills/laravel-verification",
+   "local_path": "skills/ecc/laravel-verification",
+   "skill_sha256": "00c48e2a1c0432aa6b0c76089a34ec15c12e519b033a3d45bd7c0046ac9735b2",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "577f592e4d570e8a6c4a0106acb8102063f67bea53c98eb6eae222191c038c35",
+     "bytes": 4376
+    }
+   ]
+  },
+  {
+   "name": "latency-critical-systems",
+   "upstream_path": "skills/latency-critical-systems",
+   "local_path": "skills/ecc/latency-critical-systems",
+   "skill_sha256": "6489a63bf9638541973aa45b016c4b0caa0a80dcc3746671586c1d008f738d0f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e533b86d34fe05f5db46365608e15df35386f4d9ad2b8d9d0a350cce5fa8b59d",
+     "bytes": 2500
+    }
+   ]
+  },
+  {
+   "name": "lead-intelligence",
+   "upstream_path": "skills/lead-intelligence",
+   "local_path": "skills/ecc/lead-intelligence",
+   "skill_sha256": "abfd57a577d32e81c67f6d8b21de829b94998b98b3cf48f870acedc24283a9ac",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "1b24027c5ef0ebfb046990433905b80d8df63d93f83fff9fdef4f74ad883a5f2",
+     "bytes": 13111
+    },
+    {
+     "path": "agents/enrichment-agent.md",
+     "sha256": "ad0e369651b45f2ab82e9aa8b0419d551c918614ba70d84b43f3ca74faf57092",
+     "bytes": 2319
+    },
+    {
+     "path": "agents/mutual-mapper.md",
+     "sha256": "fb741c0f2ee3d08df81f7569424a5e542c4549ce6d16c90296bfffa3b1049ba9",
+     "bytes": 2549
+    },
+    {
+     "path": "agents/outreach-drafter.md",
+     "sha256": "e7406e69a0f3dfb8e6457bd43e51e8624c54fea43e3ad77a696d723a325c789c",
+     "bytes": 3065
+    },
+    {
+     "path": "agents/signal-scorer.md",
+     "sha256": "d6aa79f50c93259e37d20adc6cbe8cc6629b1ecde621cfa3e45508e8d53d20c5",
+     "bytes": 2028
+    }
+   ]
+  },
+  {
+   "name": "leanrea",
+   "upstream_path": "skills/leanrea",
+   "local_path": "skills/ecc/leanrea",
+   "skill_sha256": "465d00b31d9f037245e64eea11979a0f52c6d13609f013472fb47f68a37c40b5",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "2e44922a34d6f3567a1c8621c48058ba553b3fcad322e80ee7caeed63b54d850",
+     "bytes": 7850
+    }
+   ]
+  },
+  {
+   "name": "liquid-glass-design",
+   "upstream_path": "skills/liquid-glass-design",
+   "local_path": "skills/ecc/liquid-glass-design",
+   "skill_sha256": "f4e54756c85e2917cb713317f10f898ea29110f1f1e455d2839c20322139bb34",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6e424b8daba26c92a8283cd3e5b35c7b2bc78a0a9fc07821a5939027090b8e43",
+     "bytes": 9119
+    }
+   ]
+  },
+  {
+   "name": "living-docs-governance",
+   "upstream_path": "skills/living-docs-governance",
+   "local_path": "skills/ecc/living-docs-governance",
+   "skill_sha256": "72f532155c2a0ecb680f17d9436240f0073b707996de668ffec0cd8a7f818f91",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "fc5c19666eee0c4949e429fe012c81c47f932da4e736aa7d70463a3a3f7d632b",
+     "bytes": 9042
+    }
+   ]
+  },
+  {
+   "name": "llm-trading-agent-security",
+   "upstream_path": "skills/llm-trading-agent-security",
+   "local_path": "skills/ecc/llm-trading-agent-security",
+   "skill_sha256": "710241d31682f59b1efd909b4f6ffe652ae82e52c72fc8d2a9377d1e70f166c3",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "8a59b241f6ae86d8f96b88122643b4d27d70adb6c15b31f5163f9586cb81b293",
+     "bytes": 4632
+    }
+   ]
+  },
+  {
+   "name": "logistics-exception-management",
+   "upstream_path": "skills/logistics-exception-management",
+   "local_path": "skills/ecc/logistics-exception-management",
+   "skill_sha256": "0c35ed9bb781b90f7e8cfdec9a7e992394b8df955470e0aa6783097d8fcf7a28",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "7a1723164c36771a57601ade98296293a864c608d189a459dfbe18ab2259b877",
+     "bytes": 16818
+    }
+   ]
+  },
+  {
+   "name": "loop-design-check",
+   "upstream_path": "skills/loop-design-check",
+   "local_path": "skills/ecc/loop-design-check",
+   "skill_sha256": "e78223344b44a6e95b884ad48c73eb264a5909e79b5f87a6f581ae08b48e57ca",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "d48c239c8b9ff253d103d7de7b9839c5bf9dbd3c90eddef7c4ac612b28d71bbd",
+     "bytes": 11941
+    }
+   ]
+  },
+  {
+   "name": "mailtrap-email-integration",
+   "upstream_path": "skills/mailtrap-email-integration",
+   "local_path": "skills/ecc/mailtrap-email-integration",
+   "skill_sha256": "9cd3152568017d731e19ddcea3f67e536a274c229f71e9dfcb16e00de099df0c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "917fe931b1ce8e796768d71686d4f90b37e413529593e5f7cf108c4c73b35ce4",
+     "bytes": 3820
+    }
+   ]
+  },
+  {
+   "name": "make-interfaces-feel-better",
+   "upstream_path": "skills/make-interfaces-feel-better",
+   "local_path": "skills/ecc/make-interfaces-feel-better",
+   "skill_sha256": "bfe2159939ace6d5614c201558040e2e0aa25e7ccb0d8bf18b2b4d7553818e4e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "aff91aef917cba9c65681ae77197cee93ce9b697ee8916ea684ef8537c99fb52",
+     "bytes": 4795
+    }
+   ]
+  },
+  {
+   "name": "manim-video",
+   "upstream_path": "skills/manim-video",
+   "local_path": "skills/ecc/manim-video",
+   "skill_sha256": "4473c9a9e79394c40869f6573ee85e11d3924141d3bf5b50a19a56b873ceb567",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "bb890b019664a995ca2bf6c08add444a85099caf4c0085de50e9ad6f62d62d5f",
+     "bytes": 2906
+    },
+    {
+     "path": "assets/network_graph_scene.py",
+     "sha256": "5d8ef9a5c55b244610a910229d195b10a5bb0b7d7e2add584b9915be6aa8a306",
+     "bytes": 2897
+    }
+   ]
+  },
+  {
+   "name": "market-research",
+   "upstream_path": "skills/market-research",
+   "local_path": "skills/ecc/market-research",
+   "skill_sha256": "7bba0f06d18b72002779097dc5707feb3dd1cc07deec4b579989486509129b74",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "f27f30f5b2eccca123e6f2bd7fb193294b2f9da56f867eadf0c4b00babc6dd8c",
+     "bytes": 3816
+    }
+   ]
+  },
+  {
+   "name": "marketing-campaign",
+   "upstream_path": "skills/marketing-campaign",
+   "local_path": "skills/ecc/marketing-campaign",
+   "skill_sha256": "8a35c98f8f86115267ff942bf6cebfd1ca4cf4d73b58d7828bde23f2497e373d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "f4d2501b1abb19f7ef5f73b21afa5a7ea51c5dc3d766e8dbd239ec548899213f",
+     "bytes": 5293
+    }
+   ]
+  },
+  {
+   "name": "master-agreement-generator",
+   "upstream_path": "skills/master-agreement-generator",
+   "local_path": "skills/ecc/master-agreement-generator",
+   "skill_sha256": "acd00f49d373412baccde98bb9133fd80d1e72cbadea5e8efb99a4c20598da72",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "46f8c847b3fc406929a52c0064214715abb5412ecabb068730e6d4af50f89ac6",
+     "bytes": 11550
+    },
+    {
+     "path": "references/master-template.example.md",
+     "sha256": "165f3a7b8cffd03dbf2bfb52fdf600be3fd1a16d77f3fa91ab7364ff7fa3203b",
+     "bytes": 4256
+    },
+    {
+     "path": "references/spec.example.json",
+     "sha256": "66046914a2d257721c101cacfc97f1ca5fe001c80fa7befbf46e81dc9473541e",
+     "bytes": 460
+    },
+    {
+     "path": "scripts/build-agreement.js",
+     "sha256": "6806f46261f3229857f7d9f3402c3712f9222eafebb412e5b9c524b4c13cab94",
+     "bytes": 9597
+    }
+   ]
+  },
+  {
+   "name": "mcp-dependency-review",
+   "upstream_path": "skills/mcp-dependency-review",
+   "local_path": "skills/ecc/mcp-dependency-review",
+   "skill_sha256": "e1049b4a46d55ac1cde4ce3b69323d68ee545f1b1d71203b2723355fdb63cce3",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "766536baa981710a85c8f761675f6a57f58600fff42b23ccf6171606180f4c12",
+     "bytes": 10245
+    }
+   ]
+  },
+  {
+   "name": "mcp-server-patterns",
+   "upstream_path": "skills/mcp-server-patterns",
+   "local_path": "skills/ecc/mcp-server-patterns",
+   "skill_sha256": "f8da8b4117bd40b4a6cb2aa956d5d2369979a905c73391422dc7b0e63f7781bb",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "eacb07c953e0440c758e3ee7d92984d2c9128e3444005ea7ad5da7bc0201d43d",
+     "bytes": 4192
+    }
+   ]
+  },
+  {
+   "name": "messages-ops",
+   "upstream_path": "skills/messages-ops",
+   "local_path": "skills/ecc/messages-ops",
+   "skill_sha256": "9242999764e5bf92053fb244d7f87f34f3a27cb6b7a9913e878a98fa6d7128bd",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c2036d3ff01fd13258a2d8af88c04b94f68a10808c799be4e62b975874b263af",
+     "bytes": 2896
+    }
+   ]
+  },
+  {
+   "name": "ml-adoption-playbook",
+   "upstream_path": "skills/ml-adoption-playbook",
+   "local_path": "skills/ecc/ml-adoption-playbook",
+   "skill_sha256": "3ae136235187e3f5f2252958019308e93349a730eb88fc7dfb9137548d3cf230",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "488f83a5c3766043e0ff98466f8d5534f69863d9adebda8b4d2903f00860e312",
+     "bytes": 3899
+    }
+   ]
+  },
+  {
+   "name": "mle-workflow",
+   "upstream_path": "skills/mle-workflow",
+   "local_path": "skills/ecc/mle-workflow",
+   "skill_sha256": "6a1630fa1a8c724088fdefd5afc96457a5f2978fab5b0fe114e534ad08bd2c62",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "2497888dd543ca7bdf5d0cb4d90fce023eb2c1c14f860f0af8e8be42423131b4",
+     "bytes": 22450
+    }
+   ]
+  },
+  {
+   "name": "module-governance",
+   "upstream_path": "skills/module-governance",
+   "local_path": "skills/ecc/module-governance",
+   "skill_sha256": "9dbaa84ce9a724f0844ee9ffd6bd32c7ec7ed0bcd7c4c68c5709fdc286a5f991",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9cf89d924847c5241d53f858181612ee76e1e5c2d4ad16afda03d3f4c8080e98",
+     "bytes": 6659
+    }
+   ]
+  },
+  {
+   "name": "module-regression",
+   "upstream_path": "skills/module-regression",
+   "local_path": "skills/ecc/module-regression",
+   "skill_sha256": "c0dab9ac59cc123679d67795042e1779f308916d273e14f6e046e2f81cc0bf1a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "5c3db104f8e4aec868d010fa9354ec64b4c138557a59d13d7355fc9eacdcc846",
+     "bytes": 8124
+    },
+    {
+     "path": "templates/REGRESSION.example.md",
+     "sha256": "5a12a499eae38389ca4c12dbdb2789e9ac7ad894c3d3723b2c3580d3b2ae8284",
+     "bytes": 1665
+    }
+   ]
+  },
+  {
+   "name": "motion-advanced",
+   "upstream_path": "skills/motion-advanced",
+   "local_path": "skills/ecc/motion-advanced",
+   "skill_sha256": "9068a9f1efcc493e7d135d81a22e122e63c24e1098a65fecb9255391702a09f9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "1ee09b942bf328ffa97148bed838ecc8789c1891ca441abccdca52b4c47a9742",
+     "bytes": 18800
+    }
+   ]
+  },
+  {
+   "name": "motion-foundations",
+   "upstream_path": "skills/motion-foundations",
+   "local_path": "skills/ecc/motion-foundations",
+   "skill_sha256": "c929ee32a0158966db75a9944f19e94ede7ad3a3d6416882fc329cc5d358b429",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ac0dd6de088e8cf2bff57230b365469e893c5f3a9578815a7f113689d0401972",
+     "bytes": 9797
+    }
+   ]
+  },
+  {
+   "name": "motion-patterns",
+   "upstream_path": "skills/motion-patterns",
+   "local_path": "skills/ecc/motion-patterns",
+   "skill_sha256": "31ec389f976401728fbbdae9bc904ea4e47bf28b9bec68d1d7fd86b1fe8abff1",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9d78bcd2c3b52abdb6fb29162f289b9c709547de264ad064b12e00bedb031907",
+     "bytes": 13418
+    }
+   ]
+  },
+  {
+   "name": "mybatis-patterns",
+   "upstream_path": "skills/mybatis-patterns",
+   "local_path": "skills/ecc/mybatis-patterns",
+   "skill_sha256": "e73d36ae53964d1ca8d4d8296edbe892c135c2883b65e429d5ab28929b424ed4",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9b1d2d79222a57ab7bdbebeeb53a92aa87849f329a96c7df5b9ada651796f9f0",
+     "bytes": 18106
+    }
+   ]
+  },
+  {
+   "name": "mysql-patterns",
+   "upstream_path": "skills/mysql-patterns",
+   "local_path": "skills/ecc/mysql-patterns",
+   "skill_sha256": "b4d4915e9a4bba34074f66557f32dc5bbf58cfe6ba276be2cd6f221286726e11",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "cab57c6a6d7e0bab99329945edda900811c40ec929b47aa95611f9df58f7391d",
+     "bytes": 12169
+    }
+   ]
+  },
+  {
+   "name": "nanoclaw-repl",
+   "upstream_path": "skills/nanoclaw-repl",
+   "local_path": "skills/ecc/nanoclaw-repl",
+   "skill_sha256": "68950325140f015a080698fb60ff86bb9d3c45413ee471320db7691e13b51650",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "75786102fd1a49d1bbed11f75bc014a93e1bb2eed2cdc0088f1bad0e92d29291",
+     "bytes": 1144
+    }
+   ]
+  },
+  {
+   "name": "nasiko-control-plane",
+   "upstream_path": "skills/nasiko-control-plane",
+   "local_path": "skills/ecc/nasiko-control-plane",
+   "skill_sha256": "5e410536a91172e19aff4935f728f98e479ecb216d1be40383dc548bf290b369",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "086650c5a5d797530086a1f7a5f6d853034a30c75c53e2e4aa80e8df7192b52b",
+     "bytes": 2639
+    },
+    {
+     "path": "agents/openai.yaml",
+     "sha256": "765d863356ba7de108816a62247a3748c6878fee0ff018e8ab1ea07c6fa92b27",
+     "bytes": 277
+    }
+   ]
+  },
+  {
+   "name": "nestjs-patterns",
+   "upstream_path": "skills/nestjs-patterns",
+   "local_path": "skills/ecc/nestjs-patterns",
+   "skill_sha256": "01be282883b20c19b2b37f8044f949345d568780943f32294b6ffccfada3c167",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "7f41406abaf10185d9a784e894108ded771a0177b1051e0b2c65d14f226bd581",
+     "bytes": 6533
+    }
+   ]
+  },
+  {
+   "name": "netmiko-ssh-automation",
+   "upstream_path": "skills/netmiko-ssh-automation",
+   "local_path": "skills/ecc/netmiko-ssh-automation",
+   "skill_sha256": "e2218b6282e530c03265db12fe686ff2ab66541770e45f35056de2250908db08",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6dc91c80144c2ad86a5f457c5377dc5193fd0b64dd3e1ca4433f70188a38e104",
+     "bytes": 6046
+    }
+   ]
+  },
+  {
+   "name": "network-bgp-diagnostics",
+   "upstream_path": "skills/network-bgp-diagnostics",
+   "local_path": "skills/ecc/network-bgp-diagnostics",
+   "skill_sha256": "5456af5ca6ef2570842bf6a3a0ed86034fc3eac522acf51c475121d4ef82252c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "44a8d9ba4644f33cb86227e54641930a280fc4417ebce5c1744985b9f4913d03",
+     "bytes": 5641
+    }
+   ]
+  },
+  {
+   "name": "network-config-validation",
+   "upstream_path": "skills/network-config-validation",
+   "local_path": "skills/ecc/network-config-validation",
+   "skill_sha256": "6c825d070752488b1309f18b9a64e3263269a6d7e5b2f8371740e1c378ff2576",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "08ba871a685d55e14e0866de27eb98a37ebf91dc2d0d06976c4acb4e99f76550",
+     "bytes": 7727
+    }
+   ]
+  },
+  {
+   "name": "network-interface-health",
+   "upstream_path": "skills/network-interface-health",
+   "local_path": "skills/ecc/network-interface-health",
+   "skill_sha256": "86c3792cb9236ad50751dccb33af4d65bbcd5f8168f1321add3bbee52947a3ae",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "612cd44e1b80e10dd56f9a2296348cb48882fe24e2435654dae3b6447555e0a3",
+     "bytes": 5754
+    }
+   ]
+  },
+  {
+   "name": "nextjs-turbopack",
+   "upstream_path": "skills/nextjs-turbopack",
+   "local_path": "skills/ecc/nextjs-turbopack",
+   "skill_sha256": "5ee0770c5c070c6d01121b25d4c8000eb9adb0d2ea3081c8d98390afce1918a2",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "336034322d2022f47b097e55b5448cbc1e204c11f964910fa6fb3baeab06a474",
+     "bytes": 3141
+    }
+   ]
+  },
+  {
+   "name": "nodejs-keccak256",
+   "upstream_path": "skills/nodejs-keccak256",
+   "local_path": "skills/ecc/nodejs-keccak256",
+   "skill_sha256": "fd08932b881438dd0c7980326740dbd8bdf1dfe04a650f378982767393156f02",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "973c1194e28b51f56895617abcbcca82a37d25282e7603700a6bf284459bebdb",
+     "bytes": 2992
+    }
+   ]
+  },
+  {
+   "name": "nutrient-document-processing",
+   "upstream_path": "skills/nutrient-document-processing",
+   "local_path": "skills/ecc/nutrient-document-processing",
+   "skill_sha256": "c043e90b7f9349f8f9c8e6edc8a6aa782e404ac6017343ebadd08ffe6ae0580d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "2a8096af72efaeb29a4221929ac1f1ea9d97b95d44316720764fb7c191c7a5b9",
+     "bytes": 6015
+    }
+   ]
+  },
+  {
+   "name": "nuxt4-patterns",
+   "upstream_path": "skills/nuxt4-patterns",
+   "local_path": "skills/ecc/nuxt4-patterns",
+   "skill_sha256": "ea6d671387de7cf3318a430b418d1377fec19088cc0f1c258d67a9f343b966a5",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "8f99946d5aa8e11dae8ba1ade746a6a803efcba63ba8b618dbf7748331c14e47",
+     "bytes": 4761
+    }
+   ]
+  },
+  {
+   "name": "openclaw-persona-forge",
+   "upstream_path": "skills/openclaw-persona-forge",
+   "local_path": "skills/ecc/openclaw-persona-forge",
+   "skill_sha256": "dbc618f42d31a60f9e7bc3a2bda196058ee3e54494b9ffd9abcb88fb221fe2ad",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "3498442cf72ee7efbc4cc56553b48dbbb1a26d1d95eca4037aede69e164a9875",
+     "bytes": 12525
+    },
+    {
+     "path": "gacha.py",
+     "sha256": "0455b2413b641f76921b37208f871a01247f414d33ff8f95c34b6014fd2baf3e",
+     "bytes": 8156
+    },
+    {
+     "path": "gacha.sh",
+     "sha256": "7f37efda4df83e547e37df7fb19d2ce34500cce7a6ab62e6983a2095b3761b67",
+     "bytes": 211
+    },
+    {
+     "path": "references/avatar-style.md",
+     "sha256": "b422938377812dff985dd6887756af87a4f866bc27a5fa33f9be1f0db60d8df1",
+     "bytes": 4746
+    },
+    {
+     "path": "references/boundary-rules.md",
+     "sha256": "10ceeed8f1290d30de994efc42375619b458083b60d1b49d3a8f4abc645d2bfe",
+     "bytes": 2452
+    },
+    {
+     "path": "references/error-handling.md",
+     "sha256": "2e22cdd76b1b119b04f076b71d6fb3834d5a422fc952b3478237de85683bd243",
+     "bytes": 2136
+    },
+    {
+     "path": "references/identity-tension.md",
+     "sha256": "e0f0c7ac300ed9c755fa6460197bdc3efe8f8186e738806a0591c779da4d16a9",
+     "bytes": 1656
+    },
+    {
+     "path": "references/naming-system.md",
+     "sha256": "ca0e8710c330222d03abf05e25e7a67d1ae3200fb239ebaea2fcb880c6bbb563",
+     "bytes": 1293
+    },
+    {
+     "path": "references/output-template.md",
+     "sha256": "4a832227b34b69aec997ae2c4b08cc1df81abcbb048b03e80173ea3f97c8e202",
+     "bytes": 3363
+    }
+   ]
+  },
+  {
+   "name": "opensource-pipeline",
+   "upstream_path": "skills/opensource-pipeline",
+   "local_path": "skills/ecc/opensource-pipeline",
+   "skill_sha256": "b56bdbc16c79a62011d29479b083908fceae2f71a0268bad8701b77b862b618c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "3ab255c9e465edeb1de4379eb75e4a2646d1229fb8638867d49b8cf2569fef5e",
+     "bytes": 11578
+    }
+   ]
+  },
+  {
+   "name": "operator-approval-loop",
+   "upstream_path": "skills/operator-approval-loop",
+   "local_path": "skills/ecc/operator-approval-loop",
+   "skill_sha256": "43126800246ed3c9cbefa8d1b8912d973997ccbd4c5f851af7842875c6a3b5ac",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6f79952c1498c2748ea13d74ca665c7508ae72068e014e848dee0754e3d650e5",
+     "bytes": 13126
+    },
+    {
+     "path": "references/approval-ledger.sql",
+     "sha256": "511f41e804d7c1f80849a33860ab8d242048c8cebfbf28833ce2d95d26d516cc",
+     "bytes": 14330
+    },
+    {
+     "path": "references/approval_claims.py",
+     "sha256": "cf30d615cf8fc4e69dbc279952de11cc0df2a6881380cf759ba607f85e9f1505",
+     "bytes": 7629
+    }
+   ]
+  },
+  {
+   "name": "orch-add-feature",
+   "upstream_path": "skills/orch-add-feature",
+   "local_path": "skills/ecc/orch-add-feature",
+   "skill_sha256": "c7d91e3df800d7748b7c8c2838c7bf1e0f16e8dc2ca4e6c61013ad5d6df19c4a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6ba858d94cfaa05f3b1e63ad09656285a4a33009e9cd837ebcaf093d39d29a25",
+     "bytes": 1803
+    }
+   ]
+  },
+  {
+   "name": "orch-build-mvp",
+   "upstream_path": "skills/orch-build-mvp",
+   "local_path": "skills/ecc/orch-build-mvp",
+   "skill_sha256": "3822bf79e09dfe7171b46aa737b37ed831e31303b4312a29446823156d7cdee8",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ab8591b1b9a2711be93a9690bcee95ff8486faa00522aa8c0847d0481f7f64d9",
+     "bytes": 2399
+    }
+   ]
+  },
+  {
+   "name": "orch-change-feature",
+   "upstream_path": "skills/orch-change-feature",
+   "local_path": "skills/ecc/orch-change-feature",
+   "skill_sha256": "27f2effb04851529cc591ac26b16f7c8ca1a3993da7c52c40edace4e4ea90078",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "d35ee5dfdf5f64e60e8905124eccf73267bc59852e7d11ba5ca5acf7d765c6f8",
+     "bytes": 1711
+    }
+   ]
+  },
+  {
+   "name": "orch-fix-defect",
+   "upstream_path": "skills/orch-fix-defect",
+   "local_path": "skills/ecc/orch-fix-defect",
+   "skill_sha256": "c0201cf2f3301509e06a621ed47e47a13e4b485dc1ad372a8d9f936492591f54",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "399e142bbf3751b5a0fdec1ae450f5673bd1a038304a221748c865280e885b2d",
+     "bytes": 1684
+    }
+   ]
+  },
+  {
+   "name": "orch-pipeline",
+   "upstream_path": "skills/orch-pipeline",
+   "local_path": "skills/ecc/orch-pipeline",
+   "skill_sha256": "0760638364c4443d1e2887286003fe2d066379559e71199b48339e20c913534e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "26707fc276a0a8489a5919c48af22f0c2c2d12724d3e031080200281f26a3f2e",
+     "bytes": 6402
+    }
+   ]
+  },
+  {
+   "name": "orch-refine-code",
+   "upstream_path": "skills/orch-refine-code",
+   "local_path": "skills/ecc/orch-refine-code",
+   "skill_sha256": "5202bb6860d6a1cf09ed8b58000b5c195383bf630dab052f4efc2509169993b8",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "5f0f468ffa4e220bd8f76684b3df6a14b67b34333e1ae52e0de49ed2c16fa17b",
+     "bytes": 1819
+    }
+   ]
+  },
+  {
+   "name": "osint-investigation",
+   "upstream_path": "skills/osint-investigation",
+   "local_path": "skills/ecc/osint-investigation",
+   "skill_sha256": "e6bc53c19a8d40424a9ce7fa40aea2d9f79d319f3c7e460ff4f7826f5547c6a3",
+   "files": [
+    {
+     "path": "LICENSE.txt",
+     "sha256": "2ee4926edd20442e2237f93f90bcb519f97b4200f0334426e76f273be6a764d4",
+     "bytes": 14494
+    },
+    {
+     "path": "SKILL.md",
+     "sha256": "f30f873cb28cd3befc757dc7ea63d29250d6537c20c7fe4de8394fde0c2bd78b",
+     "bytes": 22735
+    }
+   ]
+  },
+  {
+   "name": "parallel-execution-optimizer",
+   "upstream_path": "skills/parallel-execution-optimizer",
+   "local_path": "skills/ecc/parallel-execution-optimizer",
+   "skill_sha256": "4eba193079d6ce14e8dc4f3171ae1bf35b3c89f37e0694fd30a9ef2485db023e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "7ffbdb0e88505d58be3f26154e6ce5f7e8703c36f696fe8bec352dc1f10e1ce6",
+     "bytes": 8598
+    }
+   ]
+  },
+  {
+   "name": "perl-patterns",
+   "upstream_path": "skills/perl-patterns",
+   "local_path": "skills/ecc/perl-patterns",
+   "skill_sha256": "1ccb383e7619522d9f8867f8f2593e6781ac382b4bf08a150039f632ea8c0815",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "617ced86628e866a6242ef763ec736d5f7ee3fa0a5afc34236d808db6de9c4b3",
+     "bytes": 11591
+    }
+   ]
+  },
+  {
+   "name": "perl-security",
+   "upstream_path": "skills/perl-security",
+   "local_path": "skills/ecc/perl-security",
+   "skill_sha256": "81a7f392bbed697f8d7f0c3976113cfeeed1609bc15ff9338c783937531db261",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "3d7b4040959c6bbdbeb4e02e841769931d54c3717d8492224878dbafa6c2c3cb",
+     "bytes": 13704
+    }
+   ]
+  },
+  {
+   "name": "perl-testing",
+   "upstream_path": "skills/perl-testing",
+   "local_path": "skills/ecc/perl-testing",
+   "skill_sha256": "dccfc15942e8906232c3afffb3952bcf63cce6a338e6a46ca581922598e7f009",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "17723ed2249fa98d4ee7affc53bb479898725eb1a7466d46871bf215317fb79e",
+     "bytes": 11282
+    }
+   ]
+  },
+  {
+   "name": "plan-canvas",
+   "upstream_path": "skills/plan-canvas",
+   "local_path": "skills/ecc/plan-canvas",
+   "skill_sha256": "2eb23e5540cea623876095349a641ac84fb689311c1e3ebea70ee11649b4597d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "0ee9356f9305eb8ceec671753700a0a7a438c76dca9983ed87c66be0b5681b64",
+     "bytes": 8676
+    }
+   ]
+  },
+  {
+   "name": "plan-orchestrate",
+   "upstream_path": "skills/plan-orchestrate",
+   "local_path": "skills/ecc/plan-orchestrate",
+   "skill_sha256": "2580095d00a146912fe583c68d41d2ba3077562c87106a85ed6f6f297389fc20",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "df127a46f7b5db2608f00da04d0cdfe5ed4a075ecc7e2876189e1de26c99d4fe",
+     "bytes": 18649
+    }
+   ]
+  },
+  {
+   "name": "plankton-code-quality",
+   "upstream_path": "skills/plankton-code-quality",
+   "local_path": "skills/ecc/plankton-code-quality",
+   "skill_sha256": "e1199ea4c1b2583be005b8efd81901ad9037a1d4f71671faf8577b249647c422",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "917920552320fdf0927a3bba61107eee8255dab469af80680dea40d671d51866",
+     "bytes": 12896
+    }
+   ]
+  },
+  {
+   "name": "platform-factory",
+   "upstream_path": "skills/platform-factory",
+   "local_path": "skills/ecc/platform-factory",
+   "skill_sha256": "1cb9dcfe06f44d19e24b338d9d5aa4c2bce74b184100036387a1a48ce1efb576",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9962b8d0626a0e50bdefc046a0b68ebe01fdea31c50afa5dae290405a65eab3c",
+     "bytes": 6380
+    }
+   ]
+  },
+  {
+   "name": "postgres-patterns",
+   "upstream_path": "skills/postgres-patterns",
+   "local_path": "skills/ecc/postgres-patterns",
+   "skill_sha256": "f86dd83973c53e73a4cbe268af78341c4c0491cdba182df32254de31119e8904",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9c8c391ae9e9aa87faa7ca091e1d395c97766df14080d0bfbea8a97721776163",
+     "bytes": 3914
+    }
+   ]
+  },
+  {
+   "name": "prediction-market-oracle-research",
+   "upstream_path": "skills/prediction-market-oracle-research",
+   "local_path": "skills/ecc/prediction-market-oracle-research",
+   "skill_sha256": "9be94ce3184eeadb4d4ac99fc8f2e02737c9d875799c24e9b262ed56843d8024",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "63f91f6e71839efc4b10be347fa160e402b9b72307f0a7e6ac0a50bd4b9fd8cb",
+     "bytes": 2306
+    }
+   ]
+  },
+  {
+   "name": "prediction-market-risk-review",
+   "upstream_path": "skills/prediction-market-risk-review",
+   "local_path": "skills/ecc/prediction-market-risk-review",
+   "skill_sha256": "b53b3e6656c7ebb8e26e49d5189c35c907e5152cd558f4eaaa5452a04e591211",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "19195e218716ed298fd8de9743e78462d17d95233b14e052c3bd1d1d7df31f91",
+     "bytes": 1882
+    }
+   ]
+  },
+  {
+   "name": "prisma-patterns",
+   "upstream_path": "skills/prisma-patterns",
+   "local_path": "skills/ecc/prisma-patterns",
+   "skill_sha256": "8207820fe692ae2cea1aff1ef9903f87384be00b99c05501274e2bc23bb2f8e9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "fb0c7644f32b22ee030071c71fa00bda1825f955f7304a375ef299a7290227f2",
+     "bytes": 15281
+    }
+   ]
+  },
+  {
+   "name": "product-capability",
+   "upstream_path": "skills/product-capability",
+   "local_path": "skills/ecc/product-capability",
+   "skill_sha256": "7d860f23a36c39ec8a5a9623d9bdd2f0b333655973619b1d7d5a2a37bf792d8f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c26114356edb15f0340e5af66b6f4444892bdf376b053a7152312fd04d22aced",
+     "bytes": 4436
+    }
+   ]
+  },
+  {
+   "name": "product-lens",
+   "upstream_path": "skills/product-lens",
+   "local_path": "skills/ecc/product-lens",
+   "skill_sha256": "36129623755ba31e78ef88e71fc8516f817a4ac4dcf25bd46c37db3283c86dbf",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "58b82c847304b0c4fbf456c1f4ae9205f3733e011f8cbdeed30687f111a098c6",
+     "bytes": 3373
+    }
+   ]
+  },
+  {
+   "name": "production-audit",
+   "upstream_path": "skills/production-audit",
+   "local_path": "skills/ecc/production-audit",
+   "skill_sha256": "20eb99cf801c8d92d0d9df060705b1c6ea3f370f0c1594dbe31528a4f6904e9a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "3ab3dd8a364ee17566e9361f0ebed2aec3b3146ede44e1db0a72c5ceae1ca0a4",
+     "bytes": 7727
+    }
+   ]
+  },
+  {
+   "name": "production-scheduling",
+   "upstream_path": "skills/production-scheduling",
+   "local_path": "skills/ecc/production-scheduling",
+   "skill_sha256": "41a0ec8cd2ada01235ae5678751c2e33fa56e5318d9a0a5e0263b7da51aff998",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "25704073f7bed19d61353ccba3ac1a988202375638637ff91b391b32c9053822",
+     "bytes": 28542
+    }
+   ]
+  },
+  {
+   "name": "project-flow-ops",
+   "upstream_path": "skills/project-flow-ops",
+   "local_path": "skills/ecc/project-flow-ops",
+   "skill_sha256": "903469b76b389ec45733179c2bdd286c1b49d452bf45ff50e735b048facd120a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6d59e4118a91419fdc66cf51925371a3f9fad66881c5a1720ed1c5cc490df1f7",
+     "bytes": 3145
+    }
+   ]
+  },
+  {
+   "name": "prompt-caching-strategy",
+   "upstream_path": "skills/prompt-caching-strategy",
+   "local_path": "skills/ecc/prompt-caching-strategy",
+   "skill_sha256": "90a15f0c6777c825043c83dc8d1571fad77d282e3ae183620b5c5cfd188bdc49",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "bde64446760754680a6e821fce96ed70e4a409adc7145cb056a815aa64eb5b81",
+     "bytes": 10109
+    }
+   ]
+  },
+  {
+   "name": "prompt-optimizer",
+   "upstream_path": "skills/prompt-optimizer",
+   "local_path": "skills/ecc/prompt-optimizer",
+   "skill_sha256": "40de9a451387021b6f85038d166b9e192d3fde82ffde81ad1f5bd1e2bb22db4e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e98058f34c3338014d0b9ef0c821d932d6820284d40d1eaf4f716bceb9147db0",
+     "bytes": 16077
+    }
+   ]
+  },
+  {
+   "name": "python-patterns",
+   "upstream_path": "skills/python-patterns",
+   "local_path": "skills/ecc/python-patterns",
+   "skill_sha256": "e132376718fdee0a24063b1cf03eb8851c81f28601b6056e7d75581cef7bbb23",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "103e0130dac33a49d26705fc5a2df804980fcab6a0138d65bc7f370a987d49f6",
+     "bytes": 16914
+    }
+   ]
+  },
+  {
+   "name": "python-testing",
+   "upstream_path": "skills/python-testing",
+   "local_path": "skills/ecc/python-testing",
+   "skill_sha256": "f9f23cd01f4cf4ebd28f741ec92fa7aac91b37405b43ef36686782231111e001",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "8f8c24020abbf953727c5995abce8aabeb28d2a593cbc39b7e5de36cf5002abd",
+     "bytes": 19552
+    }
+   ]
+  },
+  {
+   "name": "pytorch-patterns",
+   "upstream_path": "skills/pytorch-patterns",
+   "local_path": "skills/ecc/pytorch-patterns",
+   "skill_sha256": "3094be52449eac16174b888101f6ce38cc64bf8949678c6e6dce8249859d1984",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "168c8740f548414a75f576265ddb03329be98ed57f06c5edaf79c7cd4b6a9cf4",
+     "bytes": 11797
+    }
+   ]
+  },
+  {
+   "name": "quality-nonconformance",
+   "upstream_path": "skills/quality-nonconformance",
+   "local_path": "skills/ecc/quality-nonconformance",
+   "skill_sha256": "5280af61ea7099786cc45ea02c2b61617e5d6798c1b29594ac3c59bb490283e1",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6aad53af0d1a5580f12f8901aca65946b29db88c5a394239d580cd0a57322edd",
+     "bytes": 30261
+    }
+   ]
+  },
+  {
+   "name": "quarkus-patterns",
+   "upstream_path": "skills/quarkus-patterns",
+   "local_path": "skills/ecc/quarkus-patterns",
+   "skill_sha256": "7e4e453154c79fe8b00901b60608b184fdd11fe2175506005b3365dda9db5a08",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "5f91bed186170a23837452508fc731ec4cada0a337ae95b1327f80311fa6ab6b",
+     "bytes": 21520
+    }
+   ]
+  },
+  {
+   "name": "quarkus-security",
+   "upstream_path": "skills/quarkus-security",
+   "local_path": "skills/ecc/quarkus-security",
+   "skill_sha256": "d065ba0d0f3265d0d543925653dca2be21b74cb7f21c3fa2aa9e42e8032e4319",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "bb7c13aec927ec8d73f2e949eee2a4d44a9f908541e7d9acd7e2fd8f64f0ae3e",
+     "bytes": 12401
+    }
+   ]
+  },
+  {
+   "name": "quarkus-tdd",
+   "upstream_path": "skills/quarkus-tdd",
+   "local_path": "skills/ecc/quarkus-tdd",
+   "skill_sha256": "f38388bfdfce9b45e18258d2974245cfb98583d925f0a2de39e4deed0442d256",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "556d1c2d04e3e0ef10f474ed413013646088ff057f9be02d3a3c4f833ccc33c5",
+     "bytes": 25526
+    }
+   ]
+  },
+  {
+   "name": "quarkus-verification",
+   "upstream_path": "skills/quarkus-verification",
+   "local_path": "skills/ecc/quarkus-verification",
+   "skill_sha256": "f14d9cedafff7e93cbbd71ca42e3985f46c60fb82ad457311e7a01aac35a66ea",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "487818bf26f1ec34a08d5a9c11400ad2603bc70831cf0649a9fe20eaeadf0118",
+     "bytes": 10739
+    }
+   ]
+  },
+  {
+   "name": "rails-patterns",
+   "upstream_path": "skills/rails-patterns",
+   "local_path": "skills/ecc/rails-patterns",
+   "skill_sha256": "08e78781982da4a0d744c3e633ee7f2ad4e5197fce622c528f2f4d02df70d635",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "914ab8d9d907da06436a512180a65660fbb5d94cd04f56426e3b87a42357acd1",
+     "bytes": 16514
+    }
+   ]
+  },
+  {
+   "name": "rails-security",
+   "upstream_path": "skills/rails-security",
+   "local_path": "skills/ecc/rails-security",
+   "skill_sha256": "df441f57c3984e5ae9c7202eddcf34173c6bf688f6fed16fedd8d5e3b230f950",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "44c8a160b0afc449a0c190411200c4b9cdb4c553c612e84a6a8913ce804782e9",
+     "bytes": 16124
+    }
+   ]
+  },
+  {
+   "name": "ralphinho-rfc-pipeline",
+   "upstream_path": "skills/ralphinho-rfc-pipeline",
+   "local_path": "skills/ecc/ralphinho-rfc-pipeline",
+   "skill_sha256": "02b8f849b39125cff8690b7b5c8d461c355d3d4056c5b4c7bececaaeb1a49e75",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "00d92ba603b5989a243b1d4c2f5442bb8451f1153dce2c42aed2a60c821507d6",
+     "bytes": 1837
+    }
+   ]
+  },
+  {
+   "name": "react-native-patterns",
+   "upstream_path": "skills/react-native-patterns",
+   "local_path": "skills/ecc/react-native-patterns",
+   "skill_sha256": "739235562badfb05d9e66ecca63f2e20748548d431b090a6c80189a9ed19196d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "caf04da7ea1f20213b010f24dc19a8a20f1939c928156caa2f0482f26c31b12b",
+     "bytes": 11752
+    }
+   ]
+  },
+  {
+   "name": "react-patterns",
+   "upstream_path": "skills/react-patterns",
+   "local_path": "skills/ecc/react-patterns",
+   "skill_sha256": "b6fd778badb86720827ed66128cc7af799572571e51f45b1152f9d39e7ff5489",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "f3208d44a5d553038c42e046cec4dc16e4a3d90a9dbf931f883a2e21919a64a9",
+     "bytes": 11466
+    }
+   ]
+  },
+  {
+   "name": "react-performance",
+   "upstream_path": "skills/react-performance",
+   "local_path": "skills/ecc/react-performance",
+   "skill_sha256": "09db0ac893bdf8f3de9b080a9ab0e6ae6356483867fa7b089f9abc900e3dcab3",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ac76e8694d4f802a7bccc3c07a73ac68ace6d82a65ea10f10d8b7384dda61a8f",
+     "bytes": 18184
+    }
+   ]
+  },
+  {
+   "name": "react-testing",
+   "upstream_path": "skills/react-testing",
+   "local_path": "skills/ecc/react-testing",
+   "skill_sha256": "8f37ea67bd62064139818312fca4af2b0e8d5922dd4ce9ddccf2aa7de34ece63",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "51c18b4e28285bb876ef469e47c6f53108b5a9f900950a60e897c3c24826a65e",
+     "bytes": 13168
+    }
+   ]
+  },
+  {
+   "name": "recsys-pipeline-architect",
+   "upstream_path": "skills/recsys-pipeline-architect",
+   "local_path": "skills/ecc/recsys-pipeline-architect",
+   "skill_sha256": "7f3de8bfe75774ee15994f1210f880715ae490f398d7670fa7bd6d9dddbfbb97",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "309fe65f0ffdb44b62005c63ab9f460ddbe813f994e010316f7a2e55fc52e436",
+     "bytes": 7788
+    }
+   ]
+  },
+  {
+   "name": "recursive-decision-ledger",
+   "upstream_path": "skills/recursive-decision-ledger",
+   "local_path": "skills/ecc/recursive-decision-ledger",
+   "skill_sha256": "c7511802dadad684b066e6db39f271beecf4707985606906e713dbd1881551db",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "0c842b982a4ec80bb6487842ac8f019dc0f716c56e8363618a5f6d5a6de6e58e",
+     "bytes": 2803
+    }
+   ]
+  },
+  {
+   "name": "redis-patterns",
+   "upstream_path": "skills/redis-patterns",
+   "local_path": "skills/ecc/redis-patterns",
+   "skill_sha256": "f9e3fbaf3356d9fde6610f58f18b742d0ddb8fc444ebf266203b5764b81e72ff",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "6cabb1cd03174a0584ff3538371c780aba90da156db15260691278ed3307d8fe",
+     "bytes": 11977
+    }
+   ]
+  },
+  {
+   "name": "regex-vs-llm-structured-text",
+   "upstream_path": "skills/regex-vs-llm-structured-text",
+   "local_path": "skills/ecc/regex-vs-llm-structured-text",
+   "skill_sha256": "14809e5b7ad3bfa9a272f131b88f55dd98106fc1a015ce3f3c74e5988fab73a5",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "5d7d04591ad656ba7b8064b2fa25e83936f8bd077449dac6cc599b4c41ce662a",
+     "bytes": 6749
+    }
+   ]
+  },
+  {
+   "name": "remotion-video-creation",
+   "upstream_path": "skills/remotion-video-creation",
+   "local_path": "skills/ecc/remotion-video-creation",
+   "skill_sha256": "6bf56cb5765043dc63364f94c56189f55c3710de2993071bb82f16c1fb2fa79b",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "dd727cadc4c1e179932b9736955ff3e537f75eeb759c038345ad9fe7d1bc55a9",
+     "bytes": 3642
+    },
+    {
+     "path": "rules/3d.md",
+     "sha256": "d5f3f412ba540d10a98f330dea3cd949d4fc4f9a6bf0d9788cf3f2b21a90f3f4",
+     "bytes": 2279
+    },
+    {
+     "path": "rules/animations.md",
+     "sha256": "3b2a9055f720fb5da70af86d4d43ab5722b6229f2c3f7c70100972df0fe4863b",
+     "bytes": 784
+    },
+    {
+     "path": "rules/assets/charts-bar-chart.tsx",
+     "sha256": "6e5e219c596c8515336570a5bc89c233e32e695d5816dec88eb929e798eeea61",
+     "bytes": 3429
+    },
+    {
+     "path": "rules/assets/text-animations-typewriter.tsx",
+     "sha256": "92b5f47d6d18387a0aa008ce9dceefd30f673ae5879e16892bd4b4ea97f5dddb",
+     "bytes": 2183
+    },
+    {
+     "path": "rules/assets/text-animations-word-highlight.tsx",
+     "sha256": "5dbba688b875baaa62555c7a243f54739e81edbf34148c87048594a210c3ec2c",
+     "bytes": 2387
+    },
+    {
+     "path": "rules/assets.md",
+     "sha256": "664160a48fe6ef76c9b25ea51b3796d39d371cb3632f380b014492412902ad42",
+     "bytes": 1590
+    },
+    {
+     "path": "rules/audio.md",
+     "sha256": "06d859b2f463d0e0e823655548e314b59a1d6321377857fca52a09c629170b12",
+     "bytes": 3822
+    },
+    {
+     "path": "rules/calculate-metadata.md",
+     "sha256": "b258c788fb3337187245c814f2fd4ddf10f7330ec97cb8117202a0145d4d27a6",
+     "bytes": 2920
+    },
+    {
+     "path": "rules/can-decode.md",
+     "sha256": "fb3f9933e45103d72530915b72a844b3454c6acc03289db5efe8f4541b088fad",
+     "bytes": 1587
+    },
+    {
+     "path": "rules/charts.md",
+     "sha256": "67b51782c36f656af9c6e87fae77e70e8bb073495987670cb18c18a97add5584",
+     "bytes": 1748
+    },
+    {
+     "path": "rules/compositions.md",
+     "sha256": "8939e6ce84d00e98f1813d781b554729d637b932b86fbbbbf6a3b3b34943220f",
+     "bytes": 3442
+    },
+    {
+     "path": "rules/display-captions.md",
+     "sha256": "96abde72e0bcb88cdc5871b80b5d6eb0c6aedf0ea9611e6c5157cb0ee980ba99",
+     "bytes": 3698
+    },
+    {
+     "path": "rules/extract-frames.md",
+     "sha256": "b7a63f6509a1a33d624f36d3f6772abbc364b0c883520803f3701c26541e7cd7",
+     "bytes": 5496
+    },
+    {
+     "path": "rules/fonts.md",
+     "sha256": "68512aed4ad5612cb73509e4e63fdbce38b97ec53c2cb8953512964f26d38e21",
+     "bytes": 3483
+    },
+    {
+     "path": "rules/get-audio-duration.md",
+     "sha256": "d5098e8d20b227464e3519c761cba1e03396c77da636d1893c7be3061a0a8e40",
+     "bytes": 1354
+    },
+    {
+     "path": "rules/get-video-dimensions.md",
+     "sha256": "839867aa115e09a719096a902a6ad5e304135f2053cce9928776fb4fcb5bf3e1",
+     "bytes": 1627
+    },
+    {
+     "path": "rules/get-video-duration.md",
+     "sha256": "7b31fab3cbf9b0771bae41e2c41c9abed2b59d495ffac7160e562fdf86848726",
+     "bytes": 1341
+    },
+    {
+     "path": "rules/gifs.md",
+     "sha256": "53d9d658e3093dba4a798945d5c1b7004688ed96a09521cfb22b4cec418a8ae7",
+     "bytes": 3868
+    },
+    {
+     "path": "rules/images.md",
+     "sha256": "91d32f6e528b1f1cddc9a0cf70d0faa74491e3a2fe4a32933da0e21010e9aa74",
+     "bytes": 2783
+    },
+    {
+     "path": "rules/import-srt-captions.md",
+     "sha256": "38d33be5439714a2ddb577d8c8a6b7bf09bd10f66c0540415fb70536d4374e87",
+     "bytes": 2113
+    },
+    {
+     "path": "rules/lottie.md",
+     "sha256": "327673644c436b9f0b52f03ef2f2a6a9cf75d9e18d3384b88969b86942e2b8a1",
+     "bytes": 1776
+    },
+    {
+     "path": "rules/measuring-dom-nodes.md",
+     "sha256": "4017103b03f14a041ac433be78c521ec2e9961629fae419c8b196d349637585b",
+     "bytes": 973
+    },
+    {
+     "path": "rules/measuring-text.md",
+     "sha256": "88905cbd701e247306645c19f18e01aebe27c4eb0178a4e5d0377687f5ac1478",
+     "bytes": 3000
+    },
+    {
+     "path": "rules/sequencing.md",
+     "sha256": "a6bc2ecf64c43d2c496c4a10f00d78151e23dd73f5ec73a09d950436eb5bcee1",
+     "bytes": 2385
+    },
+    {
+     "path": "rules/tailwind.md",
+     "sha256": "e6025d703b69d9b4f9b240a80bbe4619872013ebd57c4511912d4be1a1c048a7",
+     "bytes": 423
+    },
+    {
+     "path": "rules/text-animations.md",
+     "sha256": "40ac6b1bccf1c57d9edd46c74e847ec6e86fe775d3ef4fd14e1338f4a2606171",
+     "bytes": 700
+    },
+    {
+     "path": "rules/timing.md",
+     "sha256": "25d44384f42a2bbf4806e2e1aa6bd0acd0b1bd52160341f0f16dd1332b2a5d3d",
+     "bytes": 3927
+    },
+    {
+     "path": "rules/transcribe-captions.md",
+     "sha256": "c3324f7dc728cdb8d6a28ff664581b6a7ec2f1bae10727316b2b596d77d3df62",
+     "bytes": 856
+    },
+    {
+     "path": "rules/transitions.md",
+     "sha256": "1b105c06bb968f9ea03678178047da59b82a216e7a879b96d8ec821a8b6dea1e",
+     "bytes": 3726
+    },
+    {
+     "path": "rules/trimming.md",
+     "sha256": "9f71fc28200d18a4e75e727cc81506ee30b4e6bf73ca735686dfd55f4bcaee70",
+     "bytes": 1209
+    },
+    {
+     "path": "rules/videos.md",
+     "sha256": "6c663a2325df97483c123cc7f26c4db3eca3fcd38135bf7719d2969ce942c489",
+     "bytes": 3507
+    }
+   ]
+  },
+  {
+   "name": "repo-scan",
+   "upstream_path": "skills/repo-scan",
+   "local_path": "skills/ecc/repo-scan",
+   "skill_sha256": "16ff5c0ab12b4c3887a898eee4b0f74171cc2ec42a7df4d86e6dc8262be6e2ac",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "b3318f6263629467d895d71a281cb64575d9d5de12c96d97cd1d19c66734e98e",
+     "bytes": 7242
+    }
+   ]
+  },
+  {
+   "name": "research-ops",
+   "upstream_path": "skills/research-ops",
+   "local_path": "skills/ecc/research-ops",
+   "skill_sha256": "970fd836bfa6fcd21692f594674020434f08a72271308c229fdd99705e122a5d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "114d0e5480ce3ad263316c639ce0c401396e1d9fbec3cf15b3c962ae16f376db",
+     "bytes": 3605
+    }
+   ]
+  },
+  {
+   "name": "returns-reverse-logistics",
+   "upstream_path": "skills/returns-reverse-logistics",
+   "local_path": "skills/ecc/returns-reverse-logistics",
+   "skill_sha256": "c29362a837b5c593d8de520b1a021e3fc1e3e57c80ed47aff5d1f7db3b3ab252",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e5091d29cedd093a80321615d9670ebdb3c15856f3a99da644e07335167c86df",
+     "bytes": 24668
+    }
+   ]
+  },
+  {
+   "name": "roundhouse-x402",
+   "upstream_path": "skills/roundhouse-x402",
+   "local_path": "skills/ecc/roundhouse-x402",
+   "skill_sha256": "3e55c0fe5fd342d280cad6190db3135bb552638e1b44d079f6597afd9222cd71",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "24a7abf933e34e619a047dfe4194762815db37bfbf3e9b07d885be659af850ed",
+     "bytes": 12891
+    }
+   ]
+  },
+  {
+   "name": "rules-distill",
+   "upstream_path": "skills/rules-distill",
+   "local_path": "skills/ecc/rules-distill",
+   "skill_sha256": "30c73467dbf19fcb6ec369ad435544062a8bad991135df344f811f1d2a9d6b40",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c451a63f96077f92ef6b40c4310f5a470a5d05103a181af518b115c4e828292c",
+     "bytes": 9586
+    },
+    {
+     "path": "scripts/scan-rules.sh",
+     "sha256": "0cfac69aff6c6ea37eeb914639625b4f6d3d3dacbcaef99c6e0ab4a7d376ed9d",
+     "bytes": 1604
+    },
+    {
+     "path": "scripts/scan-skills.sh",
+     "sha256": "de6a938e14ce44d45e37fff24442ff3276b3cf1446cd2025e565426fb33d5cb5",
+     "bytes": 3893
+    }
+   ]
+  },
+  {
+   "name": "rust-patterns",
+   "upstream_path": "skills/rust-patterns",
+   "local_path": "skills/ecc/rust-patterns",
+   "skill_sha256": "080419acbabb4d364128c5283f449c1392d5933826fab7fe605a8a7633077830",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "51379df2bd92a482309e109e5a210210842594f660cceeb2d68d18e995108edf",
+     "bytes": 13500
+    }
+   ]
+  },
+  {
+   "name": "rust-testing",
+   "upstream_path": "skills/rust-testing",
+   "local_path": "skills/ecc/rust-testing",
+   "skill_sha256": "49f228473e4853f95210d91662e51f2dac6d084edd0b3b340dde3f039b795c91",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "02a9a40dcc42dd21d14730d29b13ee0a8b274694360585dc0fadb2602eb56ddf",
+     "bytes": 11798
+    }
+   ]
+  },
+  {
+   "name": "safety-guard",
+   "upstream_path": "skills/safety-guard",
+   "local_path": "skills/ecc/safety-guard",
+   "skill_sha256": "a5753bd00ef0740f9a78852c153b22ec78a31bed4edf7d7217c4a02d6185e21f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "30c54754d4f56c64841d4826658f4fb82aaca35db4f766b7f9990286dca2b2e0",
+     "bytes": 2533
+    }
+   ]
+  },
+  {
+   "name": "santa-method",
+   "upstream_path": "skills/santa-method",
+   "local_path": "skills/ecc/santa-method",
+   "skill_sha256": "1e911102dd807866ca1cbd2196cc8ca3f0f348c2f11f4d3bfc18ac143c385273",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "942eb2301d759aec427771866779b431fa10129d11a4f058583770f68ca6baa7",
+     "bytes": 12991
+    }
+   ]
+  },
+  {
+   "name": "scientific-db-openalex-database",
+   "upstream_path": "skills/scientific-db-openalex-database",
+   "local_path": "skills/ecc/scientific-db-openalex-database",
+   "skill_sha256": "3a76a2c67c0547a20ffe7e6c6c1f6a7e872c3255edf4aedcd1ce498ce368711d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "4a15e81704db628e135785e588aa7962045ad77487c00c5819be312245cd5efe",
+     "bytes": 6881
+    }
+   ]
+  },
+  {
+   "name": "scientific-db-pubmed-database",
+   "upstream_path": "skills/scientific-db-pubmed-database",
+   "local_path": "skills/ecc/scientific-db-pubmed-database",
+   "skill_sha256": "2de2603864a52375114693c02470dc3be87692047ec06e422310b131aaf49b6b",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "5b4c406c73b0fdee3dbbc352fd7d51ee28702d589ea44f3229402fb513354a54",
+     "bytes": 4827
+    }
+   ]
+  },
+  {
+   "name": "scientific-db-uspto-database",
+   "upstream_path": "skills/scientific-db-uspto-database",
+   "local_path": "skills/ecc/scientific-db-uspto-database",
+   "skill_sha256": "8881ef1c72631ec3f1a9f649ae76e22753f41f4e8fd281817f2a47f031b95284",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "aeb87193dbafc68b5218612e4845ae3d6c3a040203ff8a625ed98661255fef58",
+     "bytes": 6331
+    }
+   ]
+  },
+  {
+   "name": "scientific-pkg-gget",
+   "upstream_path": "skills/scientific-pkg-gget",
+   "local_path": "skills/ecc/scientific-pkg-gget",
+   "skill_sha256": "c3dd44c3f8a47faa0786e2e2d655185112aa3b9e10054b93e05a06199bd11ae0",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9e7f11f0681ad90c91d665689053481a1be70de474855ff51c3d1cc84013d87b",
+     "bytes": 5089
+    }
+   ]
+  },
+  {
+   "name": "scientific-thinking-literature-review",
+   "upstream_path": "skills/scientific-thinking-literature-review",
+   "local_path": "skills/ecc/scientific-thinking-literature-review",
+   "skill_sha256": "124244d15f6718721a526db7041b63535459159a8c460f0be08e7d6ee9277820",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "66d6aae4c290dd41bc541f4ff8dc26dcc391da7e1f271133cda36914cc25cc32",
+     "bytes": 5227
+    }
+   ]
+  },
+  {
+   "name": "scientific-thinking-scholar-evaluation",
+   "upstream_path": "skills/scientific-thinking-scholar-evaluation",
+   "local_path": "skills/ecc/scientific-thinking-scholar-evaluation",
+   "skill_sha256": "32eb9a5bfe2da9cfbc7fe2a879364b475c75677c91efcc6cf3fd9a061388882a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "079ed9182c086fbb2168b723f36cb167d4cb2272a10a41b131f38945d2f0b145",
+     "bytes": 4906
+    }
+   ]
+  },
+  {
+   "name": "search-first",
+   "upstream_path": "skills/search-first",
+   "local_path": "skills/ecc/search-first",
+   "skill_sha256": "a72f5a6461bad9e0869cb12a3c32b566b40fe050131cef9d5c7d1fdc9428375e",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "76835db48dd910061d2e4271b1151793d2fddbabeb2d2866eed068b3580c55d5",
+     "bytes": 8210
+    }
+   ]
+  },
+  {
+   "name": "security-bounty-hunter",
+   "upstream_path": "skills/security-bounty-hunter",
+   "local_path": "skills/ecc/security-bounty-hunter",
+   "skill_sha256": "8e31e3098061921a1b6bb0fbc6f843a1ad7e001ca33edb3c827b419ca4126cb3",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c94945165ca16ec06a04727dcbcf7a7593810d83fe168247c9c2d88c5a078611",
+     "bytes": 3628
+    }
+   ]
+  },
+  {
+   "name": "security-review",
+   "upstream_path": "skills/security-review",
+   "local_path": "skills/ecc/security-review",
+   "skill_sha256": "1c5d302ea5afb347ba3ef4ee023162948ac0414687267b0b21d828a70152978f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "58fe0f172e73c3f870cb2e65b9dc171316643808e95e8c1a2b6ea59fc3291760",
+     "bytes": 12922
+    },
+    {
+     "path": "cloud-infrastructure-security.md",
+     "sha256": "7d9a83852475a9396e04c59c73df84ac24ee0f41322016de7c11c62138c2a8ca",
+     "bytes": 10171
+    }
+   ]
+  },
+  {
+   "name": "security-scan",
+   "upstream_path": "skills/security-scan",
+   "local_path": "skills/ecc/security-scan",
+   "skill_sha256": "c60497e781c21eb3c637b753d998fb518e7511dfa883d7f0ac5dab437eb32ecf",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "74bc3006fb15eef9cea6bf70a4e9cc45ec118ef00733d1c8226c9dc428f8d658",
+     "bytes": 4592
+    }
+   ]
+  },
+  {
+   "name": "seo",
+   "upstream_path": "skills/seo",
+   "local_path": "skills/ecc/seo",
+   "skill_sha256": "c53afb72a05d266b9bb42102aef90a01d2c96b44164a48cac2ded5293589a247",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "4b744d2ff5c9313e903e4e5139322cc98adb9f9778a7231d4826216ab0f6873a",
+     "bytes": 4320
+    }
+   ]
+  },
+  {
+   "name": "short-video-distribution",
+   "upstream_path": "skills/short-video-distribution",
+   "local_path": "skills/ecc/short-video-distribution",
+   "skill_sha256": "130fafeb297d7daca772e4a3c8653d1d458739ca9a0575f1e8a80636f925c724",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "269ab67ee4314be16660bfa2ddf643eb1992bee972ba5a7479419cf4bd16ffc1",
+     "bytes": 8432
+    }
+   ]
+  },
+  {
+   "name": "skill-comply",
+   "upstream_path": "skills/skill-comply",
+   "local_path": "skills/ecc/skill-comply",
+   "skill_sha256": "93e1aa41fcb8e8c1d685dd9efde37799c945e5ccc60f220abcdc115ab36a5fd7",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "362a3f09d3c47149d1297d00d5d56e23f17866d076224cf902cc344f3c1e673b",
+     "bytes": 3865
+    },
+    {
+     "path": "fixtures/compliant_trace.jsonl",
+     "sha256": "1b58f5b9797bddaf14b1835652fccff04f822668b74a50e480edd0634bda81a8",
+     "bytes": 1070
+    },
+    {
+     "path": "fixtures/noncompliant_trace.jsonl",
+     "sha256": "9c3d2564bd32b126cccfd119df55c55f885aeb6ac91fd854d68597eb21d7a432",
+     "bytes": 629
+    },
+    {
+     "path": "fixtures/tdd_spec.yaml",
+     "sha256": "0bd9ce7e26fef1274240f97a6d86ee3398638e93f29077aa695c98d4095b863a",
+     "bytes": 1266
+    },
+    {
+     "path": "prompts/classifier.md",
+     "sha256": "8374ccb93bbb7908b7bb0d41223f8c5c38347c7421014bec3d7d534a71d5842e",
+     "bytes": 1064
+    },
+    {
+     "path": "prompts/scenario_generator.md",
+     "sha256": "c4a6e0405eeae89e30f8f3bcfe9f48d4da60807d2b1f3de4b7c2fee4aa906896",
+     "bytes": 2672
+    },
+    {
+     "path": "prompts/spec_generator.md",
+     "sha256": "dd702f91352cde35e394419a307a6498cad369e934c1babb0a4b22e669156c74",
+     "bytes": 1645
+    },
+    {
+     "path": "pyproject.toml",
+     "sha256": "df59c2204d2873c542deb60cecba3add4c9485e1701f4c586e4f7ef92b77655c",
+     "bytes": 360
+    },
+    {
+     "path": "scripts/__init__.py",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "bytes": 0
+    },
+    {
+     "path": "scripts/classifier.py",
+     "sha256": "cc7f1a06e3e3546c89781df41cf51b0271802630806df3592eeba31e4a836d80",
+     "bytes": 2970
+    },
+    {
+     "path": "scripts/grader.py",
+     "sha256": "86c739e15c0e40813f9ea2f1ee7d0fa6b3f8b4d58be0d94a6f25bf4799c6c011",
+     "bytes": 7767
+    },
+    {
+     "path": "scripts/parser.py",
+     "sha256": "cd3c0124435ce7356b71a1724f5152e4bc4c30661a9a2ad5b647f00401b70cdf",
+     "bytes": 2809
+    },
+    {
+     "path": "scripts/report.py",
+     "sha256": "fc188fb8c64c5d429e0333e7277a6a3ba87ba7f8eaa33ee4de29673bd37e725f",
+     "bytes": 6470
+    },
+    {
+     "path": "scripts/run.py",
+     "sha256": "393ba8110b72485bcd094d6f0f1238137e794eefd3ba996d966b8b6bce7330b7",
+     "bytes": 6340
+    },
+    {
+     "path": "scripts/runner.py",
+     "sha256": "99a80cd372372b8536914e7143670ebb8c204386aee824eca833e633df1ffffa",
+     "bytes": 29160
+    },
+    {
+     "path": "scripts/scenario_generator.py",
+     "sha256": "f0f9ad5bbac4622a333317ecda762d32d18a347b1c1e5448d7d54efff0903e9d",
+     "bytes": 2977
+    },
+    {
+     "path": "scripts/spec_generator.py",
+     "sha256": "80ceb9d2ac413421570464d9101d2f10ebb2b4a2ff3fbbe2482ce5cd17d2eed4",
+     "bytes": 2277
+    },
+    {
+     "path": "scripts/utils.py",
+     "sha256": "7a5b1509ac0785f330314e0b59f57dd495ca83e8111738e30169ed49e85d0d22",
+     "bytes": 411
+    },
+    {
+     "path": "tests/test_classifier.py",
+     "sha256": "a3f9a1d45ec8b813c2bf401332cfadd1078603ea0b95f597c53a72e456f1ec25",
+     "bytes": 3512
+    },
+    {
+     "path": "tests/test_fixture_boundaries.py",
+     "sha256": "83351bd399218e8bda96ac1d2935cd73bb178089a94aad95ede376918de7d7bc",
+     "bytes": 5145
+    },
+    {
+     "path": "tests/test_grader.py",
+     "sha256": "aa07c6ac5f7be50ecbd75bbabe94a5ca24f3deea322a3fdf219d12a47036c159",
+     "bytes": 19981
+    },
+    {
+     "path": "tests/test_parser.py",
+     "sha256": "c56055fd0927d38debb564f48e2b5432a7daaf3ecf8ff7d020bd98af3acd924e",
+     "bytes": 3140
+    },
+    {
+     "path": "tests/test_runner.py",
+     "sha256": "7cae8ac6f541f41c21cfa0655d85fee4e32fe419504c886ac8c39c5d78d6c12f",
+     "bytes": 42658
+    },
+    {
+     "path": "tests/test_utf8.py",
+     "sha256": "0914c17ce0a89bb94428ec08fe621e75f3d903e1f658acafea9664c5823c2c76",
+     "bytes": 10355
+    }
+   ]
+  },
+  {
+   "name": "skill-host-compat",
+   "upstream_path": "skills/skill-host-compat",
+   "local_path": "skills/ecc/skill-host-compat",
+   "skill_sha256": "f2ec7edaf743b9a664689a434ca90166acff644dc4ffb5f63ffe1a4d6e72c516",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "246242187c2da04369c23d782ba0970bcb9b9fb74acb421161649e4c572d4b54",
+     "bytes": 3788
+    }
+   ]
+  },
+  {
+   "name": "skill-scout",
+   "upstream_path": "skills/skill-scout",
+   "local_path": "skills/ecc/skill-scout",
+   "skill_sha256": "f8ea955c097ae4927570e6a3325a4cbe359ea22618046c520a0fad60f047fc71",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "73ac14373108c29e35f6f950b43762e3e50848d693b712f7c3e989ec21e7abe8",
+     "bytes": 4486
+    }
+   ]
+  },
+  {
+   "name": "skill-stocktake",
+   "upstream_path": "skills/skill-stocktake",
+   "local_path": "skills/ecc/skill-stocktake",
+   "skill_sha256": "49254c5bd531260161acd9b0ac6ecc98775213a1fcfca92c8e0cb879024178c1",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "3de326f8f87216b024bf524433b91607068d805286394d5ed8e293b4799b7314",
+     "bytes": 12389
+    },
+    {
+     "path": "scripts/quick-diff.sh",
+     "sha256": "3a4afc27fc7f859ec7d477c1968102c897a9a2bb047d96129bcb8604e50935f7",
+     "bytes": 4943
+    },
+    {
+     "path": "scripts/save-results.sh",
+     "sha256": "e21d6804898f31fa92d31120d609a00d4f729ded8c740537889b2a5db44354c4",
+     "bytes": 2764
+    },
+    {
+     "path": "scripts/scan.sh",
+     "sha256": "2c9e2b20702722de22079a4ac311f3ff477adc2b56c0d33d225ebfa416a02e52",
+     "bytes": 7023
+    }
+   ]
+  },
+  {
+   "name": "social-graph-ranker",
+   "upstream_path": "skills/social-graph-ranker",
+   "local_path": "skills/ecc/social-graph-ranker",
+   "skill_sha256": "a8d5311c408c56d9d6f3fda2b011e60359107e2aa36c71dbf640d2b71d8aae14",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "24657648f76eb7b835fa71275980e704ebf798853565856623c1e3cd4fd7a183",
+     "bytes": 4156
+    }
+   ]
+  },
+  {
+   "name": "social-publisher",
+   "upstream_path": "skills/social-publisher",
+   "local_path": "skills/ecc/social-publisher",
+   "skill_sha256": "f6f1fee3db21f1c8ad416dea5a16c789b55e6317dd991ee626ccb026ea100e9d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "701479fc0cd0cf7c856100447bd77605c0977fe4f23b81e31d4ca5868a2904f1",
+     "bytes": 5195
+    }
+   ]
+  },
+  {
+   "name": "springboot-patterns",
+   "upstream_path": "skills/springboot-patterns",
+   "local_path": "skills/ecc/springboot-patterns",
+   "skill_sha256": "a09de2514925f97355b5e6f01943260ebe5459d4e3903b562dad005c9294f0ad",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ff1884a8492d078d1bbb35f3ce0a8ae25f1ad95dab8596f4944a7c3110680946",
+     "bytes": 10047
+    }
+   ]
+  },
+  {
+   "name": "springboot-security",
+   "upstream_path": "skills/springboot-security",
+   "local_path": "skills/ecc/springboot-security",
+   "skill_sha256": "c9235ae9eade46d051ea3f9ab8462e4028cc4221c87ff95b03ffb47c568848e6",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "566ecf928bf76812d15efd62e2f00841652e1618f0a97d8dda93e1c247a162c5",
+     "bytes": 8133
+    }
+   ]
+  },
+  {
+   "name": "springboot-tdd",
+   "upstream_path": "skills/springboot-tdd",
+   "local_path": "skills/ecc/springboot-tdd",
+   "skill_sha256": "16cf1f2657e8418bca90541c74067a8da39a4a9ce0158a5daaf83070343d905a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e4bd145484d93fb569eb0e1a09ffeb5cca68533d63c83805146b111c48bba172",
+     "bytes": 3786
+    }
+   ]
+  },
+  {
+   "name": "springboot-verification",
+   "upstream_path": "skills/springboot-verification",
+   "local_path": "skills/ecc/springboot-verification",
+   "skill_sha256": "954c3709d719a97d8d4962cf5f24ce54985d585e7a9c09c2cb27bc3f8a74213c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c9449f169a3b920fd01875e3b2b2712c743c5fe8f469d2eabfe78886c590d04a",
+     "bytes": 6079
+    }
+   ]
+  },
+  {
+   "name": "story-lifecycle",
+   "upstream_path": "skills/story-lifecycle",
+   "local_path": "skills/ecc/story-lifecycle",
+   "skill_sha256": "57a0bb500447f075bbc1577254bbde98ca0727179372624637d9d5e0c5e97d9d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "1492a724d4df362d8e95a340fabd22423e20965b1d0f9ebc6d2d319aca843194",
+     "bytes": 17744
+    },
+    {
+     "path": "scripts/ledger.js",
+     "sha256": "552d2059c3d29f7cbb71ac3d1a13b913a82549a4bc2fd5de998d3455fa33b32d",
+     "bytes": 24131
+    }
+   ]
+  },
+  {
+   "name": "strategic-compact",
+   "upstream_path": "skills/strategic-compact",
+   "local_path": "skills/ecc/strategic-compact",
+   "skill_sha256": "09592f636c9ecb023461abf1f01a1ec8935bf8be84968b815b7ec1d92fd8c581",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "1c3be090bffc100e31d185196cff0eb7075a877523cf41c19d781baca65b219f",
+     "bytes": 9805
+    }
+   ]
+  },
+  {
+   "name": "swift-actor-persistence",
+   "upstream_path": "skills/swift-actor-persistence",
+   "local_path": "skills/ecc/swift-actor-persistence",
+   "skill_sha256": "27896ed5f31e21e50c37d2d86d185dafd95d84a0a49b9907105c8da7609e6e81",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "438f75a3f37db2b8db699fb5d27a7207d0f31eace31d057b775ad152d6462c5c",
+     "bytes": 4906
+    }
+   ]
+  },
+  {
+   "name": "swift-concurrency-6-2",
+   "upstream_path": "skills/swift-concurrency-6-2",
+   "local_path": "skills/ecc/swift-concurrency-6-2",
+   "skill_sha256": "019c3f01edd7e363b591329fd1f61b1d112f254b747f32263561673e951d6bcf",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "00aed6a804ff7dc9b37d119cdb115d0869643dd84caf3c01d7f058398ab1955a",
+     "bytes": 8117
+    }
+   ]
+  },
+  {
+   "name": "swift-protocol-di-testing",
+   "upstream_path": "skills/swift-protocol-di-testing",
+   "local_path": "skills/ecc/swift-protocol-di-testing",
+   "skill_sha256": "c20e17c63280f32fa4768417b58155e54678976ba202fdb66bca1f0364e959a7",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "1e0b9fddf0a731956cdc686fb55dfa1862a5f172a5140299f4ec9d95c7a5e6e9",
+     "bytes": 6112
+    }
+   ]
+  },
+  {
+   "name": "swiftui-patterns",
+   "upstream_path": "skills/swiftui-patterns",
+   "local_path": "skills/ecc/swiftui-patterns",
+   "skill_sha256": "832bfb506c7220ba823984c9a0dff360fc4f17737d79183eaadf9b67180684cb",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "79e3c8b5b7c38fa04778b1084cddc2f8db5f671e682b0e9c1d5bd2f95800f690",
+     "bytes": 7039
+    }
+   ]
+  },
+  {
+   "name": "taste",
+   "upstream_path": "skills/taste",
+   "local_path": "skills/ecc/taste",
+   "skill_sha256": "a334d3455b722d2a333482ca761f4f1ad6eb52b1be314c90f5b73c5f82beccdc",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c0aa611b4d150d2d8356fb29d0cc437e48a4e5ceeb870c609229b9afa78bb9cf",
+     "bytes": 15406
+    },
+    {
+     "path": "references/genre-taxonomy.md",
+     "sha256": "56b0a37d643c79b0b18f67053e4733ffc383f82c7c9e1134f3c6e21e295d8c77",
+     "bytes": 4869
+    }
+   ]
+  },
+  {
+   "name": "taste-application",
+   "upstream_path": "skills/taste-application",
+   "local_path": "skills/ecc/taste-application",
+   "skill_sha256": "e829b6886a4be76ec40563d94ffb5fe4a29d74e4487cdc1006d164f1413d1b1f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "422a07f05e0dfc16a1bcc14895ff6f34891473ddec28981c4fa7986591165d2e",
+     "bytes": 19794
+    },
+    {
+     "path": "SOURCE.md",
+     "sha256": "9fff1b35e4e191973af3b606929e2e10cd2b21d88ffd433b88d6d52726217608",
+     "bytes": 2169
+    },
+    {
+     "path": "scripts/.gitignore",
+     "sha256": "12f2522494d1cf04cae13ba51336f3fa772264dba97a559a5a2695942cdb96cf",
+     "bytes": 25
+    },
+    {
+     "path": "scripts/HANDOFF-TEMPLATE.md",
+     "sha256": "dd3eb86bd8d05ff93e0fef1610f1ce9befd127036aa0283ba8413e0dba95a281",
+     "bytes": 8665
+    },
+    {
+     "path": "scripts/LICENSE",
+     "sha256": "326146379f01bb137c0a5d3c54770c1aa31076705c8b88a7f6b26a460f6221b2",
+     "bytes": 1071
+    },
+    {
+     "path": "scripts/apply.py",
+     "sha256": "dbafc01568e2a57a8f4467a3aa0a8d2d8b041745ced82467774dcd989942bc14",
+     "bytes": 27117
+    },
+    {
+     "path": "scripts/blender_prop.py",
+     "sha256": "8e1c4c56ac5c6046683a95d668a32b66b5568ca705b21634151c60c2e650b120",
+     "bytes": 15779
+    },
+    {
+     "path": "scripts/distill.py",
+     "sha256": "a8e7f5b9077814b750719e4f98198f708d1c3eeddaf8ce6b73045467815400ea",
+     "bytes": 20283
+    },
+    {
+     "path": "scripts/falapi.py",
+     "sha256": "d52ae50059dc94b1b7d96a6c538c06a4db9509fb0281d770444e38ba1b63d78a",
+     "bytes": 31178
+    },
+    {
+     "path": "scripts/forge.py",
+     "sha256": "39487ebfc0dd172946199969864711c5b50bd3ee64ebeaa0cb181d4091245179",
+     "bytes": 16845
+    },
+    {
+     "path": "scripts/mint.py",
+     "sha256": "90dc757f11462ee4b6628a0811a78753de81a7df744fe1adb678bce533b3efaf",
+     "bytes": 7979
+    },
+    {
+     "path": "scripts/mint3d.py",
+     "sha256": "db443c810b0e590dae660b3be3e7244a73ab26a588f705b18a09399a0b93fa42",
+     "bytes": 11922
+    },
+    {
+     "path": "scripts/pipeline.py",
+     "sha256": "1528bde87c5f1193ebda8cb59a63baa2cfaea0e3543cb68d0de0e41c0c0ec2aa",
+     "bytes": 7342
+    },
+    {
+     "path": "scripts/pyproject.toml",
+     "sha256": "23c07587d9b7939eee97d44dc4e9ca4648f68e2b597516ed76cd7e01a9a31430",
+     "bytes": 617
+    },
+    {
+     "path": "scripts/requirements-live.txt",
+     "sha256": "0b799301bdada3bb7f55f486d7d64dc2aad70af45d4eb2051d2db95608d6e216",
+     "bytes": 242
+    },
+    {
+     "path": "scripts/requirements.txt",
+     "sha256": "d7176637dc3e9469019016f05df36e4c8cebf3a452b0ef2f74a377f707a31c11",
+     "bytes": 66
+    },
+    {
+     "path": "scripts/resolve_ingest.py",
+     "sha256": "744fa2390ce2552c7ebf1ab92a3a122ef69633418ef74fd598d8aa776ad9c19c",
+     "bytes": 19743
+    },
+    {
+     "path": "scripts/taste/__init__.py",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "bytes": 0
+    },
+    {
+     "path": "scripts/taste/assemble.py",
+     "sha256": "05dbbbc794b83028bc3c3eb1e72165fe156ce5674041b9a2b26c0893a21bdbee",
+     "bytes": 11847
+    },
+    {
+     "path": "scripts/taste/cadence.py",
+     "sha256": "0cbbf74701943b9be8aaed7e026b1a616dbd752f397785b5ed6f67911518fa16",
+     "bytes": 11414
+    },
+    {
+     "path": "scripts/taste/falapi.py",
+     "sha256": "d52ae50059dc94b1b7d96a6c538c06a4db9509fb0281d770444e38ba1b63d78a",
+     "bytes": 31178
+    },
+    {
+     "path": "scripts/taste/frames.py",
+     "sha256": "d9bc5f1df87592a9b9b2eae9f286c40048b1208708e36a0ab9841027829fc76b",
+     "bytes": 11985
+    },
+    {
+     "path": "scripts/taste/grade.py",
+     "sha256": "2e4cfaa6e932dbf6d17875a5fdfc9722ad71c512d75d1e96a3fe8801eb60c906",
+     "bytes": 33442
+    },
+    {
+     "path": "scripts/taste/pack.py",
+     "sha256": "db67cb8459e1335e765070fbf9459c94d72173a49e9dc4a6ddcad98e7dac8813",
+     "bytes": 5422
+    },
+    {
+     "path": "scripts/taste/plates.py",
+     "sha256": "2b93a78f9fb17f8558835df3c1e52806097b92dc29918283d667076d95ce3e2b",
+     "bytes": 9983
+    },
+    {
+     "path": "scripts/taste/render3d.py",
+     "sha256": "3902b8973c651d80a433730bf54928c4dae9b469c771c9c8f7cc01530cef322a",
+     "bytes": 10461
+    },
+    {
+     "path": "scripts/taste/resolve.py",
+     "sha256": "bd8adae90b494a7b16f8e27fb0f5c580fee8f44ec87c736243ac1d47f555d3bd",
+     "bytes": 297
+    },
+    {
+     "path": "scripts/taste/timeline.py",
+     "sha256": "bbd8c53139dea08edecfd9fdf2c028b197097488fc1f57a7acef74536f0b2623",
+     "bytes": 20837
+    },
+    {
+     "path": "scripts/tasteforge/README.md",
+     "sha256": "6e6d74188157f5d565715bbd7d839fb7540e2da7984b83f56878f45bbf71006e",
+     "bytes": 15666
+    },
+    {
+     "path": "scripts/tasteforge/__init__.py",
+     "sha256": "6e9bf2a7ebd76586f5abeb9acee90c7af7f909d754b4cee6617b6fb5e7353f98",
+     "bytes": 926
+    },
+    {
+     "path": "scripts/tasteforge/__main__.py",
+     "sha256": "fb1388074da70d3b11f17ff06ff26a44c5059bd9203dac4409cb324c75ba4032",
+     "bytes": 172
+    },
+    {
+     "path": "scripts/tasteforge/apply.py",
+     "sha256": "cd94c79fcab09e4928a22bd4d7e9b3c72d4e07349c94ae6e9c189d6b2c14928a",
+     "bytes": 9679
+    },
+    {
+     "path": "scripts/tasteforge/assets.py",
+     "sha256": "aae8c7dca359b13fb40c2c0524f0d181595f7676fdb3940deb376db9687de5bd",
+     "bytes": 10970
+    },
+    {
+     "path": "scripts/tasteforge/cli.py",
+     "sha256": "96a58e24f7befead4e215de26efd7604c95f18b926856b2a4eab79f4efad9878",
+     "bytes": 8794
+    },
+    {
+     "path": "scripts/tasteforge/contract.py",
+     "sha256": "a3152b3a9113c8f095fb8f2c0e59bdb40028655b8e1dd45db09c66d8b8612bf9",
+     "bytes": 25760
+    },
+    {
+     "path": "scripts/tasteforge/distill.py",
+     "sha256": "5382354638d550af80a0e69d86386e77935053d9e1a6375e6f6f9a573958f800",
+     "bytes": 5811
+    },
+    {
+     "path": "scripts/tasteforge/export.py",
+     "sha256": "406827086ef4d5fbdbcde67ea8555b662031b862580a5f1dd37e13ac37f2284a",
+     "bytes": 10073
+    },
+    {
+     "path": "scripts/tasteforge/fixtures/flashethereal/cadence.json",
+     "sha256": "91cf9f25a2ce925f4cd02652ae7be33d35c5c7044e5b8ac5e91e07dfc1bb53cf",
+     "bytes": 8019
+    },
+    {
+     "path": "scripts/tasteforge/fixtures/flashethereal/flashethereal-cut.edl",
+     "sha256": "bbcb8611f44b2c08491e2049a514ad010cda102d53cf517f8e43036b78afd97e",
+     "bytes": 8674
+    },
+    {
+     "path": "scripts/tasteforge/fixtures/flashethereal/grade.json",
+     "sha256": "3b2910582819336d07064ed731bce9a5b084ca31ea4fee9455b19c9e7adcdded",
+     "bytes": 7324
+    },
+    {
+     "path": "scripts/tasteforge/fixtures/flashethereal/grounding.txt",
+     "sha256": "f9ebb71974b3aab439441d0b7e5efc945a60fec0377de215a5239f5835f1955d",
+     "bytes": 970
+    },
+    {
+     "path": "scripts/tasteforge/fixtures/flashethereal/pack.json",
+     "sha256": "4e1fddb4d89905e03ae6722901625a5b1fbe220d0906ae9dfd67f84ce2a27b8f",
+     "bytes": 1377
+    },
+    {
+     "path": "scripts/tasteforge/fixtures/flashethereal/spec.json",
+     "sha256": "0cfbc0236d400675f154d784642a3a66c919a994cedbb74feca995e65cf2b293",
+     "bytes": 1303
+    },
+    {
+     "path": "scripts/tasteforge/integration.py",
+     "sha256": "273c7f25dbd27154f70958bceb1c7ae097cb893920d524a83fbe15de532c7e2a",
+     "bytes": 19371
+    },
+    {
+     "path": "scripts/tasteforge/interview.py",
+     "sha256": "cd08edf92b30f0d2f29ff45487ea1569e0b06e3af33f08cca327fa49a2974640",
+     "bytes": 3316
+    },
+    {
+     "path": "scripts/tasteforge/media/__init__.py",
+     "sha256": "61f72ed847e3ecb3c80d41199d6685be47cc6350626ae3e59b4e661c952b9dd2",
+     "bytes": 85
+    },
+    {
+     "path": "scripts/tasteforge/media/capcut.py",
+     "sha256": "b7688e3a8808a4ddd9cae50141292541e33c0c4844bcc7b797c2a246c7565ff4",
+     "bytes": 2873
+    },
+    {
+     "path": "scripts/tasteforge/media/common.py",
+     "sha256": "2975dfb274daff37fbe37fcfc14aad3ffa991604a130f41787c0f0ec025cbedf",
+     "bytes": 1330
+    },
+    {
+     "path": "scripts/tasteforge/media/glitch.py",
+     "sha256": "54752934845119cf0b0de409993d0a5440291e58a4173a853d4a9d8d776e0537",
+     "bytes": 7177
+    },
+    {
+     "path": "scripts/tasteforge/media/manim_geo.py",
+     "sha256": "3a005a7c39213c1465f95059ecfe2f2874f282c96de0be1beb2069a1eeac8ede",
+     "bytes": 5167
+    },
+    {
+     "path": "scripts/tasteforge/media/stills.py",
+     "sha256": "14ce28cde03fc8b7996df8765c081715dfefe2b46665cd2ab4240e81639d4b12",
+     "bytes": 3196
+    },
+    {
+     "path": "scripts/tasteforge/pack.py",
+     "sha256": "43d1c594709346119939d298096cce751924f2e0d9bfec0e292f5d9aef0e3f13",
+     "bytes": 6775
+    },
+    {
+     "path": "scripts/tasteforge/provenance.py",
+     "sha256": "e092fca5774c9453b6f2b58902c586dbc73c75e35483159d39c14b974483d68f",
+     "bytes": 5827
+    },
+    {
+     "path": "scripts/tasteforge/providers.py",
+     "sha256": "3d5b7c604e53774f01fb0a5e51eb366fbf79915acc66b74f40860b96f089e915",
+     "bytes": 2892
+    },
+    {
+     "path": "scripts/tasteforge/resolve.py",
+     "sha256": "e58b91e196fcc82cfcbb9d497ccf1bdc5fb2b0fac067233c684ac403a01755b6",
+     "bytes": 12576
+    },
+    {
+     "path": "scripts/tasteforge/schema.py",
+     "sha256": "0834a1f067d7247b2b7e79ce2d82e23d2a219e51e8c560aa2cf4d49485c1792d",
+     "bytes": 15315
+    },
+    {
+     "path": "scripts/tasteforge/timeline.py",
+     "sha256": "1f70626d1ae48db001eab74e107441921488d707a6157e63e6c71ad982d10404",
+     "bytes": 3579
+    },
+    {
+     "path": "scripts/tasteforge/workflow.py",
+     "sha256": "91e2acd3f031953bc4061aaa13e1a9e312c922e1d70c279310805c35c3c25bde",
+     "bytes": 34614
+    },
+    {
+     "path": "scripts/verify.py",
+     "sha256": "50f5195af73167cc63a766f8208101ef098c0445a1aa0bbd5b48af1211d11a95",
+     "bytes": 10054
+    },
+    {
+     "path": "scripts/workflow_graphs.py",
+     "sha256": "dbf2c85e7360388a8bd038f43f47162879c8a5cf259751fcfc8af8affecbe563",
+     "bytes": 6735
+    },
+    {
+     "path": "tests/test_apply.py",
+     "sha256": "7107f3f02f9e94e513d9bbfeca6b71b2e4110da7539401e1dec9f9cfcc1267dc",
+     "bytes": 10584
+    },
+    {
+     "path": "tests/test_assets.py",
+     "sha256": "41e58206c2197b10e33ddee8dd578f7a36f176322f79ac3edcfa9a27f230a3e3",
+     "bytes": 8375
+    },
+    {
+     "path": "tests/test_cli.py",
+     "sha256": "9325927a0232c11988c785a866df60bec40bd1e8ff69edc8f564e2521baccbf6",
+     "bytes": 16127
+    },
+    {
+     "path": "tests/test_distill.py",
+     "sha256": "70a51b84d0a629f7c7a10dca4a42691619d68de68d0dbabb0de263bf4869c8e1",
+     "bytes": 3286
+    },
+    {
+     "path": "tests/test_integration.py",
+     "sha256": "3f3a54302c7470efe84b74b7404352e6771ca1d2c996eba91b03c177914733f9",
+     "bytes": 30206
+    },
+    {
+     "path": "tests/test_interview.py",
+     "sha256": "ea9be4c613366a2d3d34f4be3d260eddb6dd931437eaabac2f4fada379647342",
+     "bytes": 3119
+    },
+    {
+     "path": "tests/test_media_utilities.py",
+     "sha256": "87a7de6d38b1ab2e455ecc5517fa8e4bff5c2d0c0cf71687b0274d0f3f169308",
+     "bytes": 16706
+    },
+    {
+     "path": "tests/test_multimodal_contract.py",
+     "sha256": "581e73a1ad9be860cdfef62a055507fe17979f39a2a0af8e890c2a163fb1a43a",
+     "bytes": 21158
+    },
+    {
+     "path": "tests/test_multimodal_workflow.py",
+     "sha256": "3a5d19007ef7dae077f87e71391db53d9a50643c8b9710972c7eaf6bbbb2048b",
+     "bytes": 18035
+    },
+    {
+     "path": "tests/test_offline_fixture.py",
+     "sha256": "760ca26ae1e08f7221cf8f3c6642e80b2bc6042f07577a72a1033ef409d01ef4",
+     "bytes": 2688
+    },
+    {
+     "path": "tests/test_pack.py",
+     "sha256": "98779024825599ea4fea7776b5d4d269ce9a2023a158784377d3207398d32450",
+     "bytes": 3481
+    },
+    {
+     "path": "tests/test_provenance.py",
+     "sha256": "c2e6105d44c8fe12d4ab9386714d2afbef99202f905a62c7956415e277da79a8",
+     "bytes": 3194
+    },
+    {
+     "path": "tests/test_providers.py",
+     "sha256": "b2d1c6dc358b0aeef4d9e09c69f8560fc2084f922f71e95fe9d1883484576b94",
+     "bytes": 1773
+    },
+    {
+     "path": "tests/test_resolve.py",
+     "sha256": "6ef7be2771028cd679630c1184e908bbb23ca5dae5522aa046e17bfd29c6d5e6",
+     "bytes": 10281
+    },
+    {
+     "path": "tests/test_schema.py",
+     "sha256": "1675ac74acfa431cb9443ced4a501f3c6389d408f4d383259192e899d3958dcb",
+     "bytes": 3982
+    },
+    {
+     "path": "tests/test_timeline_export.py",
+     "sha256": "c38d73c9427612d183f3eb492c377b1795c0adbcfe90e883619aafd320ae4e90",
+     "bytes": 4623
+    },
+    {
+     "path": "workflows/README.md",
+     "sha256": "1c1c7d4fb67c224695ab6d4c88a4defaaf419cb96bee72e3a3b645a348189d8a",
+     "bytes": 4553
+    },
+    {
+     "path": "workflows/taste-apply-motion.json",
+     "sha256": "577e2005e651ce02c8f3839605a8d9460241beff6bc7996e070e3e9d6f1c4a45",
+     "bytes": 5504
+    },
+    {
+     "path": "workflows/taste-apply.json",
+     "sha256": "a471a621bc456effae8f31fd567720620280536fcf42dffe49e493a221177847",
+     "bytes": 5271
+    },
+    {
+     "path": "workflows/taste-distill.json",
+     "sha256": "58c3abb1839211f70f454ad7b0df6100bfaf5208e21d850240c7156715562db9",
+     "bytes": 4690
+    },
+    {
+     "path": "workflows/taste-prop3d.json",
+     "sha256": "ef16a86801696a9212ce2208d73d574712c3dda7ac64a574f56184f126930cd0",
+     "bytes": 2302
+    }
+   ]
+  },
+  {
+   "name": "taste-distillation",
+   "upstream_path": "skills/taste-distillation",
+   "local_path": "skills/ecc/taste-distillation",
+   "skill_sha256": "cbaddcf5d23acbfc7b6c5153093ae41eb1f293fb7a7be37c34c1efb591212320",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "7aa53f4a4cc7a959da5b60d77a6f43e5541cb3a95aa982fea73a2b706d9cd408",
+     "bytes": 9133
+    },
+    {
+     "path": "scripts/distill.py",
+     "sha256": "a8e7f5b9077814b750719e4f98198f708d1c3eeddaf8ce6b73045467815400ea",
+     "bytes": 20283
+    },
+    {
+     "path": "scripts/mint.py",
+     "sha256": "90dc757f11462ee4b6628a0811a78753de81a7df744fe1adb678bce533b3efaf",
+     "bytes": 7979
+    },
+    {
+     "path": "scripts/requirements-live.txt",
+     "sha256": "0b54b9df6f4da4e0c5bd0b2eebdd0123972d826e59a4c30c7c66ddea9dc63f9a",
+     "bytes": 92
+    },
+    {
+     "path": "scripts/requirements.txt",
+     "sha256": "269eed88dc45309ca8ff64fc0dd7f454601ad5eb8a0971b0d1ba47c10bebd345",
+     "bytes": 58
+    },
+    {
+     "path": "scripts/taste/__init__.py",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "bytes": 0
+    },
+    {
+     "path": "scripts/taste/assemble.py",
+     "sha256": "05dbbbc794b83028bc3c3eb1e72165fe156ce5674041b9a2b26c0893a21bdbee",
+     "bytes": 11847
+    },
+    {
+     "path": "scripts/taste/cadence.py",
+     "sha256": "0cbbf74701943b9be8aaed7e026b1a616dbd752f397785b5ed6f67911518fa16",
+     "bytes": 11414
+    },
+    {
+     "path": "scripts/taste/falapi.py",
+     "sha256": "d52ae50059dc94b1b7d96a6c538c06a4db9509fb0281d770444e38ba1b63d78a",
+     "bytes": 31178
+    },
+    {
+     "path": "scripts/taste/frames.py",
+     "sha256": "d9bc5f1df87592a9b9b2eae9f286c40048b1208708e36a0ab9841027829fc76b",
+     "bytes": 11985
+    },
+    {
+     "path": "scripts/taste/grade.py",
+     "sha256": "2e4cfaa6e932dbf6d17875a5fdfc9722ad71c512d75d1e96a3fe8801eb60c906",
+     "bytes": 33442
+    },
+    {
+     "path": "scripts/taste/pack.py",
+     "sha256": "db67cb8459e1335e765070fbf9459c94d72173a49e9dc4a6ddcad98e7dac8813",
+     "bytes": 5422
+    },
+    {
+     "path": "scripts/taste/plates.py",
+     "sha256": "2b93a78f9fb17f8558835df3c1e52806097b92dc29918283d667076d95ce3e2b",
+     "bytes": 9983
+    },
+    {
+     "path": "scripts/taste/render3d.py",
+     "sha256": "3902b8973c651d80a433730bf54928c4dae9b469c771c9c8f7cc01530cef322a",
+     "bytes": 10461
+    },
+    {
+     "path": "scripts/taste/timeline.py",
+     "sha256": "bbd8c53139dea08edecfd9fdf2c028b197097488fc1f57a7acef74536f0b2623",
+     "bytes": 20837
+    }
+   ]
+  },
+  {
+   "name": "tasteforge-video",
+   "upstream_path": "skills/tasteforge-video",
+   "local_path": "skills/ecc/tasteforge-video",
+   "skill_sha256": "2172fdd799d16d8c2ecdf7a45c5d0ed62236828186b5dd6c8f77647fa859f3a8",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "8c7e696fa6e34fa1722d9b8e7b8d8ca819aff68a660d85a35d7eca3f4541272a",
+     "bytes": 14932
+    }
+   ]
+  },
+  {
+   "name": "tdd-workflow",
+   "upstream_path": "skills/tdd-workflow",
+   "local_path": "skills/ecc/tdd-workflow",
+   "skill_sha256": "88d9182631ddae97a8b06ef8d64115b8b1a4ada800d8fa807092d35494e1b498",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "32cadd702f7430e87a626c1e9f4044b11b288ed41588c625f0c3e2a73fea15ce",
+     "bytes": 23172
+    }
+   ]
+  },
+  {
+   "name": "team-agent-orchestration",
+   "upstream_path": "skills/team-agent-orchestration",
+   "local_path": "skills/ecc/team-agent-orchestration",
+   "skill_sha256": "d53a798a9902af7dfd06dfe88d465366adf4243d1abb4ad12ba52dfad89834a1",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "a64dbdf4b6df857c044d6b38cf23324fcd7d2c139ba1cfcd39535e8c928c49a3",
+     "bytes": 4897
+    }
+   ]
+  },
+  {
+   "name": "team-builder",
+   "upstream_path": "skills/team-builder",
+   "local_path": "skills/ecc/team-builder",
+   "skill_sha256": "62006e40d6f64daa928a6db782c9c7e65993003a71c87f6f1b221b95021dfac6",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "23ce20d4d50be35d4b6cfe7facc01010983e18cb95c4aaf3d100338ca55e671b",
+     "bytes": 7478
+    }
+   ]
+  },
+  {
+   "name": "terminal-opener",
+   "upstream_path": "skills/terminal-opener",
+   "local_path": "skills/ecc/terminal-opener",
+   "skill_sha256": "06bf02fb27a613a7bb4c3cd8d1e3b63cd2d51563518756837bf16114e84405a9",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "679b8aca9af3f47450d437fed7a71ac9c1272b6196224ddad8fead218f5f16ab",
+     "bytes": 2539
+    },
+    {
+     "path": "agents/openai.yaml",
+     "sha256": "b48803241c40fec74ad08e209217b9ba4dd576643500e350072cb98bbb88da66",
+     "bytes": 219
+    },
+    {
+     "path": "scripts/open-terminal.js",
+     "sha256": "d7dceb3d0fd1bdb7f7061dc7a78f1b74df172b56c9d78df943b4c18353a4be9f",
+     "bytes": 11931
+    }
+   ]
+  },
+  {
+   "name": "terminal-ops",
+   "upstream_path": "skills/terminal-ops",
+   "local_path": "skills/ecc/terminal-ops",
+   "skill_sha256": "462b8a0c071bd25781df9e0ecc0a140f7a78008e58e4552ace2bdb4a3a1697d0",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "f26e518e6922fe0796f5b6a55349a409f5b03745c4eeed9be80b4c66d890d852",
+     "bytes": 2997
+    }
+   ]
+  },
+  {
+   "name": "terraform-patterns",
+   "upstream_path": "skills/terraform-patterns",
+   "local_path": "skills/ecc/terraform-patterns",
+   "skill_sha256": "8178b7f9b942e340b2282106db463128cad5ef6f47cdc2625422be56e5c416cf",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9e0639e9b04f66b42dee3ff7255e1486727da8b915f1c350420bd425d62d16e2",
+     "bytes": 17777
+    }
+   ]
+  },
+  {
+   "name": "test-collaboration",
+   "upstream_path": "skills/test-collaboration",
+   "local_path": "skills/ecc/test-collaboration",
+   "skill_sha256": "4175998a299a534e32a8b074b1fa094dbbf180b55056989794033df0fc0f051f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "741138330940e2c9d3cc7bec9e671787f24a361ff89be44e09a56abc8e10dcfa",
+     "bytes": 11127
+    },
+    {
+     "path": "templates/TESTS.example.md",
+     "sha256": "0f8fc6bbffa386f5901055ab86598ae38ef0a9026542a22d0be93b865c5d31a8",
+     "bytes": 5149
+    }
+   ]
+  },
+  {
+   "name": "tinystruct-patterns",
+   "upstream_path": "skills/tinystruct-patterns",
+   "local_path": "skills/ecc/tinystruct-patterns",
+   "skill_sha256": "1d5ea87a2c76eaa3f2a0cacca1bbfb1ca75686627b9fc99b4b6a8d5f4ea05d5d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "acd1f6712f8f81423a8e61d4f4e774dbc0963f8c2a91c7fce7db77a35d07152c",
+     "bytes": 31395
+    },
+    {
+     "path": "references/architecture.md",
+     "sha256": "6821df0fe22bfed26071e0a8386b47b820de7ff916275d6e0fffde6dc649a43e",
+     "bytes": 4283
+    },
+    {
+     "path": "references/data-handling.md",
+     "sha256": "4f14344808d3468228cb2f99215c6a340f25e3e34217147709c60f579742bdcf",
+     "bytes": 1893
+    },
+    {
+     "path": "references/database.md",
+     "sha256": "f258537d4882cb7dd5094946f43780c698b9a2c6d5016fa915995cdc9fc8191d",
+     "bytes": 7371
+    },
+    {
+     "path": "references/routing.md",
+     "sha256": "5accd76c48394eeb0b8f97733c1e928a58c0ee28080951c66979b35b0029cd24",
+     "bytes": 2477
+    },
+    {
+     "path": "references/system-usage.md",
+     "sha256": "6ff5f0ffab18340a298712e93170ff2e3207785c6ec3eb65b3e7f84cae2f06bf",
+     "bytes": 2881
+    },
+    {
+     "path": "references/testing.md",
+     "sha256": "a4c82b7b9b9877049dcba49b8dbfd88e2713e32ad90ac37f598f9be6b2b864f4",
+     "bytes": 1988
+    }
+   ]
+  },
+  {
+   "name": "token-budget-advisor",
+   "upstream_path": "skills/token-budget-advisor",
+   "local_path": "skills/ecc/token-budget-advisor",
+   "skill_sha256": "b21047ad35b8471436e1d360da8e3d69b77d6218d75edfa34725797b64be687f",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "7f037a58306a6bd5c5a024491a6c4529cd8373309e413eda517ad2430420e25a",
+     "bytes": 5740
+    }
+   ]
+  },
+  {
+   "name": "token-card",
+   "upstream_path": "skills/token-card",
+   "local_path": "skills/ecc/token-card",
+   "skill_sha256": "74e7ec759cb002487ec2ef524dcb24f665a6ce4f22b1b049942628c364128306",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ac297ba33187d7d2d66a6b151b1492a8757aac64938715f6eaabfbb1287cfd26",
+     "bytes": 5153
+    }
+   ]
+  },
+  {
+   "name": "typescript-patterns",
+   "upstream_path": "skills/typescript-patterns",
+   "local_path": "skills/ecc/typescript-patterns",
+   "skill_sha256": "f6df53d599194d180a664b5fdc82956c4a3f338913c335abb93fddca8655703a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "826b574c2dfc0421143e65a2808e753f2341677be7c925e4bf0ee4d3a0c3c301",
+     "bytes": 23655
+    }
+   ]
+  },
+  {
+   "name": "ui-canvas",
+   "upstream_path": "skills/ui-canvas",
+   "local_path": "skills/ecc/ui-canvas",
+   "skill_sha256": "87eb9b1ec72f341d157c6612e9089f7b9a3cc92cabdc7986e68633c2f71cea84",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "858c52297c206a40b4f94e8049df9e6057d67b5e57b6c8cc1f4d15c5ab5abc8b",
+     "bytes": 12227
+    }
+   ]
+  },
+  {
+   "name": "ui-demo",
+   "upstream_path": "skills/ui-demo",
+   "local_path": "skills/ecc/ui-demo",
+   "skill_sha256": "499974eb35b51964c751c3f4c178732847a32c526c951697d1c8e17d855d2cbe",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "893eee77f98f52d28bffa6bbababa7481300cc13535dea519fa0cc1b0168b2f8",
+     "bytes": 15256
+    }
+   ]
+  },
+  {
+   "name": "ui-to-vue",
+   "upstream_path": "skills/ui-to-vue",
+   "local_path": "skills/ecc/ui-to-vue",
+   "skill_sha256": "cffa6977c241db76b66bc6612d5cbc15d76497cd239e0bb110afeedc46b41c17",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "cb6c17f7ae28a53b31fb2904180521ccdaa31ad0deafa96c6b4f5b2f4bfea480",
+     "bytes": 4809
+    }
+   ]
+  },
+  {
+   "name": "uncloud",
+   "upstream_path": "skills/uncloud",
+   "local_path": "skills/ecc/uncloud",
+   "skill_sha256": "98ab37d674c21a8a0ec091db795d9c2c3cd85f66a988ce88b25c2f27572ab15c",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "cc2383ca4459a686ccda87ac08b2a1953028d91076e6a83f29e4c99de5f2fb7f",
+     "bytes": 9282
+    }
+   ]
+  },
+  {
+   "name": "unified-memory",
+   "upstream_path": "skills/unified-memory",
+   "local_path": "skills/ecc/unified-memory",
+   "skill_sha256": "26e87bf58bf55a8dc31b617bb82b91dc204c3b229457e9634204485b99d84998",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "c42e96155783a44a50f13ab63e9d7f33c9d03b7a1f30777ef434401469c1630a",
+     "bytes": 7871
+    }
+   ]
+  },
+  {
+   "name": "unified-notifications-ops",
+   "upstream_path": "skills/unified-notifications-ops",
+   "local_path": "skills/ecc/unified-notifications-ops",
+   "skill_sha256": "9358c3faea50a6956fb4baedd773f28c701ecd6f396a59bbe60bff33d0758eb8",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "0ade130619dfc73781d6a4beaf79b65b6d3ac70f0751dce0844a8f9fd39167aa",
+     "bytes": 5630
+    }
+   ]
+  },
+  {
+   "name": "verification-loop",
+   "upstream_path": "skills/verification-loop",
+   "local_path": "skills/ecc/verification-loop",
+   "skill_sha256": "a8cf012ce6f29c109c77cb7340cd00d84a6b8ea5517591056861a8b6efbbf0d7",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "9ee288d426660b0c785f534a003a4960fb4d8083a21302d8a4fd9b035b2edbb1",
+     "bytes": 3972
+    }
+   ]
+  },
+  {
+   "name": "video-editing",
+   "upstream_path": "skills/video-editing",
+   "local_path": "skills/ecc/video-editing",
+   "skill_sha256": "4a96d9b9f7312c6e2b030e98b0a950798589ec5bcddd48e6c531ce9ec8a059dc",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "4ab8c9ef5a511e8a0de9ed375b9edbbfa74f23a0881519d2aceea67e7252b197",
+     "bytes": 11754
+    },
+    {
+     "path": "assets/fusion/ito-production-v1/ITO_PROD_HighlightBloom.setting",
+     "sha256": "859f20d4c3e29a91367cc0c1e4472be5f85919d7953957549a0afde5bac74ba1",
+     "bytes": 344
+    },
+    {
+     "path": "assets/fusion/ito-production-v1/ITO_PROD_LumaHalo.setting",
+     "sha256": "fa767774ef6a20d52422f8dfea7f1577a1308261212d730cdba39a4df2169186",
+     "bytes": 875
+    },
+    {
+     "path": "assets/fusion/ito-production-v1/ITO_PROD_RGBFringe.setting",
+     "sha256": "81aa1cde3412782d6ec4e0ca815ba52f1eaca1065df96d813a0885f72a9add9b",
+     "bytes": 952
+    },
+    {
+     "path": "assets/fusion/ito-production-v1/README.md",
+     "sha256": "fbae2d79d7f0ac1bdf0ac5c8b2ffb969f7737321e3e8f87faa5d7d12b9e3181e",
+     "bytes": 3139
+    },
+    {
+     "path": "assets/fusion/ito-production-v1/install_ito_production_v1.lua",
+     "sha256": "fcde297435ac97ae7b9f01b65615ed7b0cd6622774a9952b1a041d642808d2b8",
+     "bytes": 2150
+    },
+    {
+     "path": "assets/fusion/ito-production-v1/provenance.json",
+     "sha256": "04f255db2e35f3bf062faf183a0ac1cfadede5c5a8b9fbcb1b813b7f600c06c6",
+     "bytes": 2323
+    },
+    {
+     "path": "assets/fusion/ito-v28/ITO_V28_FlashEtherealBloom.setting",
+     "sha256": "6bc178e29cc1a39458f58d53d397357eb8ecb4510780d5993fb25cef30b26d47",
+     "bytes": 572
+    },
+    {
+     "path": "assets/fusion/ito-v28/ITO_V28_RGBDisplacement.setting",
+     "sha256": "66598d0c60e8551e1704932ef014691fc8cd684d50f1bf0646b39e3d2f4ccf36",
+     "bytes": 592
+    },
+    {
+     "path": "assets/fusion/ito-v28/ITO_V28_SubjectHalo.setting",
+     "sha256": "ac70fca7f622da29ad34963a737f668c73b526a7852c2504f66b719d2c14b638",
+     "bytes": 582
+    },
+    {
+     "path": "assets/fusion/ito-v28/README.md",
+     "sha256": "b24ba1f873aa5f4bb178719995b0f06af6c6d5a46c5e48daaa79e4d562fff2f1",
+     "bytes": 3141
+    },
+    {
+     "path": "assets/fusion/ito-v28/install_ito_v28.lua",
+     "sha256": "b111d9ed0773e29682a8e426fa9f65099022cfac3de4330db187e9303d4a0dd4",
+     "bytes": 2118
+    },
+    {
+     "path": "assets/fusion/ito-v28/provenance.json",
+     "sha256": "9306a1b61b1c4b1b4c28b2e2a223894558e3dfa8da53b5f884c6e0fcf81c7594",
+     "bytes": 1874
+    }
+   ]
+  },
+  {
+   "name": "videodb",
+   "upstream_path": "skills/videodb",
+   "local_path": "skills/ecc/videodb",
+   "skill_sha256": "16816a1e9ea4b4e846f8bbfa9718afba0d429d7612533cd794ca07649986f039",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "e9e3f9738c2919e1e152240b193663386739f2012eb9b43f884dfe9a80b88b04",
+     "bytes": 14434
+    },
+    {
+     "path": "reference/api-reference.md",
+     "sha256": "fa15b0239185cc807ee77f201818c49cdaf74a50142a04ab8acfa0d90eef43b9",
+     "bytes": 20455
+    },
+    {
+     "path": "reference/capture-reference.md",
+     "sha256": "c84989ef482bbb5504d6952ee5733b2a5f1e70c5bc0478dd475041b647351c6b",
+     "bytes": 12190
+    },
+    {
+     "path": "reference/capture.md",
+     "sha256": "e0021243fda7da46f4d080af9a2fc9b3e067a0554cdc64bba5313b269e05f948",
+     "bytes": 4847
+    },
+    {
+     "path": "reference/editor.md",
+     "sha256": "5f0d0ac43c9534f4eed8e1459a17a3879ee5e4e4d36aed5d6b58561f379a668e",
+     "bytes": 16558
+    },
+    {
+     "path": "reference/generative.md",
+     "sha256": "2004debb4e62aa904f7163c1d5252bbd21e7400c5495caaaf91fdb752371ff9f",
+     "bytes": 10263
+    },
+    {
+     "path": "reference/rtstream-reference.md",
+     "sha256": "e73dc675c9a433986cea6a78a36085e0552ee4a74317d7f7e0eb988ea4271dcf",
+     "bytes": 15286
+    },
+    {
+     "path": "reference/rtstream.md",
+     "sha256": "bd929e5583ff6377b7b5d72fb8c3416f97c8548450dc6d570fb75586753fea73",
+     "bytes": 1881
+    },
+    {
+     "path": "reference/search.md",
+     "sha256": "c26a1eab8b4adde439f1bdf252ef4dc1dd17275ebc65c3524ed8c6061b836797",
+     "bytes": 7928
+    },
+    {
+     "path": "reference/streaming.md",
+     "sha256": "8963e4a52985dd2b274a259d815dd2ef23bdc2b75930d7f42cb2b8d6a6e0f935",
+     "bytes": 11867
+    },
+    {
+     "path": "reference/use-cases.md",
+     "sha256": "b64966f872d036191747050c5c8121601f54ce8099716665cf09bc0a66c69905",
+     "bytes": 4451
+    },
+    {
+     "path": "scripts/ws_listener.py",
+     "sha256": "17b42a805db093fdaa3a0e26e9ec48d38a582e9487a5045cce7cc2b4443c1cc5",
+     "bytes": 9158
+    }
+   ]
+  },
+  {
+   "name": "visa-doc-translate",
+   "upstream_path": "skills/visa-doc-translate",
+   "local_path": "skills/ecc/visa-doc-translate",
+   "skill_sha256": "85c352efa4031eceed0875fc33a1b1fe1b276e2c120f866ff7648fa419d91bee",
+   "files": [
+    {
+     "path": "README.md",
+     "sha256": "34c2550bd066d0dbfb976704da8c532f52f7c788b9ecad31f1262754d426e152",
+     "bytes": 1836
+    },
+    {
+     "path": "SKILL.md",
+     "sha256": "528a180f10389f3228980a487f004e0eaccccf00be0d88073a554001c36bcd89",
+     "bytes": 4153
+    }
+   ]
+  },
+  {
+   "name": "vite-patterns",
+   "upstream_path": "skills/vite-patterns",
+   "local_path": "skills/ecc/vite-patterns",
+   "skill_sha256": "78f6f3cce50ce4712013f83bd2d42e34fb5dc56455f6c8ea98baa8e05950e977",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "2238d353196b6732ba897e32f1872078fde7a9d11f5aca43b53da8bfc7e3917d",
+     "bytes": 17115
+    }
+   ]
+  },
+  {
+   "name": "vue-patterns",
+   "upstream_path": "skills/vue-patterns",
+   "local_path": "skills/ecc/vue-patterns",
+   "skill_sha256": "ede1251e7ffa981094d3841405c5f32120762ad71aba9425dd53ccf2f9410815",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "65e322383510de25bd5fc6fce4b0980d99d38b341f09bea662bd9a410e20c016",
+     "bytes": 13182
+    }
+   ]
+  },
+  {
+   "name": "web-perimeter-owasp-2025-audit",
+   "upstream_path": "skills/web-perimeter-owasp-2025-audit",
+   "local_path": "skills/ecc/web-perimeter-owasp-2025-audit",
+   "skill_sha256": "d5c65e20009d61645bec1564bc66a46dfbf1bc96037a4bfee62718f359dd4cb8",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ab3ff77ec3d557d24a38819ff83af926510146a7400dc17b66353f03dff6c1b7",
+     "bytes": 19026
+    }
+   ]
+  },
+  {
+   "name": "windows-desktop-e2e",
+   "upstream_path": "skills/windows-desktop-e2e",
+   "local_path": "skills/ecc/windows-desktop-e2e",
+   "skill_sha256": "53ec73f966eb8931571de82f1aed70895c29e1e684a1ba9710ab7a6b4c613a4a",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "cbc93a1e2514ecdcee30da744aa13eb6c0ebe4948ca3dfff52b287df4f9f0814",
+     "bytes": 30577
+    }
+   ]
+  },
+  {
+   "name": "workspace-surface-audit",
+   "upstream_path": "skills/workspace-surface-audit",
+   "local_path": "skills/ecc/workspace-surface-audit",
+   "skill_sha256": "755160cf85425347599c40364bae95aaf541fe829f2e48bf0103636e4dfb0414",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "ca6eadae6bd303713da56344bedbd8b246fe07bde1d20a26c9f21844d919cd6f",
+     "bytes": 5163
+    }
+   ]
+  },
+  {
+   "name": "x-api",
+   "upstream_path": "skills/x-api",
+   "local_path": "skills/ecc/x-api",
+   "skill_sha256": "a7de4a74c946a6ab3d10ac07cb1a645cec65775e45a41c068809dc83d532e82d",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "997937ac9dc11779c6bb6c16833630836a22f1b2f115482982f6350474fa8ff1",
+     "bytes": 7438
+    }
+   ]
+  },
+  {
+   "name": "yoruba-localization-testing",
+   "upstream_path": "skills/yoruba-localization-testing",
+   "local_path": "skills/ecc/yoruba-localization-testing",
+   "skill_sha256": "8fd4fe6032b68b261ede983293deab7684ab86627905096eda171ace1139bace",
+   "files": [
+    {
+     "path": "SKILL.md",
+     "sha256": "d8258362442794d46996194b3177ca80ef407ba74114a0b48604cfea9870b6e7",
+     "bytes": 4845
+    },
+    {
+     "path": "examples/localization.mjs",
+     "sha256": "0e3c6ffaaea0658ba2ce3c1dbdc41e5a0d87176cdd02605635df61464be4a764",
+     "bytes": 618
+    },
+    {
+     "path": "examples/localization.test.mjs",
+     "sha256": "de5b961eae1b9f872d81a4168dd2c08a8f937c3429a4026022166cf59dfb7994",
+     "bytes": 1163
+    }
+   ]
+  }
+ ]
+}

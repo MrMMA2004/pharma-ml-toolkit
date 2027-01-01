@@ -1,0 +1,29 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "**Row 1 (top):**\n1. (x=0) Dark hero header with dashboard mockup screens\n2. (x=1600) Color palette swatches, dark neutrals section\n3. (x=3200) Primary color swatch grid foundations\n4. (x=4800) Dark teal color swatches continued\n5. (x=6400) Typography & design tokens documentation text\n6. (x=8000) Icon library / detailed token reference list\n\n**Row 2:**\n7. (x=0) Button component variants rows\n8. (x=2700) Button variants continued columns\n9. (x=560) Small icon glyph grid set\n10. (x=0) Secondary button styles row\n11. (x=2700) Danger/destructive button variants (red)\n12. (x=0) Dark button variants rows\n13. (x=2700) Dark & outline button variants\n\n**Row 3:**\n14–17. Input/card component variant rows (x=0 and x=2700, two bands)\n18–19. Card/badge component variants (x=0 and x=2700)\n\n**Row 4:**\n20–21. Tag/chip component rows (x=0 and x=2700)\n\n**Row 5:**\n22–23. Table/header component variants (x=0 and x=2700)\n\n**Row 6:**\n24–25. List row component variants (x=0 and x=2700)\n\n**Row 7:**\n26–27. Dark card/footer variants (x=0 and x=2700)\n28–29. More card variants (x=0 and x=2700)\n\n**Row 8:**\n30–31. Alert/banner variants (x=0 and x=2700)\n\n**Row 9:**\n32–33. Form field & text style variants (x=0 and x=2700)\n\n**Row 10:**\n34–35. Tooltip/dropdown component variants (x=0 and x=2700)\n\n**Row 11:**\n36–37. Dark panel/table variants (x=0 and x=2700)\n\n**Row 12:**\n38–39. Stat card & data display variants (x=0 and x=2700)\n\n**Row 13:**\n40–41. Full component grid footers / pagination variants (x=0 and x=2700)",
+        "reasoning_content": "Rows of content in reading order.",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796150526,
+  "id": "202612020241573d2683f4d06c448f",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "202612020241573d2683f4d06c448f",
+  "usage": {
+    "completion_tokens": 526,
+    "completion_tokens_details": {
+      "reasoning_tokens": 7
+    },
+    "prompt_tokens": 1276,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1802
+  }
+}

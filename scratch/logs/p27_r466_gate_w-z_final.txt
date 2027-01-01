@@ -1,0 +1,19 @@
+...........F.............s.............................................. [ 38%]
+........................................................................ [ 77%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+____________ TestLearningCurveContract.test_learning_curve_contract ____________
+tests/test_web_parity.py:389: in test_learning_curve_contract
+    _run(
+tests/test_web_parity.py:78: in _run
+    assert proc.returncode == 0, (
+E   AssertionError: ['/home/z/.venv/bin/python', '/home/z/.fe-r466/pharma-ml-toolkit/scratch/probe_lc_parity_125.py'] exited 1
+E     stdout:
+E     
+E     stderr:
+E     the gap threshold literal was not found in ml_plots.py
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/z/.venv/bin/python', '/home/z/.fe-r466/pharma-ml-toolkit/scratch/probe_lc_parity_125.py'], returncode=1, stdout='', stderr='the gap threshold literal was not found in ml_plots.py\n').returncode
+=========================== short test summary info ============================
+FAILED tests/test_web_parity.py::TestLearningCurveContract::test_learning_curve_contract

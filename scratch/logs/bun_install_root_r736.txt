@@ -1,0 +1,127 @@
+[0.03ms] ".env"
+bun install v1.3.14 (0d9b296a)
+error: NoSpaceLeft when create temporary directory named ".feffd7f7aff7faff-00000326.clipboard" (while extracting "@lexical/clipboard")
+error: NoSpaceLeft when create temporary directory named ".99fb4cfdafabfbfb-00000327.micromark-extension-frontmatter" (while extracting "micromark-extension-frontmatter")
+error: NoSpaceLeft when create temporary directory named ".7bf7c5f57fff9f7d-00000328.micromark-extension-gfm-striketh" (while extracting "micromark-extension-gfm-strikethrough")
+error: NoSpaceLeft when create temporary directory named ".7ff75592bf2ef9fa-00000329.mdast-util-to-markdown" (while extracting "mdast-util-to-markdown")
+error: NoSpaceLeft when create temporary directory named ".d8fff6b53f7fbffd-0000032A.mdast-util-mdx" (while extracting "mdast-util-mdx")
+error: NoSpaceLeft when create temporary directory named ".3ff7c4973f2e8dbb-0000032B.mdast-util-highlight-mark" (while extracting "mdast-util-highlight-mark")
+error: NoSpaceLeft when create temporary directory named ".7efb55d16fbbffbd-0000032C.mdast-util-gfm-task-list-item" (while extracting "mdast-util-gfm-task-list-item")
+error: NoSpaceLeft when create temporary directory named ".fcf7dfd6bfbffaee-0000032D.mdast-util-mdx-jsx" (while extracting "mdast-util-mdx-jsx")
+error: NoSpaceLeft when create temporary directory named ".dbf3ecd0ef6efebd-0000032E.react-syntax-highlighter" (while extracting "@types/react-syntax-highlighter")
+error: NoSpaceLeft when create temporary directory named ".5df346dcef2bffdd-0000032F.mdast-util-gfm-table" (while extracting "mdast-util-gfm-table")
+error: NoSpaceLeft when create temporary directory named ".dcfb47b1efeddffe-00000330.react-slider" (while extracting "@radix-ui/react-slider")
+error: NoSpaceLeft when create temporary directory named ".5aff5697ef7e7fed-00000331.espree" (while extracting "espree")
+error: NoSpaceLeft when create temporary directory named ".9afb7efe3f6fee2f-00000332.estree" (while extracting "@types/estree")
+error: NoSpaceLeft when create temporary directory named ".5df7cffeaf7feebb-00000333.glob-parent" (while extracting "glob-parent")
+error: NoSpaceLeft when create temporary directory named ".b9fbc7f56ff1dfb7-00000334.react-icons" (while extracting "@radix-ui/react-icons")
+error: NoSpaceLeft when create temporary directory named ".b9f36e94eff7df3f-00000335.retry" (while extracting "@humanwhocodes/retry")
+error: NoSpaceLeft when create temporary directory named ".b8fbdff6af77cfca-00000336.downshift" (while extracting "downshift")
+error: NoSpaceLeft when create temporary directory named ".98f3edb53fbfefd7-00000337.esutils" (while extracting "esutils")
+error: NoSpaceLeft when create temporary directory named ".b8ffd6987f7f6f7f-00000338.codemirror" (while extracting "codemirror")
+error: NoSpaceLeft when create temporary directory named ".3cf37cb63f77fffa-00000339.react-toolbar" (while extracting "@radix-ui/react-toolbar")
+error: NoSpaceLeft when create temporary directory named ".fefb5496af3dffb3-0000033A.colors" (while extracting "@radix-ui/colors")
+error: NoSpaceLeft when create temporary directory named ".1cfff7b87f36757f-0000033B.cm6-theme-basic-light" (while extracting "cm6-theme-basic-light")
+error: NoSpaceLeft when create temporary directory named ".deff4ed1efbefdfb-0000033C.classnames" (while extracting "classnames")
+error: NoSpaceLeft when create temporary directory named ".daff7cdbfffafbfd-0000033D.react-popper" (while extracting "@radix-ui/react-popper")
+error: NoSpaceLeft when create temporary directory named ".fff77ed37f7debfa-0000033E.core" (while extracting "@reactuses/core")
+error: NoSpaceLeft when create temporary directory named ".bdff44fabf46620e-0000033F.react" (while extracting "@lexical/react")
+error: NoSpaceLeft when create temporary directory named ".39f35cbfbfdd3fc9-00000340.view" (while extracting "@codemirror/view")
+error: NoSpaceLeft when create temporary directory named ".bef7f4b9afcdf75d-00000341.gurx" (while extracting "@mdxeditor/gurx")
+error: NoSpaceLeft when create temporary directory named ".3dfbd4b32fdfbfef-00000342.extension" (while extracting "@lexical/extension")
+error: NoSpaceLeft when create temporary directory named ".7ef75ed4ef7fefff-00000343.react-tabs" (while extracting "@radix-ui/react-tabs")
+error: NoSpaceLeft when create temporary directory named ".9ff76cb62fefbfde-00000344.config-helpers" (while extracting "@eslint/config-helpers")
+error: NoSpaceLeft when create temporary directory named ".f9f3f6b96ffe9b73-00000345.utils" (while extracting "@standard-schema/utils")
+error: NoSpaceLeft when create temporary directory named ".d8f7e5be2f7efc79-00000346.spec" (while extracting "@standard-schema/spec")
+error: NoSpaceLeft when create temporary directory named ".befb4e94af7af7f6-00000347.valibot" (while extracting "valibot")
+error: NoSpaceLeft when create temporary directory named ".bef35fd37f7f7ee7-00000348.editor" (while extracting "@mdxeditor/editor")
+error: NoSpaceLeft when create temporary directory named ".7ff37e97ff5f3ffd-00000349.accessibility" (while extracting "@dnd-kit/accessibility")
+error: NoSpaceLeft when create temporary directory named ".9af3c5df2f7eb3fd-0000034A.eslint-plugin-next" (while extracting "@next/eslint-plugin-next")
+error: NoSpaceLeft when create temporary directory named ".5efb56d6bf59ffbb-0000034B.tslib" (while extracting "tslib")
+error: NoSpaceLeft when create temporary directory named ".3ef74e94bfdc5a7f-0000034C.react-select" (while extracting "@radix-ui/react-select")
+error: NoSpaceLeft when create temporary directory named ".1af3c4b17f6ae19f-0000034D.eslint-plugin-react-hooks" (while extracting "eslint-plugin-react-hooks")
+error: NoSpaceLeft when create temporary directory named ".3ff3ecd2ff7bbf5f-0000034E.jiti" (while extracting "jiti")
+error: NoSpaceLeft when create temporary directory named ".78fbecd13fec7dbb-0000034F.eslint-import-resolver-node" (while extracting "eslint-import-resolver-node")
+error: NoSpaceLeft when create temporary directory named ".faffddd038fdebbc-00000350.esbuild" (while extracting "esbuild")
+error: NoSpaceLeft when create temporary directory named ".f8f7ccfc3df7e1fb-00000351.eslint-plugin-import" (while extracting "eslint-plugin-import")
+error: NoSpaceLeft when create temporary directory named ".fcfb65bd77f938f7-00000352.eslint-plugin-react" (while extracting "eslint-plugin-react")
+error: NoSpaceLeft when create temporary directory named ".def7e6f1b1fdefde-00000353.globals" (while extracting "globals")
+error: NoSpaceLeft when create temporary directory named ".79fbddf2ffffddff-00000354.typescript-eslint" (while extracting "typescript-eslint")
+error: NoSpaceLeft when create temporary directory named ".1af344b7bbffefdb-00000355.eslint-import-resolver-typescrip" (while extracting "eslint-import-resolver-typescript")
+error: NoSpaceLeft when create temporary directory named ".baf757fe36fba7da-00000356.optionator" (while extracting "optionator")
+error: ENOENT extracting tarball for "effect"
+error: NoSpaceLeft when create temporary directory named ".fff3cdf1b77ff7ad-00000375.embla-carousel-react" (while extracting "embla-carousel-react")
+error: NoSpaceLeft when create temporary directory named ".3df366bebf775fdf-00000376.vaul" (while extracting "vaul")
+error: NoSpaceLeft when create temporary directory named ".1bf7c4be775ffabf-00000378.zustand" (while extracting "zustand")
+error: NoSpaceLeft when create temporary directory named ".b8f34791b7deff9f-00000377.plugin-kit" (while extracting "@eslint/plugin-kit")
+error: NoSpaceLeft when create temporary directory named ".9ff777fe3f5c36f3-00000379.tw-animate-css" (while extracting "tw-animate-css")
+error: NoSpaceLeft when create temporary directory named ".98f77d98b75fbfff-0000037A.core" (while extracting "@eslint/core")
+error: NoSpaceLeft when create temporary directory named ".daf35591bffffbae-0000037B.z-ai-web-dev-sdk" (while extracting "z-ai-web-dev-sdk")
+error: NoSpaceLeft when create temporary directory named ".1bf77eb73f5f9c7e-0000037C.js" (while extracting "@eslint/js")
+error: NoSpaceLeft when create temporary directory named ".def3e5fd3f75fd4e-0000037D.sortable" (while extracting "@dnd-kit/sortable")
+error: NoSpaceLeft when create temporary directory named ".7af7c7f87fde9f3d-0000037E.tsx" (while extracting "tsx")
+error: NoSpaceLeft when create temporary directory named ".b9f346f6ff7bfcaf-0000037F.react-syntax-highlighter" (while extracting "react-syntax-highlighter")
+error: NoSpaceLeft extracting tarball for "typescript"
+error: NoSpaceLeft when create temporary directory named ".dcf3cdb8ff7ee78f-00000381.csstype" (while extracting "csstype")
+error: NoSpaceLeft when create temporary directory named ".fdf74dd8bfdfbefe-00000382.mimic-response" (while extracting "mimic-response")
+error: NoSpaceLeft when create temporary directory named ".fcfb66bd3f7dffef-00000383.react-dom" (while extracting "react-dom")
+error: NoSpaceLeft when create temporary directory named ".3ef7cdb2bf7e7dff-00000384.json-schema-traverse" (while extracting "json-schema-traverse")
+error: NoSpaceLeft when create temporary directory named ".5ffbddbd777f67f7-00000385.visitor-keys" (while extracting "@typescript-eslint/visitor-keys")
+error: NoSpaceLeft when create temporary directory named ".1aff67f0f7c8fffe-00000386.bl" (while extracting "bl")
+error: NoSpaceLeft when create temporary directory named ".f9fb6d95b7cd77ae-00000387.react-slot" (while extracting "@radix-ui/react-slot")
+error: NoSpaceLeft when create temporary directory named ".fefbcefc7fe3be2a-00000388.d3-geo" (while extracting "d3-geo")
+error: NoSpaceLeft when create temporary directory named ".fcf35d903fedfffa-00000389.electron-to-chromium" (while extracting "electron-to-chromium")
+error: NoSpaceLeft when create temporary directory named ".bbffddffb7de4fda-0000038A.react-separator" (while extracting "@radix-ui/react-separator")
+error: NoSpaceLeft when create temporary directory named ".1dfb4596f7b7efbe-0000038B.wrappy" (while extracting "wrappy")
+error: NoSpaceLeft when create temporary directory named ".ffff7cb237cfbbff-0000038C.for-each" (while extracting "for-each")
+error: NoSpaceLeft when create temporary directory named ".78f77cfeffbf753f-0000038D.has-bigints" (while extracting "has-bigints")
+error: NoSpaceLeft when create temporary directory named ".1ef377b637cb4fa3-0000038E.react-collapsible" (while extracting "@radix-ui/react-collapsible")
+error: NoSpaceLeft when create temporary directory named ".5effd5bdffdf595b-0000038F.yocto-queue" (while extracting "yocto-queue")
+error: NoSpaceLeft when create temporary directory named ".59f76edd7f8dbdf7-00000390.update-browserslist-db" (while extracting "update-browserslist-db")
+error: NoSpaceLeft when create temporary directory named ".9dfbcfb8379ef9dd-00000391.react-navigation-menu" (while extracting "@radix-ui/react-navigation-menu")
+error: NoSpaceLeft when create temporary directory named ".5affcfbb3fcf7bcf-00000392.react-avatar" (while extracting "@radix-ui/react-avatar")
+error: NoSpaceLeft when create temporary directory named ".bdf7d5d577b4dfff-00000393.react-menubar" (while extracting "@radix-ui/react-menubar")
+error: NoSpaceLeft when create temporary directory named ".9afb56bfb79bfff3-00000394.react-resizable-panels" (while extracting "react-resizable-panels")
+error: NoSpaceLeft when create temporary directory named ".b8f7579e77bb7bfd-00000395.react-separator" (while extracting "@radix-ui/react-separator")
+error: NoSpaceLeft when create temporary directory named ".dbff7fbcf79ffef5-00000396.react-dropdown-menu" (while extracting "@radix-ui/react-dropdown-menu")
+error: NoSpaceLeft when create temporary directory named ".def3d4d7b7dcbbff-00000397.next-auth" (while extracting "next-auth")
+error: NoSpaceLeft when create temporary directory named ".d8f3659077bdce4f-00000398.react-query" (while extracting "@tanstack/react-query")
+error: NoSpaceLeft when create temporary directory named ".98fb6fd97fafbf57-00000399.react-hook-form" (while extracting "react-hook-form")
+error: NoSpaceLeft when create temporary directory named ".5af77ff03fabf75f-0000039A.readable-stream" (while extracting "readable-stream")
+error: NoSpaceLeft when create temporary directory named ".9cff56d9f7ffe916-0000039B.is-date-object" (while extracting "is-date-object")
+error: NoSpaceLeft when create temporary directory named ".baf3f7d3f7bf3f6f-0000039C.queue-microtask" (while extracting "queue-microtask")
+error: ENOENT extracting tarball for "prisma"
+NoSpaceLeft: failed opening node_modules/package dir for package @lexical/markdown
+node:internal/modules/cjs/loader:1580
+  throw err;
+  ^
+
+Error: Cannot find module 'mimic-response'
+Require stack:
+- /home/z/my-project/node_modules/decompress-response/index.js
+- /home/z/my-project/node_modules/simple-get/index.js
+- /home/z/my-project/node_modules/prebuild-install/download.js
+- /home/z/my-project/node_modules/prebuild-install/bin.js
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1576:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1343:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1686:12)
+    at require (node:internal/modules/helpers:157:16)
+    at Object.<anonymous> (/home/z/my-project/node_modules/decompress-response/index.js:4:23)
+    at Module._compile (node:internal/modules/cjs/loader:1941:14) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [
+    '/home/z/my-project/node_modules/decompress-response/index.js',
+    '/home/z/my-project/node_modules/simple-get/index.js',
+    '/home/z/my-project/node_modules/prebuild-install/download.js',
+    '/home/z/my-project/node_modules/prebuild-install/bin.js'
+  ]
+}
+
+Node.js v24.23.0
+error: An internal error occurred (NoSpaceLeft)
+
+error: install script from "better-sqlite3" exited with 1

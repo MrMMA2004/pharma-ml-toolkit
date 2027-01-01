@@ -1,0 +1,17 @@
+# branch: generativeValidate — the r576 aria-label lane (wave 1)
+#
+# The Persian twin of the r576 key-append (same key inventory as
+# en_keys.txt): real Persian, the machine tokens MOSES / SELFIES /
+# SMILES kept Latin inside the Persian prose, the ezafe riding the
+# kasra the way the branch's own register does. The two filter
+# placeholders render in the (still un-ridden) Filter stage body — a
+# later body wave owns that region's own chrome; only the prose
+# placeholders ride here, through the page-top ``validateStrings``
+# binding. Spliced inside the ``generativeValidate`` branch of fa.ts.
+    referenceSourceAria: "منبعِ مرجعِ سنجه‌ها",
+    headlineMetricsAria: "سنجه‌هایِ کلیدیِ MOSES",
+    propertyShiftsTableAria: "جابه‌جایی‌هایِ خواصِ MOSES",
+    selfiesDatasetAria: "مجموعه‌دادهٔ استواریِ SELFIES",
+    selfiesSmilesColumnAria: "ستونِ SMILESِ استواریِ SELFIES",
+    lowerBoundPlaceholder: "بدونِ کرانِ پایین",
+    upperBoundPlaceholder: "بدونِ کرانِ بالا",

@@ -1,0 +1,99 @@
+  /**
+   * part27 Phase 6 (r578 — the thirty-rounds firing continuing, the
+   * wave-2 registry lane) — the Model registry COMPONENT rides the
+   * live locale through this branch: the card's title and
+   * description, the catalog heading/count/filter chrome with the
+   * show-unavailable toggle, the two tables' aria-labels with their
+   * twelve column headers, the availability badges with the honest
+   * requires template, the detail record's three section arias with
+   * their labels and the best_params heading, the four row action
+   * aria templates with the version cell template, the busy/empty
+   * states, the delete-confirm label, the error banner prefix, the
+   * export/report/queued/evicted status templates with the digest
+   * verdict pair, and the two footnotes. The English values are
+   * byte-identical to the component's pre-flight literals (the JSX
+   * `&apos;` entities and the multi-line prose normalized to the
+   * rendered characters — the frozen anchors in the twin); every
+   * VALUE stays machine — the model ids and names, the backend's task
+   * vocabulary, the requires tokens, the notes, the metrics, the
+   * timestamps, the dataset ids, the filenames, the digest verdict
+   * slots, the store bound, and the backend's own error strings — so
+   * only the chrome localizes (the action status lines compose at
+   * render time from the MACHINE payload state, the r488 lesson);
+   * the Persian is a real translation under the flight-1 rules (the
+   * machine tokens — GET /api/v1/ml/models, best_params, joblib, CV,
+   * std, PDF, X-Artifact-SHA256, digest, v — stay Latin inside the
+   * Persian prose).
+   */
+  modelRegistry: {
+    requestFailedPrefix: "Request failed:",
+    title: "Model registry",
+    description: "The registry joined in one view — the catalog of trainable models with their availability, and the session's trained models with the derived versions, the on-demand record, the joblib export and the evict lane.",
+    trainedCountAria: "trained model count",
+    refreshAria: "refresh the model registry",
+    trainedSectionAria: "Trained model registry",
+    trainedHeading: "Trained models",
+    trainedBoundAria: "trained count against the store bound",
+    trainedTableAria: "Trained models",
+    trainedBusyState: "loading the trained-model registry…",
+    trainedEmptyState: "No trained models in this session yet — train one in stage 7 and the registry holds it here.",
+    recordBusyState: "loading the registry record…",
+    confirmButton: "Confirm",
+    catalogSectionAria: "Registry catalog",
+    catalogHeading: "Catalog",
+    catalogCountAria: "catalog entry count",
+    catalogFilterAria: "catalog task filter",
+    showUnavailableAria: "include unavailable catalog entries",
+    showUnavailableLabel: "show unavailable",
+    catalogBusyState: "loading the registry catalog…",
+    catalogTableAria: "Model registry catalog",
+    catalogEmptyState: "No catalog entries under this filter.",
+    availableBadge: "available",
+    optionalBackendMissingTitle: "optional backend missing",
+    catalogFootnote: "The catalog is the backend registry's own projection — one source of truth (`GET /api/v1/ml/models`); the unavailable entries carry their missing dependency, never a silent omission.",
+    filterAll: "All",
+    filterClassification: "Classification",
+    filterRegression: "Regression",
+    filterDualTask: "Dual-task",
+    headerModel: "Model",
+    headerTask: "Task",
+    headerAvailable: "Available",
+    headerNotes: "Notes",
+    headerVersion: "Version",
+    headerDataset: "Dataset",
+    headerCvMeanStd: "CV mean ± std",
+    headerTrainRows: "Train rows",
+    headerCreated: "Created",
+    headerActions: "Actions",
+    identitySectionAria: "registry identity",
+    identityHeading: "Identity",
+    detailDatasetLabel: "Dataset",
+    detailTargetLabel: "Target",
+    detailTrainRowsLabel: "Train rows",
+    detailFitSecondsLabel: "Fit seconds",
+    detailCreatedLabel: "Created",
+    evaluationSectionAria: "registry evaluation",
+    evaluationHeading: "Evaluation",
+    detailCvMeanLabel: "CV mean",
+    detailCvStdLabel: "CV std",
+    detailCvScoresLabel: "CV scores",
+    detailFeaturesLabel: "Features",
+    configurationSectionAria: "registry configuration",
+    configurationHeading: "Training configuration (best_params)",
+    digestLocalUnavailable: "local digest unavailable (insecure context) — the route's X-Artifact-SHA256 was received",
+    digestMismatch: "DIGEST MISMATCH — the downloaded bytes differ from the route's promise",
+    catalogCountTemplate: "{0} of {1}",
+    trainedCountTemplate: "{0} of {1}",
+    requiresTemplate: "requires {0}",
+    trainedRowAriaTemplate: "trained model {0}",
+    reportAriaTemplate: "generate the PDF report for {0}",
+    exportAriaTemplate: "export {0} as a joblib artifact",
+    deleteAriaTemplate: "delete {0} from the session registry",
+    versionCellTemplate: "v{0} of {1}",
+    exportStatusTemplate: "exported {0} ({1} B) — {2}",
+    reportStatusTemplate: "report {0} ({1} B) — {2}",
+    digestVerifiedTemplate: "digest verified: {0}…",
+    reportQueuedTemplate: "the report for {0} was submitted as job {1} — its artifact lands in the workflow artifacts card",
+    evictedStatusTemplate: "evicted {0} ({1}) — {2} remaining in the session registry",
+    trainedFootnoteTemplate: "The trained registry is the backend store's own projection — the newest {0} held, the oldest evicted first (the store's bound, not a UI choice). The version column is derived from the created_at order within each model+dataset identity; the export writes the toolkit's own backward-compatible joblib format (an independent copy that outlives the row); the delete evicts the session row only — the experiment lineage and the exported artifacts survive it.",
+  },

@@ -1,0 +1,35 @@
+# branches: mlDistributions / mlFeatureSelection / mlAlgorithmCatalog /
+# mlCleaningSampling / mlExplainability — the r588 aria-tails lane (wave
+# 3), the Persian twin
+#
+# The same fourteen keys, a real translation (ezafe constructions; the
+# machine tokens top-k / fold / cross-validation / part25 / SHAP kept
+# Latin inside the Persian prose). The section arias carry the part25
+# phase pointer the fa voice already uses ("بخشِ 13ِ part25" — the
+# r532 header-note precedent). The distributions arias mirror the
+# branch's own label vocabulary (نوعِ خانواده, اندازهٔ نمونه); the
+# SHAP arias mirror maxRowsLabel/figureArtifactsLabel's own words.
+#
+# Splice: each block inside its named branch of fa.ts, after that
+# branch's last key, before the branch's closing brace — key-for-key
+# identical to the en append, branch by branch.
+#
+# branch: mlDistributions
+    familyKindAria: "نوعِ خانواده",
+    evaluationPointsAria: "نقطه‌هایِ ارزیابی",
+    quantileProbabilitiesAria: "احتمال‌هایِ چندک",
+    sampleSizeAria: "اندازهٔ نمونه",
+    randomSeedAria: "بذرِ تصادفی",
+# branch: mlFeatureSelection
+    selectionMethodAria: "روشِ گزینش",
+    topKAria: "کرانِ top-k",
+    cvFoldsAria: "شمارِ foldهایِ cross-validation",
+    frequencyTableAria: "جدولِ بسامدِ گزینش",
+# branch: mlAlgorithmCatalog
+    laneSectionAria: "کاتالوگِ الگوریتم‌ها (بخشِ 15ِ part25)",
+    searchInputAria: "جست‌وجویِ الگوریتم‌ها",
+# branch: mlCleaningSampling
+    laneSectionAria: "پاک‌سازیِ داده و نمونه‌گیری (بخشِ 14ِ part25)",
+# branch: mlExplainability
+    maxRowsAria: "بیشینهٔ ردیف‌هایِ SHAP",
+    figureArtifactsAria: "مصنوع‌هایِ تصویرِ SHAP",

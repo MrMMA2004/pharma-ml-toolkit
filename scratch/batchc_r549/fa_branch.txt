@@ -1,0 +1,48 @@
+  /**
+   * Persian twin of ``mdLoadTopology`` (a real translation; the
+   * machine tokens — the topology/trajectory formats (.pdb / .gro /
+   * .psf / .tpr / .xtc / .dcd / .trr), the QC vocabulary (the seed
+   * range 0…2³¹−1, the engine's own suggestion numbers and defaults,
+   * the sample coordinate/`.xvg`/masses pastes), the backend's own
+   * route paths (POST /api/v1/md/synthetic, /analyze, /xvg,
+   * /api/v1/md/load, and the /api/v1/system/diagnostics probe) and
+   * request keys (the multipart topology/trajectory pair, the session
+   * trajectory_id with its frame/atom counts, frames x atoms x 3,
+   * x y z, x/y/z, N, CA, C, hbond / PLIF / CV, MDAnalysis, 64 MiB,
+   * 415, 422, pip, MD-5) — stay Latin inside the Persian prose; the
+   * numerals stay machine).
+   */
+  mdLoadTopology: {
+    title: "منبعِ مسیر",
+    description: "یک منبعِ مسیر همهٔ گذرهایِ تحلیلِ زیر را تغذیه می‌کند — برایِ کاوش، دمویِ بذرگذاری‌شده را برگزینید، یا برایِ کنترلِ دقیق پشتهٔ درجا یا چسباندنِ `.xvg` را، یا یک پروندهٔ مسیرِ واقعی (MD-5). POST /api/v1/md/synthetic مسیرِ دمویِ بذرگذاری‌شده را می‌خواند؛ POST /api/v1/md/analyze پشتهٔ درجایِ `frames x atoms x 3` را می‌خواند (یک سه‌تاییِ x/y/z در هر خط، یک خطِ خالی میانِ فریم‌ها)؛ POST /api/v1/md/xvg متنِ چسبانده‌شدهٔ `.xvg` را می‌خواند — تجزیه‌گرهایِ خودِ پس‌زمینه مرجعِ نهایی می‌مانند.",
+    sourceSyntheticLabel: "مسیرِ دمویِ بذرگذاری‌شده",
+    sourceInlineLabel: "پشتهٔ مختصاتِ درجا",
+    sourceFileLabel: "پروندهٔ مسیر (MD-5)",
+    framesLabel: "فریم‌ها",
+    framesExplanation: "همشکل‌هایی که مولدِ بذرگذاری‌شده برمی‌آورد — یک آلفا-مارپیچ با حلقهٔ انعطاف‌پذیر، رانشِ به‌ازای‌فریم، نویزِ گرمایی.",
+    seedLabel: "بذر (0…2³¹−1)",
+    residuesLabel: "باقیمانده‌ها",
+    residuesExplanation: "طولِ زنجیرهٔ مدلِ مارپیچ + حلقهٔ مصنوعی (سه اتمِ ستونِ فقرات به‌ازایِ هر باقیمانده: N, CA, C).",
+    noiseLabel: "نویزِ گرمایی",
+    noiseExplanation: "نویزِ مکانیِ گاوسی به‌ازایِ هر اتم (Å)، تقویت‌شده رویِ باقیمانده‌هایِ حلقهٔ انعطاف‌پذیر؛ 0 مارپیچ را صلب نگه می‌دارد.",
+    driftLabel: "رانشِ چرخشی",
+    driftExplanation: "چرخشِ جسمِ صلب حولِ z، انباشته به‌ازایِ هر فریم (رادیان)؛ 0 مارپیچ را بی‌حرکت نگه می‌دارد.",
+    flexibleLabel: "باقیمانده‌هایِ انعطاف‌پذیر (اختیاری، جدا‌شده با ویرگول/فاصله)",
+    flexiblePlaceholder: "مثلاً 4, 5, 6",
+    fileNote: "POST /api/v1/md/load (MD-5): یک .pdb چندمدلی به‌تنهایی، یا یک .xtc / .dcd / .trr همراه با پروندهٔ توپولوژیِ خودش (.pdb / .gro / .psf / .tpr) — سمتِ سرور با چرخِ اختیاریِ MDAnalysis رمزگشایی می‌شود (سقفِ 64 MiB خودِ گذرِ datasets و قاعدهٔ فهرست‌سفیدِ 415). بدونِ چرخ، گذر 422 صادقانه را با راهنمایِ pip می‌دهد — هرگز شکستِ خاموش نیست؛ کاوشگر می‌راند /api/v1/system/diagnostics.",
+    topologyFileLabel: "پروندهٔ توپولوژی",
+    topologyFileAria: "پروندهٔ توپولوژیِ مسیر",
+    trajectoryFileLabel: "پروندهٔ مسیر (اختیاری برایِ یک .pdb چندمدلی)",
+    trajectoryFileAria: "پروندهٔ مختصاتِ مسیر",
+    uploadButton: "بارگذاری و تحلیل",
+    uploadBusyLabel: "در حالِ بارگیری…",
+    uploadResultTemplate: "مسیرِ نشستِ {0} · {1} فریم · {2} اتم — گذرهایِ hbond / PLIF / CV آن را از طریقِ منبعِ پرونده دوباره تحلیل می‌کنند (مرحلهٔ چهارم)",
+    coordsPlaceholder: "x y z\nx y z\n\n(خطِ خالی = فریمِ بعدی)",
+    massesLabel: "جرم‌ها (اختیاری، یکی به‌ازایِ هر اتم، جدا‌شده با فاصله/ویرگول)",
+    xvgLaneTitle: "گذرِ سریِ `.xvg` (مرحله‌هایِ چهار و شش هر دو آن را می‌خوانند)",
+    windowLabel: "پنجرهٔ میانگینِ متحرک",
+    windowExplanation: "میانگینِ متحرکِ مرکزگذاری‌شده رویِ سریِ چسبانده‌شده (هموارسازِ خودِ موتور)؛ پنجرهٔ 1 مقدارهایِ خام را نگه می‌دارد.",
+    loadValidateButton: "بارگذاری و اعتبارسنجی",
+    loadSamplesButton: "بارگذاریِ نمونه‌ها",
+    loadedTemplate: "بارگذاری‌شده: {0}",
+  },

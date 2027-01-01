@@ -1,0 +1,28 @@
+{
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "content": "Based on the header band:\n\n**1) Logo mark:** There is no logo mark/graphic in this band. The top-left begins directly with text (\"PHARMAML STUDIO\") — no icon, glyph, or pictorial element appears.\n\n**2) App name/title:** Breadcrumb-style text at top, small caps teal: \"PHARMAML STUDIO / SYSTEM 01 / DESKTOP RESEARCH SOFTWARE\". Below it, the large headline in bold white, two lines:\n- \"A clearer path from\"\n- \"molecules to evidence.\"\n\n**3) Tagline:** Two lines in muted gray-blue below the headline:\n- \"Mineral — a precise, quiet interface for computational pharmacology.\"\n- \"Designed for long sessions, dense data and reproducible scientific workflows.\"\n(The design system/product name appears to be \"Mineral\".)\n\n**4) Color palette:**\n- Very dark navy/charcoal background (~#101C24 / near-black desaturated blue) filling the band\n- Light gray page background outside the band (~#ECEFF1)\n- White headline text (~#FFFFFF)\n- Teal/cyan accent for the breadcrumb (~#3FA8A0 / muted teal)\n- Grayish blue-slate for tagline text (~#8A99A6)\n- Dark navy text below the band (~#16303F)",
+        "role": "assistant"
+      }
+    }
+  ],
+  "created": 1796150361,
+  "id": "20261202023915798263fd976649d3",
+  "model": "glm-5.3-flash",
+  "object": "chat.completion",
+  "request_id": "20261202023915798263fd976649d3",
+  "usage": {
+    "completion_tokens": 278,
+    "completion_tokens_details": {
+      "reasoning_tokens": 1
+    },
+    "prompt_tokens": 838,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 1116
+  }
+}

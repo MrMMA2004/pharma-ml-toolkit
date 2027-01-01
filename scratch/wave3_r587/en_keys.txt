@@ -1,0 +1,31 @@
+# branch: mlUnsupervised — the r587 aria-label lane (wave 3)
+#
+# part27 Phase 6 (r587 — the aria-label long tail, the thirty-rounds
+# firing r562-r591): the ML page's Unsupervised Learning lane's seven
+# aria-labelled controls ride the live locale through the lane's own
+# ``mlUnsupervised`` branch (the flight-46 binding already lives in the
+# component — the appends extend it): the clustering method select, the
+# k-means k input, the GMM components/covariance/criterion trio, the
+# hierarchical linkage select, and the PCA sibling's components input.
+# English values byte-identical to the lane's pre-flight aria literals.
+#
+# The six numeric-input placeholders stay MACHINE (no key staged for
+# them): "auto" is the route's own auto vocabulary — the contamination
+# request literally carries the "auto" value (float | str = "auto"), and
+# eps/bandwidth/n_components blank through the same word; "scan" and
+# "sweep" are the route's own policy words ("omit to scan k in the
+# engine's own range", "omit to sweep the engine's own range") — the
+# answer's own scan table. Every option VALUE and measured row stays
+# machine verbatim as before.
+#
+# Splice: inside the ``mlUnsupervised`` branch of en.ts, after the
+# branch's last key (``headerShift``), before the branch's closing
+# brace. The machine tokens (k-means, GMM, PCA) stay Latin inside the
+# Persian prose (fa twin below).
+    clusteringMethodAria: "the clustering method",
+    kmeansKAria: "the k-means k",
+    gmmComponentsAria: "the GMM components",
+    gmmCovarianceTypeAria: "the GMM covariance type",
+    gmmCriterionAria: "the GMM criterion",
+    hierarchicalLinkageAria: "the hierarchical linkage",
+    pcaComponentsAria: "the PCA components",

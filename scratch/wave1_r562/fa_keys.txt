@@ -1,0 +1,16 @@
+# branch: mlApplicabilityDomain — the r562 aria-label lane (wave 1)
+#
+# The Persian twin of the r562 key-appends (the same ten-key inventory;
+# real Persian; the machine tokens x_train / x_test / kNN / JSON stay
+# Latin inside the Persian prose). Spliced inside the
+# ``mlApplicabilityDomain`` branch of fa.ts.
+    knnTrainMatrixAria: "ماتریسِ x_train",
+    knnTestMatrixAria: "ماتریسِ x_test",
+    knnMetricAria: "متریکِ kNN",
+    boxMetadataAria: "JSONِ فرادادهٔ بستهٔ ذخیره‌شده",
+    boxRowsAria: "ردیف‌های بررسی",
+    boxBridgeDatasetAria: "مجموعه‌دادهٔ پلِ جعبهٔ دامنه",
+    driftReferenceKindAria: "گونهٔ مرجعِ رانش",
+    driftReferenceModelAria: "مدلِ مرجعِ رانش",
+    driftReferenceDatasetAria: "مجموعه‌دادهٔ مرجعِ رانش",
+    driftCurrentDatasetAria: "مجموعه‌دادهٔ حاضرِ رانش",

@@ -1,0 +1,497 @@
+
+ RUN  v5.1.1 /home/z/my-project/pharma-ml-toolkit/frontend
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ ✓ src/features/datasets/__tests__/DatasetsPage.test.tsx (43 tests) 3080ms
+ ✓ src/features/ml/__tests__/MultiresponseLane.test.tsx (7 tests) 1270ms
+   ✓ the Multi-Response regression lane of the Machine Learning workspace (7)
+     ✓ charts the correlation matrix and the residual sample through the shared PlotlyFigure 321ms
+ ✓ src/features/ml/__tests__/WorkflowBuilderLane.test.tsx (8 tests) 778ms
+ ✓ src/features/ml/__tests__/MultiobjectiveLane.test.tsx (8 tests) 838ms
+ ✓ src/features/ml/__tests__/RsmLane.test.tsx (9 tests) 1012ms
+ ✓ src/features/ml/__tests__/PharmacogenomicsLane.test.tsx (8 tests) 849ms
+ ✓ src/features/generative/__tests__/ResultCharts.test.tsx (6 tests) 729ms
+   ✓ part23 §5.2 — the MOSES property-shift chart (1)
+     ✓ renders the audit's own shifts as grouped generated-vs-reference bars 341ms
+ ✓ src/components/evaluation/__tests__/EvaluationCharts.test.tsx (20 tests) 384ms
+ ✓ src/features/ml/__tests__/DrugResponseLane.test.tsx (8 tests) 917ms
+ ✓ src/components/system/__tests__/ResourceMonitor.test.tsx (19 tests) 604ms
+ ✓ src/features/workflows/__tests__/definitions.test.ts (24 tests) 21ms
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.test.tsx (15 tests) 665ms
+ ✓ src/features/ml/__tests__/AdWilliamsScatterLane.test.tsx (2 tests) 613ms
+   ✓ the AD stage's query-distance and Williams scatters (part23 §5.3 point inspection) (2)
+     ✓ rides the analyze job and charts the query frame with the compound identity 395ms
+ ✓ src/services/runs/__tests__/client.test.ts (18 tests) 15ms
+ ✓ src/features/ml/__tests__/RepurposingLane.test.tsx (8 tests) 897ms
+Not implemented: navigation to another Document
+ ✓ src/features/ml/__tests__/ResultExplainabilityLane.test.tsx (5 tests) 905ms
+   ✓ part26 R15 — the ML train result card's explainability & plots lane (5)
+     ✓ charts the run's own CV fold scores and runs the SHAP lane with the figure-artifact download 418ms
+ ✓ src/features/dl/__tests__/CnnAutoencoderLane.test.tsx (7 tests) 588ms
+ ✓ src/features/ml/__tests__/ConformalLane.test.tsx (3 tests) 759ms
+   ✓ the ML-1 conformal panel of the Machine Learning workspace (3)
+     ✓ calibrates over the bridge and renders bounds, coverage, and the scaffold table 430ms
+ ❯ src/components/workflow/__tests__/WorkflowShell.test.tsx (28 tests | 1 failed) 422ms
+   ❯ WorkflowShell (part26 R02 — the shared shell contract) (17)
+     × renders the workflow title, purpose, and boundary notice on every stage 101ms
+     ✓ renders one number-prefixed nav button per stage plus Overview 15ms
+     ✓ marks only the active stage with aria-current=step 8ms
+     ✓ fires onStageChange with the stable stage id on nav click 34ms
+     ✓ the overview stage lists every stage's label, description, and honest status 13ms
+     ✓ the overview stage cards navigate on click 16ms
+     ✓ the overview renders the registry's ~five-line introduction above the stage grid (r459) 7ms
+     ✓ the introduction renders on the Overview only — never on a stage view 4ms
+     ✓ a workflowId outside the registry renders no introduction (the graceful absence) 5ms
+     ✓ the active non-overview stage renders the registry heading around the caller's children 5ms
+     ✓ the overview does not render the children slot (no stage is active) 5ms
+     ✓ the overview renders the caller's overviewExtra content under the registry cards (r444) 6ms
+     ✓ the overviewExtra slot renders only on the overview stage (r444) 3ms
+     ✓ every nav and overview-card button carries the keyboard focus ring class (the G-8 invariant, shell-wide since r444) 8ms
+     ✓ renders an honest stage-status legend when statuses are supplied 4ms
+     ✓ the workflow header typography is the increased Phase-5 scale (r443) 4ms
+     ✓ the active stage renders its explanatory subtitle under the heading (r443) 4ms
+   ✓ the workflow-title section menu (part27 Phase 5, r443) (8)
+     ✓ the title is a menu disclosure, closed by default 12ms
+     ✓ hover opens the menu with Overview + every registry stage in display order 20ms
+     ✓ click opens the menu (the touch path) and re-clicks keep it open — hover is never the only interaction 30ms
+     ✓ keyboard focus opens the menu and Escape closes it, returning focus to the title 19ms
+     ✓ choosing a menu item navigates with the stable stage id, closes, and refocuses the title 30ms
+     ✓ the menu routes to Overview directly too 27ms
+     ✓ focus leaving the whole disclosure closes the menu 14ms
+     ✓ a real pointer exit to an outside target closes the menu 20ms
+   ✓ the shared workflow states (part26 §4) (3)
+     ✓ the error state states the message verbatim with a role 2ms
+     ✓ the empty state states its guidance 1ms
+     ✓ the loading state labels what is loading 1ms
+ ✓ src/features/ml/__tests__/DriftLane.test.tsx (5 tests) 692ms
+ ✓ src/features/dl/__tests__/DeviceSelectorLane.test.tsx (4 tests) 665ms
+ ✓ src/services/websocket/__tests__/client.test.ts (22 tests) 21ms
+ ✓ src/features/dl/__tests__/TuneLane.test.tsx (4 tests) 588ms
+ ✓ src/features/dl/__tests__/GnnExplainLane.test.tsx (3 tests) 531ms
+   ✓ DL-2 — the GNN lane's edge-attribution card (3)
+     ✓ rides the explain route with the parsed graphs and renders the edge table + the sized-edge scatter 334ms
+ ✓ src/features/ml/__tests__/DtaLane.test.tsx (8 tests) 847ms
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.figures.test.tsx (7 tests) 572ms
+ ✓ src/features/ml/__tests__/TrainSplitLane.test.tsx (3 tests) 773ms
+   ✓ the ML-3 split strategy lane of the Machine Learning workspace (3)
+     ✓ sends the scaffold section through and renders the carve + the verdict 415ms
+ ✓ src/features/md/__tests__/ResultCharts.test.tsx (5 tests) 733ms
+ ✓ src/features/dl/__tests__/EfficiencyLane.test.tsx (5 tests) 759ms
+ ✓ src/features/ml/__tests__/StageDParamsTables.test.tsx (3 tests) 512ms
+   ✓ the satellite lanes' params tables ride the shared SuggestedValueInput (3)
+     ✓ renders the repurposing table's §6.3 qualities and rides the picked suggestions through the request 346ms
+ ✓ src/features/docking/__tests__/PosePlifCharts.test.tsx (4 tests) 2247ms
+   ✓ part23 §5.2/§5.3 — the Docking inline result charts (4)
+     ✓ renders the parsed poses' affinity profile as a real bar chart beside the table 1137ms
+     ✓ states the honest note when no pose carries a finite affinity 908ms
+ ✓ src/features/visualization/__tests__/DatasetColumnBridge.test.tsx (6 tests) 855ms
+   ✓ VisualizationPage stage 3 — the registered dataset column bridge (VIZ-1) (6)
+     ✓ produces the identical stat request the paste lane does for the same numbers (one snapshot) 415ms
+ ✓ src/features/ml/__tests__/AdDistanceBoxLane.test.tsx (6 tests) 937ms
+   ✓ MLPage stage 10 — the ML-2 sub-lanes (the distance-only kNN + the domain-box check) (6)
+     ✓ refuses a feature-count disagreement the page can see coming — no request fired 398ms
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.backendLanes.test.tsx (10 tests) 947ms
+ ✓ src/features/ml/__tests__/StageDSuggestedInputs.test.tsx (3 tests) 682ms
+   ✓ MLPage stage 4 — the split/CV knobs ride the shared SuggestedValueInput (3)
+     ✓ renders the §6.3 qualities and rides the picked fold count through the request 340ms
+ ✓ src/features/visualization/__tests__/InteractiveFigureLane.test.tsx (7 tests) 831ms
+ ✓ src/features/ml/__tests__/UnsupervisedMethodsLane.test.tsx (7 tests) 391ms
+ ✓ src/features/visualization/__tests__/VisualizationPage.comparison.test.tsx (6 tests) 601ms
+ ✓ src/features/dl/__tests__/GnnLane.test.tsx (7 tests) 664ms
+ ✓ src/features/dl/__tests__/StageDSuggestedInputs.test.tsx (4 tests) 788ms
+   ✓ DLPage stage 6 — the training knobs ride the shared SuggestedValueInput (4)
+     ✓ renders the six §6.3 qualities and rides the picked suggestion through the request 349ms
+Not implemented: navigation to another Document
+ ✓ src/components/registry/__tests__/ModelRegistry.test.tsx (9 tests) 462ms
+ ✓ src/features/md/__tests__/HbondTimelineCard.test.tsx (5 tests) 635ms
+ ✓ src/features/generative/__tests__/StageDSuggestedInputs.test.tsx (3 tests) 531ms
+ ✓ src/features/md/__tests__/RdfDihedralLane.test.tsx (5 tests) 943ms
+ ✓ src/features/generative/__tests__/FeatureGenerativeLane.test.tsx (5 tests) 528ms
+ ✓ src/features/visualization/__tests__/VisualizationPage.test.tsx (8 tests) 647ms
+ ✓ src/features/ml/__tests__/DistributionsLane.test.tsx (7 tests) 452ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/components/docking/__tests__/GridBoxViewer.test.tsx (15 tests) 274ms
+ ✓ src/components/runs/__tests__/RunLineage.test.tsx (7 tests) 389ms
+ ✓ src/features/docking/__tests__/StructureImportLane.test.tsx (4 tests) 431ms
+ ✓ src/features/ml/__tests__/AdmetLane.test.tsx (7 tests) 627ms
+ ✓ src/features/pkpd/__tests__/SensitivityTornadoCard.test.tsx (5 tests) 521ms
+ ✓ src/features/ml/__tests__/UnsupervisedReinforceLane.test.tsx (9 tests) 398ms
+ ✓ src/features/ml/__tests__/CleaningSamplingLane.test.tsx (8 tests) 339ms
+ ✓ src/features/dl/__tests__/ResultExplainabilityLane.test.tsx (2 tests) 373ms
+ ✓ src/components/charts/__tests__/PlotlyFigure.test.tsx (8 tests) 132ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/features/docking/__tests__/GridBoxSuggestedInputs.test.tsx (3 tests) 823ms
+   ✓ DockingPage — the manual grid box rides the shared SuggestedValueInput (3)
+     ✓ a picked size suggestion and a typed custom center ride the campaign box under the same wire shape 343ms
+ ✓ src/features/dl/__tests__/EvaluateStageCharts.test.tsx (2 tests) 472ms
+   ✓ part21 §3.2 — the DL Evaluate stage rides the shared charts (2)
+     ✓ renders the shared classification family inside the Evaluate stage 340ms
+ ✓ src/features/dl/__tests__/MpnnLane.test.tsx (5 tests) 496ms
+ ✓ src/features/visualization/__tests__/StageDExplanationsAndWidth.test.tsx (9 tests) 411ms
+ ✓ src/features/ml/__tests__/SemiSupervisedRegressionLane.test.tsx (3 tests) 613ms
+   ✓ part26 R21 — the semi-supervised regression card (3)
+     ✓ refuses classification datasets by design — the mirror gate, never a doomed request 315ms
+ ✓ src/services/system/__tests__/compute.test.ts (11 tests) 9ms
+ ✓ src/features/visualization/__tests__/VizPagePlumbing.test.tsx (7 tests) 328ms
+ ✓ src/services/pkpd/__tests__/ddi-client.test.ts (11 tests) 9ms
+ ✓ src/features/introduction/__tests__/IntroductionPage.test.tsx (7 tests) 431ms
+ ✓ src/features/pkpd/__tests__/DatasetBridgeLane.test.tsx (7 tests) 878ms
+ ✓ src/features/pkpd/__tests__/ConcentrationTimeCharts.test.tsx (6 tests) 569ms
+ ✓ src/components/runs/__tests__/RunLineage.g7g9.test.tsx (5 tests) 417ms
+ ✓ src/features/md/__tests__/CvSeriesCard.test.tsx (6 tests) 685ms
+ ✓ src/features/visualization/__tests__/StatMatrixKinds.test.tsx (5 tests) 1223ms
+   ✓ the VIZ-2 matrix kinds on the stat family (5)
+     ✓ the clustermap generate rides the pasted matrix lane 560ms
+     ✓ the pairgrid generate carries the column set 360ms
+ ✓ src/features/introduction/__tests__/IntroPagePlumbing.test.tsx (6 tests) 322ms
+ ✓ src/features/md/__tests__/PlifOccupancyCard.test.tsx (5 tests) 665ms
+ ✓ src/app/__tests__/StartupGate.test.tsx (9 tests) 201ms
+ ✓ src/features/pkpd/__tests__/DdiVerdictCard.test.tsx (5 tests) 891ms
+ ✓ src/components/system/__tests__/DatabasePreferences.test.tsx (11 tests) 623ms
+ ✓ src/app/__tests__/App.test.tsx (6 tests) 315ms
+ ✓ src/features/generative/__tests__/MctsLane.test.tsx (3 tests) 752ms
+   ✓ the GEN-4 MCTS lane of the Generative workspace (3)
+     ✓ refuses a doomed prefix HERE (never fired — the DL-1 rule) 410ms
+ ✓ src/features/generative/__tests__/SelfiesLane.test.tsx (2 tests) 472ms
+   ✓ the GEN-5 representation switch of the Generative workspace (2)
+     ✓ switches both cards, resets the structural operators visibly, and carries the representation on the wire 353ms
+ ✓ src/services/system/__tests__/diagnostics.test.ts (12 tests) 11ms
+ ✓ src/features/generative/__tests__/Stage3SuggestedTextInputs.test.tsx (2 tests) 445ms
+ ✓ src/features/generative/__tests__/MetricsLane.test.tsx (2 tests) 418ms
+ ✓ src/features/docking/__tests__/BadResidueLane.test.tsx (5 tests) 2656ms
+   ✓ the part25 Phase 5 bad-residue lane of the Docking workspace (5)
+     ✓ submits allowBadRes false untouched and true when ticked 693ms
+     ✓ renders the confirmation card on the near-site refusal; Confirm re-sends accepted 625ms
+     ✓ Cancel dismisses the confirmation without a second request 596ms
+     ✓ renders the removed-residue audit with atom counts and the near-site badge 574ms
+ ✓ src/features/docking/__tests__/CampaignLane.test.tsx (3 tests) 1074ms
+   ✓ the DOCK-2 campaign lane of the Docking workspace (3)
+     ✓ runs the campaign and renders the resume census + the skipped rows 580ms
+ ✓ src/components/system/__tests__/DiagnosticsCard.test.tsx (8 tests) 295ms
+ ✓ src/features/generative/__tests__/GenerativePagePlumbing.test.tsx (5 tests) 343ms
+ ✓ src/services/artifacts/__tests__/download.test.ts (13 tests) 24ms
+ ✓ src/services/pkpd/__tests__/sensitivity-client.test.ts (9 tests) 9ms
+ ✓ src/components/artifacts/__tests__/WorkflowArtifactsCard.test.tsx (9 tests) 1355ms
+   ✓ the workflow result card (9)
+     ✓ a finished job's terminal events refresh the card (the debounced reload) 1114ms
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.workspaceAudit.test.tsx (5 tests) 369ms
+ ✓ src/components/system/__tests__/AppShellChrome.i18n.test.tsx (5 tests) 158ms
+ ✓ src/components/system/__tests__/JobCenterCard.test.tsx (9 tests) 315ms
+ ✓ src/features/dl/__tests__/DLPagePlumbing.test.tsx (5 tests) 378ms
+ ✓ src/components/workflow/__tests__/WorkflowPageChrome.i18n.test.tsx (8 tests) 156ms
+ ✓ src/services/ml/__tests__/model-evaluation.test.ts (14 tests) 9ms
+ ✓ src/features/datasets/__tests__/StageDSuggestedInputs.test.tsx (2 tests) 445ms
+   ✓ part23 Stage D §6.3 — the Datasets split knobs ride the shared SuggestedValueInput (2)
+     ✓ renders the §6.3 qualities and rides the picked suggestion through the split request 331ms
+ ✓ src/components/inputs/__tests__/SuggestedTextValueInput.test.tsx (12 tests) 199ms
+ ✓ src/features/docking/__tests__/PosesVsControlLane.test.tsx (3 tests) 2326ms
+   ✓ part26 R17 — the poses-vs-control GUI lane (3)
+     ✓ refuses the request without an explicit control score — the honest error, never an invented reference 1031ms
+     ✓ fires the poses-vs-control family with the parse_vina_output rows and the verbatim control provenance 1119ms
+ ✓ src/features/bacteriology/__tests__/BacteriologyPage.genomeUpload.test.tsx (5 tests) 571ms
+ ✓ src/features/generative/__tests__/RlLane.test.tsx (2 tests) 321ms
+ ✓ src/services/system/__tests__/client.test.ts (8 tests) 9ms
+ ✓ src/features/docking/__tests__/DockFigureLane.test.tsx (3 tests) 1354ms
+   ✓ the DOCK-4 figure lane of the Docking workspace (3)
+     ✓ plots the energy distribution over the parsed poses (the scan adapter) 1049ms
+ ✓ src/components/inputs/__tests__/DeviceSelector.test.tsx (8 tests) 107ms
+ ✓ src/lib/__tests__/uiuxEcosystem.test.ts (22 tests) 10ms
+ ✓ src/components/training/__tests__/LossCurveChart.test.tsx (6 tests) 117ms
+ ✓ src/services/api/__tests__/startup.test.ts (12 tests) 9ms
+ ✓ src/components/demo/__tests__/DemoDataSection.test.tsx (5 tests) 259ms
+ ✓ src/features/docking/__tests__/DockingPagePlumbing.test.tsx (5 tests) 274ms
+ ✓ src/features/ml/__tests__/MLPagePlumbing.test.tsx (5 tests) 459ms
+ ✓ src/services/docking/__tests__/gridBox.test.ts (22 tests) 9ms
+ ✓ src/services/ml/__tests__/drift.test.ts (7 tests) 10ms
+ ✓ src/services/settings/__tests__/store.i18n.test.ts (12 tests) 15ms
+ ✓ src/components/workflow/__tests__/WorkflowStageVocabulary.i18n.test.tsx (8 tests) 113ms
+ ✓ src/features/generative/__tests__/OperatorModesLane.test.tsx (2 tests) 383ms
+   ✓ the GEN-1 operator-mode selects of the Generative workspace (2)
+     ✓ passes the picked modes + the gate through the optimize request 309ms
+ ✓ src/features/md/__tests__/MovingAverageWindowLane.test.tsx (2 tests) 470ms
+   ✓ the §6.3 suggested-value moving-average window (MD `.xvg` lane) (2)
+     ✓ renders the route's own bounds at the engine default, and a suggestion drives the request 305ms
+ ✓ src/features/datasets/__tests__/DatasetsPagePlumbing.test.tsx (5 tests) 321ms
+ ✓ src/app/__tests__/stage_d_width_guard.test.tsx (7 tests) 10ms
+ ✓ src/features/md/__tests__/SuggestedAnalysisOptions.test.tsx (2 tests) 388ms
+   ✓ the §6.3 suggested-value analysis options (MD) (2)
+     ✓ the PCA component count: label, explanation, mirrored range, and a suggestion drives the request 321ms
+ ✓ src/features/docking/__tests__/StageDSuggestedInputs.test.tsx (2 tests) 620ms
+   ✓ DockingPage — the exhaustiveness knob rides the shared SuggestedValueInput (2)
+     ✓ renders the §6.3 qualities and rides the picked value through the campaign request 391ms
+ ✓ src/features/workflows/__tests__/search.test.ts (11 tests) 11ms
+ ✓ src/services/dl/__tests__/dl-tune.test.ts (6 tests) 9ms
+ ✓ src/services/settings/__tests__/store.test.ts (13 tests) 13ms
+ ✓ src/features/md/__tests__/MDPagePlumbing.test.tsx (5 tests) 257ms
+ ✓ src/components/settings/__tests__/SettingsPanel.test.tsx (7 tests) 455ms
+ ✓ src/features/ml/__tests__/AlgorithmCatalogLane.test.tsx (5 tests) 313ms
+ ✓ src/features/md/__tests__/TrajectoryUploadLane.test.tsx (2 tests) 325ms
+ ✓ src/services/dl/__tests__/dl-efficiency.test.ts (7 tests) 7ms
+ ✓ src/components/workflow/__tests__/WorkflowSectionSearch.test.tsx (8 tests) 562ms
+ ✓ src/features/pkpd/__tests__/StageDSuggestedInputs.test.tsx (2 tests) 412ms
+ ✓ src/services/ml/__tests__/ad-distance-box.test.ts (6 tests) 9ms
+ ✓ src/features/ml/__tests__/FeatureSelectionLane.test.tsx (5 tests) 225ms
+ ✓ src/features/pkpd/__tests__/NlmeEstimationCard.test.tsx (3 tests) 478ms
+ ✓ src/features/docking/__tests__/ReceptorFormatLane.test.tsx (3 tests) 1654ms
+   ✓ the DOCK-3 receptor format lane of the Docking workspace (3)
+     ✓ submits format pdbqt on the untouched stage (the legacy lane) 769ms
+     ✓ switching to pdb submits the Meeko lane and renders mode meeko 709ms
+ ✓ src/services/md/__tests__/hbond-client.test.ts (8 tests) 8ms
+ ✓ src/components/system/__tests__/CapabilityCensusCard.test.tsx (4 tests) 193ms
+ ✓ src/components/quality/__tests__/DataQualityCard.test.tsx (6 tests) 226ms
+ ✓ src/services/docking/__tests__/gridSite.test.ts (20 tests) 9ms
+ ✓ src/components/inputs/__tests__/SuggestedValueInput.test.tsx (10 tests) 126ms
+ ✓ src/components/layout/__tests__/BackToTop.test.tsx (10 tests) 116ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ✓ src/features/pkpd/__tests__/OdeModelCard.test.tsx (3 tests) 494ms
+ ✓ src/services/dl/__tests__/gnn-explain.test.ts (6 tests) 9ms
+ ✓ src/hooks/__tests__/useActiveRun.test.tsx (12 tests) 138ms
+ ✓ src/services/quality/__tests__/types.test.ts (10 tests) 10ms
+ ✓ src/services/ml/__tests__/registry.test.ts (11 tests) 10ms
+ ✓ src/components/workflow/__tests__/WorkflowIntroductions.i18n.test.tsx (6 tests) 57ms
+ ✓ src/app/__tests__/StartupGate.i18n.test.tsx (3 tests) 106ms
+ ✓ src/components/settings/__tests__/SettingsPanel.i18n.test.tsx (5 tests) 250ms
+ ✓ src/services/dl/__tests__/mpnn-client.test.ts (8 tests) 7ms
+ ✓ src/services/md/__tests__/plif-client.test.ts (7 tests) 7ms
+ ✓ src/services/capabilities/__tests__/capabilities-client.test.ts (10 tests) 11ms
+ ✓ src/features/docking/__tests__/DockingLifecycleLane.test.tsx (1 test) 1577ms
+   ✓ the dock lane's lifecycle guard (R434 part26 R11) (1)
+     ✓ occupies the lane while RUNNING and re-enables on COMPLETED 1576ms
+ ✓ src/components/workflow/__tests__/WorkflowShell.i18n.test.tsx (3 tests) 148ms
+ ✓ src/services/design/__tests__/canvasTokens.test.ts (9 tests) 10ms
+ ✓ src/services/i18n/__tests__/locales.test.ts (6 tests) 23ms
+ ✓ src/components/settings/__tests__/ExecutionPresets.test.tsx (3 tests) 278ms
+Not implemented: navigation to another Document
+ ✓ src/components/registry/__tests__/ModelRegistry.report.test.tsx (2 tests) 235ms
+ ✓ src/services/system/__tests__/presets.test.ts (7 tests) 7ms
+ ✓ src/components/ui/__tests__/atoms.test.tsx (6 tests) 201ms
+ ✓ src/services/docking/__tests__/campaign-client.test.ts (7 tests) 7ms
+ ✓ src/components/datasets/__tests__/BulkActionBar.test.tsx (6 tests) 208ms
+ ✓ src/services/md/__tests__/cv-client.test.ts (7 tests) 7ms
+ ✓ src/components/help/__tests__/HelpTerm.test.tsx (5 tests) 169ms
+ ✓ src/components/system/__tests__/CapabilityCensusCard.detail.test.tsx (3 tests) 270ms
+ ✓ src/services/datasets/__tests__/client.test.ts (4 tests) 6ms
+ ✓ src/features/datasets/__tests__/DescriptorCatalogPanel.test.tsx (4 tests) 177ms
+ ✓ src/components/settings/__tests__/JobCompletionToasts.test.tsx (6 tests) 78ms
+ ✓ src/services/ml/__tests__/train-split.test.ts (7 tests) 7ms
+ ✓ src/components/system/__tests__/DatabasePreferences.verify.test.tsx (3 tests) 218ms
+ ✓ src/components/system/__tests__/AuditTrailCard.test.tsx (4 tests) 349ms
+ ✓ src/services/generative/__tests__/mcts-client.test.ts (6 tests) 7ms
+ ✓ src/services/generative/__tests__/rl-client.test.ts (6 tests) 7ms
+ ✓ src/components/workflow/__tests__/WorkflowSectionSearch.i18n.test.tsx (3 tests) 280ms
+ ✓ src/services/glossary/__tests__/glossary-client.test.ts (6 tests) 7ms
+ ✓ src/services/audit/__tests__/audit-client.test.ts (6 tests) 7ms
+ ✓ src/components/system/__tests__/StartupRecoveryNotice.test.tsx (3 tests) 102ms
+ ✓ src/features/ml/__tests__/AdCatalogLane.test.tsx (3 tests) 126ms
+ ✓ src/features/introduction/__tests__/DesignDirectionsCard.test.tsx (6 tests) 163ms
+ ✓ src/services/chemistry/__tests__/sa-score-client.test.ts (3 tests) 5ms
+ ✓ src/services/system/__tests__/panelState.test.ts (4 tests) 6ms
+ ✓ src/components/layout/__tests__/WorkspaceNav.i18n.test.tsx (3 tests) 122ms
+ ✓ src/app/__tests__/workspaces.test.ts (4 tests) 11ms
+ ✓ src/components/brand/__tests__/MineralMark.test.tsx (4 tests) 56ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/workflow/__tests__/WorkflowShell.test.tsx > WorkflowShell (part26 R02 — the shared shell contract) > renders the workflow title, purpose, and boundary notice on every stage
+TestingLibraryElementError: Unable to find an element with the text: the pharmacometrics sequential workflow. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"mx-auto max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8"[39m
+      [33mdata-workflow[39m=[32m"pkpd"[39m
+    [36m>[39m
+      [36m<header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"relative inline-block"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"text-3xl font-bold tracking-tight text-[var(--color-foreground)]"[39m
+          [36m>[39m
+            [36m<button[39m
+              [33maria-expanded[39m=[32m"false"[39m
+              [33maria-haspopup[39m=[32m"menu"[39m
+              [33mclass[39m=[32m"inline-flex items-center gap-2 rounded-md text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)]"[39m
+              [33mtitle[39m=[32m"PK/PD — show sections"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mPK/PD[0m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-chevron-down h-5 w-5 shrink-0 text-[var(--color-muted-foreground)] transition-transform"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"m6 9 6 6 6-6"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+          [36m</h1>[39m
+        [36m</div>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"mt-1 text-sm text-[var(--color-muted-foreground)]"[39m
+        [36m>[39m
+          [0mImport Data → Inspect → Select Model → Configure Parameters → Fit/Simulate → Diagnostics → Exposure/Response Visualization → Export — every lane the REAL pharmacometrics backend.[0m
+        [36m</p>[39m
+      [36m</header>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mt-4 flex items-start gap-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3"[39m
+        [33mdata-workflow-boundary[39m=[32m"true"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"lucide lucide-circle-alert mt-0.5 h-4 w-4 shrink-0 text-[var(--color-foreground)]"[39m
+          [33mfill[39m=[32m"none"[39m
+          [33mheight[39m=[32m"24"[39m
+          [33mstroke[39m=[32m"currentColor"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"2"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"24"[39m
+          [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+        [36m>[39m
+          [36m<circle[39m
+            [33mcx[39m=[32m"12"[39m
+            [33mcy[39m=[32m"12"[39m
+            [33mr[39m=[32m"10"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"12"[39m
+            [33mx2[39m=[32m"12"[39m
+            [33my1[39m=[32m"8"[39m
+            [33my2[39m=[32m"12"[39m
+          [36m/>[39m
+          [36m<line[39m
+            [33mx1[39m=[32m"12"[39m
+            [33mx2[39m=[32m"12.01"[39m
+            [33my1[39m=[32m"16"[39m
+            [33my2[39m=[32m"16"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"text-xs leading-relaxed text-[var(--color-muted-foreground)]"[39m
+        [36m>[39m
+          [0mResearch pharmacometrics — the computed exposures, fits and interaction estimates are research outputs, never clinical dosing or therapeutic guidance.[0m
+        [36m</p>[39m
+      [36m</div>[39m
+      [36m<nav[39m
+        [33maria-label[39m=[32m"PK/PD stages"[39m
+        [33mclass[39m=[32m"mt-5 flex flex-wrap items-center gap-2"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33maria-current[39m=[32m"step"[39m
+          [33mclass[39m=[32m"rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] border-[var(--color-foreground)] bg-[var(--color-muted)] text-[var(--color-foreground)]"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mOverview[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"[39m
+          [33mtitle[39m=[32m"the pasted series or a registered dataset bridge"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"font-semibold"[39m
+          [36m>[39m
+            [0m1[0m
+            [0m · [0m
+            [0mImport Data[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"[39m
+          [33mtitle[39m=[32m"the non-compartmental analysis over the series"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"font-semibold"[39m
+          [36m>[39m
+            [0m2[0m
+            [0m · [0m
+            [0mInspect[0m
+          [36m</span>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"[39m
+          [33mtitle[39m=[32m"the configured model execution"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"font-semibold"[39m
+          [36m>[39m
+            [0m3[0m
+        ...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/components/workflow/__tests__/WorkflowShell.test.tsx:92:14
+     90|     expect(screen.getByRole("heading", { level: 1, name: "PK/PD" })).t…
+     91|     expect(
+     92|       screen.getByText("the pharmacometrics sequential workflow"),
+       |              ^
+     93|     ).toBeInTheDocument();
+     94|     expect(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 180 passed (181)
+      Tests  1 failed | 1268 passed (1269)
+   Start at  05:06:21
+   Duration  224.25s (environment 38%, tests 38%, import 10%, setup 9%, transform 3%)
+
+Environment  jsdom was created 181 times · 78.88s total, 38% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

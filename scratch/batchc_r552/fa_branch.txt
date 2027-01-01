@@ -1,0 +1,46 @@
+  /**
+   * Persian twin of ``generativeValidate`` (a real translation; the
+   * machine tokens — the MOSES validity/uniqueness/novelty/IntDiv1/
+   * scaffold-diversity headline labels and the QED/SA-class property
+   * rows, the SMILES tokens (the verdict lists' own molecule strings,
+   * the working-set label the generate stage composed, the reference
+   * source line), the backend's own route paths (POST
+   * /api/v1/chemistry/descriptors, rdkit_all, chemistry.py), the
+   * computed percentages and counts, the reference select's machine
+   * values (none/inline/dataset), the aria labels, the
+   * descriptor.progress telemetry, the em-dash null readouts, and the
+   * property-shift chart's own instrumentation — stay Latin inside
+   * the Persian prose or machine page-local; the numerals and the
+   * 2000 cap stay machine).
+   */
+  generativeValidate: {
+    blankCountNoteTemplate: "{0} SMILESِ نمونه‌گیری‌شدهٔ خالی — قراردادِ خودِ درخواستِ توصیف‌گر (راستی‌آزمایِ رشتهٔ غیرخالیِ chemistry.py) آن‌ها را پیش از شلیکِ درخواست می‌اندازد؛ در لاینِ نامعتبرِ پایین شمرده می‌شوند — حکمِ خودِ پس‌زمینه که خالی یعنی نامعتبر، هرگز پنهان نمی‌شود.",
+    validatingBusyLabel: "در حالِ اعتبارسنجی…",
+    validateButton: "اعتبارسنجیِ مولکول‌هایِ تولیدشده",
+    descriptorRouteNote: "POST /api/v1/chemistry/descriptors (rdkit_all) رویِ مجموعهٔ کاری — پس‌زمینه هر SMILES را که نمی‌تواند تجزیه کند می‌اندازد، پس نمایِ خودِ قاب حکمِ اعتبار است، هرگز حدسی از سمتِ کلاینت",
+    descriptorResultLabel: "بازپخشِ قابِ توصیف‌گر",
+    validCardTitleTemplate: "معتبر — {0}",
+    validCardDescription: "مولکول‌هایی که موتورِ توصیف‌گر واقعاً تجزیه کرد",
+    invalidCardTitleTemplate: "نامعتبر — {0}",
+    invalidCardDescription: "انداخته‌شده به‌دستِ تجزیهٔ خودِ پس‌زمینه — بیان‌شده، هرگز پنهان‌نشده",
+    verdictEmptyState: "حکم همراهِ قابِ توصیف‌گر می‌رسد — لاینِ بالا را اجرا کنید (به یک مجموعهٔ کاری از «تولید» نیاز دارد).",
+    metricsCardTitle: "سنجه‌هایِ تولیدِ MOSES",
+    metricsCardDescription: "مجموعهٔ تولیدشده چقدر خوب است، به سبکِ MOSES — اعتبار، یکتایی، تنوعِ درونی، و جابه‌جایی‌هایِ خواص در برابرِ پیکرهٔ مرجعِ برگزیده. نوآوری به آن مرجع نیاز دارد؛ بدونِ آن، صادقانه «اندازه‌گیری‌نشده» را نمایش می‌دهد، هرگز یک 1.0 جعلی نه.",
+    referenceCorpusLabel: "پیکرهٔ مرجع",
+    referenceNoneOption: "none (نوآوریِ اندازه‌گیری‌نشده)",
+    referenceInlineOptionTemplate: "مولکول‌هایِ آغازینِ درجا ({0})",
+    referenceDatasetOption: "ستونِ مجموعه‌دادهٔ برگزیده",
+    auditingBusyLabel: "در حالِ حسابرسی…",
+    computeMetricsButton: "محاسبهٔ سنجه‌هایِ MOSES",
+    workingSetCountNote: "{0} مولکول در مجموعهٔ کاری",
+    noveltyNotMeasuredNote: "اندازه‌گیری‌نشده (بدونِ مرجع)",
+    pairwiseTruncatedNote: "حلقه‌هایِ IntDiv رویِ 2000 مولکولِ یکتایِ نخستِ مرتب‌شده‌یِ متعارف اجرا شدند (سرِ قطعیِ خودِ موتور، صادقانه پرچم‌گذاری‌شده)",
+    propertyShiftsTitle: "جابه‌جایی‌هایِ خواص — میانگینِ تولیدشده در برابرِ مرجع",
+    propertyHeader: "خاصیت",
+    generatedMeanHeader: "میانگینِ تولیدشده",
+    referenceMeanHeader: "میانگینِ مرجع",
+    shiftHeader: "جابه‌جایی",
+    referenceLead: "مرجع:",
+    referenceNoneNote: "هیچ مرجعی ارائه نشد — نوآوری و میانگین‌هایِ مرجع صادقانه اندازه‌گیری‌نشده‌اند (nullِ خودِ موتور، هرگز 1.0 جعلی)",
+    metricsEmptyState: "کارتِ سنجه‌ها سوارِ مجموعهٔ کاری از «تولید» می‌رود — اعتبار در برابرِ حکمِ تجزیه پیکربندی می‌شود، یکتایی، نوآوری در برابرِ پیکرهٔ مرجعِ شما، تنوعِ درونی و جدولِ جابه‌جاییِ خواص.",
+  },

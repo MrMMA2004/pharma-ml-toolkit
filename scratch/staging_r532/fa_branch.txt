@@ -1,0 +1,40 @@
+  /**
+   * Persian twin of ``mlDistributions`` (a real translation; the
+   * machine tokens — part25 Phase 13, scipy, PDF/PMF, CDF, PPF, the
+   * kind option tokens, the parameter keys, the units strings, "not
+   * defined" — stay Latin inside the Persian prose; the math column
+   * headers, the q(·) quantile line, and every measured VALUE stay
+   * machine in the component source, never localized).
+   */
+  mlDistributions: {
+    title: "توزیع‌های آماری",
+    headerNoteTemplate: "نه خانوادهٔ پشتیبانی‌شده توسطِ scipy (part25 Phase 13): {0} چگالیِ پیوسته + {1} جرمِ گسسته — PDF/PMF + CDF، چندک‌های PPF، نمونه‌برداریِ بذاشده و تشخیص‌هایِ برازشِ خوبی، هر یک در برابرِ پس‌زمینهٔ واقعی.",
+    catalogErrorTemplate: "کاتالوگِ توزیع‌ها بارگیری نشد: {0}",
+    familyKindLabel: "نوعِ خانواده",
+    continuousGroupLabel: "پیوسته (چگالی)",
+    discreteGroupLabel: "گسسته (جرمِ احتمال)",
+    familyBadgeContinuous: "پیوسته · PDF",
+    familyBadgeDiscrete: "گسسته · PMF",
+    unitsLeadTemplate: "— یکا/مقیاس: {0}",
+    needPointsError: "حداقل یک نقطهٔ ارزیابیِ متناهی ارائه کنید.",
+    needProbsError: "حداقل یک احتمال در [0, 1] ارائه کنید.",
+    sizeError: "اندازهٔ نمونه باید عددی صحیح در [2, 100000] باشد.",
+    seedError: "بذر باید عددی صحیحِ نامنفی باشد.",
+    pointsLabel: "نقطه‌های ارزیابی",
+    evaluateButton: "ارزیابی",
+    evaluatingLabel: "در حالِ ارزیابی…",
+    captionTemplate: "{0} و CDF در نقطه‌های ارزیابی",
+    measureWordDensity: "چگالی",
+    measureWordMass: "جرمِ احتمال",
+    momentsTemplate: "گشتاورها — میانگین {0}، انحرافِ معیار {1}، میانه {2}، چولگی {3}، کشیدگیِ اضافی {4} (گشتاورِ غایب \"not defined\" است، هرگز مقدارِ جعل‌شده نه)",
+    probabilitiesLabel: "احتمال‌ها (ورودیِ PPF)",
+    quantilesButton: "چندک‌ها",
+    computingLabel: "در حالِ محاسبه…",
+    sampleSizeLabel: "اندازهٔ نمونه",
+    seedLabel: "بذر",
+    sampleButton: "کشیدنِ نمونه",
+    drawingLabel: "در حالِ کشیدن…",
+    sampleLineTemplate: "n {0} · بذر {1} · نخستینِ ۱۲: {2}",
+    sampleMomentsTemplate: "میانگینِ نمونه {0} (جامعه {1}) · انحرافِ معیارِ نمونه {2} (جامعه {3})",
+    goodnessOfFitTemplate: "برازشِ خوبی — {0}: {1}، p {2}، حکمِ {3}",
+  },

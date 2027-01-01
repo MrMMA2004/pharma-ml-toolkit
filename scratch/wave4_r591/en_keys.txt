@@ -1,0 +1,36 @@
+# wave4_r591 — agent E (the closing lane of the thirty-rounds firing)
+# Sub-lane A stages the NEW Visualization branch; sub-lanes B and C
+# append to their stages' existing branches. The en values are the
+# pre-flight literals verbatim (byte-identical to the pre-ride JSX,
+# the `&apos;` entities and multi-line prose normalized to the
+# rendered characters). One header block per branch below.
+
+# branch: vizChoose
+    title: "The plot families",
+    description: "The backend's own inventory, each row naming the module it wraps — never a client-side guess. The selection below offers this workspace's general-purpose families only (part23 phase 5.1); the workflow-specific rows — chem-figures, pharma-figures, md-series — render in the workspaces that own them (Datasets, PK/PD, MD).",
+    headerFamily: "family",
+    headerKindsFormats: "kinds / formats",
+    headerBackend: "backend",
+    catalogNoteTemplate: "palette: {0} · export formats: {1} · report themes: {2}",
+    loadingLabel: "loading the catalog…",
+    familyStatOption: "Statplots (box / histogram / ecdf / regression / clustermap / pairgrid)",
+    familyInteractiveOption: "Interactive figure (traces / express → offline HTML)",
+    familyTableOption: "Table export",
+    familyReportOption: "HTML report (managed job)",
+    familyNoteStat: "Descriptive-statistics figures (the matplotlib statplots engine) over pasted values, a pasted matrix or a registered dataset column; the computed stats dict echoes beside the figure.",
+    familyNoteInteractive: "A self-contained offline HTML figure (Plotly) built from pasted traces or a registered dataset — hover, zoom and pan keep working outside the app.",
+    familyNoteTable: "Writes the pasted x/y series as a real table artifact (CSV / TSV / XLSX / Markdown / JSON / HTML), registered like every other output.",
+    familyNoteReport: "Assembles the session's metrics, tables and the stat figure into one self-contained HTML report — the reproducible record of a run.",
+
+# branch: pkpdConfigure
+    ssTauLabel: "Dosing interval (tau)",
+    ssTauExplanation: "The fixed dosing interval the steady-state interval extrapolates — q8h, q12h, and once-daily are the standard regimens.",
+    clintLabel: "CLint (L/h)",
+    sensClLabel: "CL (L/h)",
+    sensVLabel: "V (L)",
+
+# branch: datasetsDescriptorGeneration
+    morganRadiusLabel: "Morgan radius",
+    morganRadiusExplanation: "The connectivity diameter (in bonds) of each atom environment the Morgan bits encode — radius 2 is the ECFP4 convention; larger radii see rarer substructures. Only the Morgan kind reads it (the other kinds take the width alone).",
+    fingerprintBitsLabel: "Fingerprint bits",
+    fingerprintBitsExplanation: "The vector width — wider vectors collide fewer distinct substructures onto the same bit, at a linear memory cost.",

@@ -1,0 +1,22 @@
+# branch: systemLedger — the r585 aria-label lane (wave 3, Persian)
+#
+# The same two-key inventory as the en append, a real translation:
+#   * sectionAria «پایگاه‌دادهٔ استودیو» — the EXACT phrase the fa
+#     stage vocabulary's own "database" stage label carries (and the
+#     phrase systemLedger.jobCenter.introB already uses for the card),
+#     so the fa nav button and the fa region aria agree word-for-word;
+#   * restoreIdPlaceholder «شناسهٔ آرتیفکتِ پشتیبان» — the ezafe chain
+#     naming the backup artifact's id; «آرتیفکت» is the established
+#     transliteration (datasetsVisualize/datasetsInspect register) and
+#     «پشتیبان» is the established backup word («بستهٔ پشتیبان» in
+#     databasePreferences). No machine token rides either value (both
+#     literals are pure chrome prose; the machine artifact ids the
+#     input carries stay machine in state).
+#
+# Splice: inside the ``systemLedger`` branch of fa.ts, after the
+# ``startupRecovery`` sub-branch's closing brace, before systemLedger's
+# own closing brace — key-for-key identical to the en append.
+    studioDatabase: {
+      sectionAria: "پایگاه‌دادهٔ استودیو",
+      restoreIdPlaceholder: "شناسهٔ آرتیفکتِ پشتیبان",
+    },

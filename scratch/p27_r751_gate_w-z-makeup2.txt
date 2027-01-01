@@ -1,0 +1,15 @@
+.........................s.............................................. [ 38%]
+...............................F........................................ [ 77%]
+...........................................                              [100%]
+=================================== FAILURES ===================================
+___________ test_windows_release_workflow_walks_the_documented_order ___________
+tests/test_windows_pipeline.py:163: in test_windows_release_workflow_walks_the_documented_order
+    assert positions == sorted(positions), (
+E   AssertionError: the workflow stages must appear in the documented §4 order
+E   assert [4365, 4573, ...65, 6859, ...] == [4365, 4573, ...65, 6859, ...]
+E     
+E     At index 18 diff: 21599 != 19710
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_windows_pipeline.py::test_windows_release_workflow_walks_the_documented_order
+rc=1 duration=115s
