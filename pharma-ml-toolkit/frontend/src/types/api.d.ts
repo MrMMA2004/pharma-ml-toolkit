@@ -1247,8 +1247,13 @@ export interface paths {
         put?: never;
         /**
          * Similarity Matrix Route
-         * @description Compute the real all-vs-all Tanimoto matrix over a registered dataset.
-         *     The source dataset is bounded to 64 rows; invalid SMILES are reported.
+         * @description Return the real RDKit Tanimoto matrix and its thresholded unordered pairs.
+         *
+         *     Unlike the seeded throughput benchmark, this route returns the matrix
+         *     calculated from actual registered molecules. It refuses source datasets
+         *     above 64 rows rather than silently truncating them. Fingerprinting and
+         *     the Tanimoto kernel remain in the scientific Python engine; the frontend
+         *     only visualizes the returned values.
          */
         post: operations["similarity_matrix_route_api_v1_chemistry_similarity_matrix_post"];
         delete?: never;
@@ -12451,15 +12456,13 @@ export interface components {
             seed: number;
         };
         /**
-         * SimilarityScanRequest
-         * @description ``POST /chemistry/similarity/scan`` body.
+         * SimilarityMatrixRequest
+         * @description Bounded all-vs-all molecular similarity matrix for one registered dataset.
          *
-         *     A thin contract over :mod:`pharmaml.chem.similarity`: reference
-         *     SMILES are scanned against either an explicit target list or one
-         *     dataset's SMILES column. ``mode="scan"`` calls ``similarity_scan``;
-         *     ``mode="campaign"`` calls ``run_similarity_campaign`` (the same
-         *     math in reference chunks; checkpoint persistence stays a library
-         *     feature and is not kept by this synchronous route).
+         *     The matrix is intentionally limited to 64 source rows so its O(n²)
+         *     payload remains safe for the offline desktop renderer. The request never
+         *     accepts caller-supplied SMILES arrays: the registered dataset is the
+         *     source of truth and invalid source rows are reported explicitly.
          */
         SimilarityMatrixRequest: {
             /** Dataset Id */
@@ -12488,6 +12491,17 @@ export interface components {
              */
             threshold: number;
         };
+        /**
+         * SimilarityScanRequest
+         * @description ``POST /chemistry/similarity/scan`` body.
+         *
+         *     A thin contract over :mod:`pharmaml.chem.similarity`: reference
+         *     SMILES are scanned against either an explicit target list or one
+         *     dataset's SMILES column. ``mode="scan"`` calls ``similarity_scan``;
+         *     ``mode="campaign"`` calls ``run_similarity_campaign`` (the same
+         *     math in reference chunks; checkpoint persistence stays a library
+         *     feature and is not kept by this synchronous route).
+         */
         SimilarityScanRequest: {
             /**
              * Fingerprint

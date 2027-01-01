@@ -13056,59 +13056,59 @@
         "type": "object"
       },
       "SimilarityMatrixRequest": {
-      "description": "Bounded all-vs-all Tanimoto matrix over a registered dataset. The dataset must contain 2–64 source rows and the selected SMILES column.",
-      "properties": {
-        "dataset_id": {
-          "maxLength": 128,
-          "minLength": 1,
-          "title": "Dataset Id",
-          "type": "string"
+        "description": "Bounded all-vs-all molecular similarity matrix for one registered dataset.\n\nThe matrix is intentionally limited to 64 source rows so its O(n\u00b2)\npayload remains safe for the offline desktop renderer. The request never\naccepts caller-supplied SMILES arrays: the registered dataset is the\nsource of truth and invalid source rows are reported explicitly.",
+        "properties": {
+          "dataset_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "fingerprint": {
+            "default": "morgan",
+            "enum": [
+              "rdkit",
+              "morgan"
+            ],
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "n_bits": {
+            "default": 2048,
+            "exclusiveMinimum": 32.0,
+            "maximum": 16384.0,
+            "title": "N Bits",
+            "type": "integer"
+          },
+          "radius": {
+            "default": 2,
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Radius",
+            "type": "integer"
+          },
+          "smiles_column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Smiles Column",
+            "type": "string"
+          },
+          "threshold": {
+            "default": 0.7,
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "type": "number"
+          }
         },
-        "fingerprint": {
-          "default": "morgan",
-          "enum": [
-            "rdkit",
-            "morgan"
-          ],
-          "title": "Fingerprint",
-          "type": "string"
-        },
-        "n_bits": {
-          "default": 2048,
-          "exclusiveMinimum": 32,
-          "maximum": 16384,
-          "title": "N Bits",
-          "type": "integer"
-        },
-        "radius": {
-          "default": 2,
-          "maximum": 6,
-          "minimum": 0,
-          "title": "Radius",
-          "type": "integer"
-        },
-        "smiles_column": {
-          "maxLength": 128,
-          "minLength": 1,
-          "title": "Smiles Column",
-          "type": "string"
-        },
-        "threshold": {
-          "default": 0.7,
-          "maximum": 1,
-          "minimum": 0,
-          "title": "Threshold",
-          "type": "number"
-        }
+        "required": [
+          "dataset_id",
+          "smiles_column"
+        ],
+        "title": "SimilarityMatrixRequest",
+        "type": "object"
       },
-      "required": [
-        "dataset_id",
-        "smiles_column"
-      ],
-      "title": "SimilarityMatrixRequest",
-      "type": "object"
-    },
-    "SimilarityScanRequest": {
+      "SimilarityScanRequest": {
         "description": "``POST /chemistry/similarity/scan`` body.\n\nA thin contract over :mod:`pharmaml.chem.similarity`: reference\nSMILES are scanned against either an explicit target list or one\ndataset's SMILES column. ``mode=\"scan\"`` calls ``similarity_scan``;\n``mode=\"campaign\"`` calls ``run_similarity_campaign`` (the same\nmath in reference chunks; checkpoint persistence stays a library\nfeature and is not kept by this synchronous route).",
         "properties": {
           "fingerprint": {
@@ -18331,7 +18331,7 @@
     },
     "/api/v1/chemistry/similarity/matrix": {
       "post": {
-        "description": "Compute the real all-vs-all Tanimoto similarity matrix for one registered dataset. The route uses the existing RDKit-backed fingerprint and Tanimoto engines, refuses datasets above 64 source rows instead of truncating them, and reports invalid SMILES rows separately. The response contains the square matrix, thresholded unordered pairs, summary statistics, and source-row provenance.",
+        "description": "Return the real RDKit Tanimoto matrix and its thresholded unordered pairs.\n\nUnlike the seeded throughput benchmark, this route returns the matrix\ncalculated from actual registered molecules. It refuses source datasets\nabove 64 rows rather than silently truncating them. Fingerprinting and\nthe Tanimoto kernel remain in the scientific Python engine; the frontend\nonly visualizes the returned values.",
         "operationId": "similarity_matrix_route_api_v1_chemistry_similarity_matrix_post",
         "requestBody": {
           "content": {
