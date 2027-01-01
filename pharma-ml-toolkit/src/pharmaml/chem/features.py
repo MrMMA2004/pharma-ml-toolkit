@@ -182,8 +182,7 @@ import hashlib
 import json
 import os
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
-from dataclasses import field as dataclass_field
+from dataclasses import dataclass, field as dataclass_field
 from typing import Any
 
 import numpy as np
@@ -191,10 +190,10 @@ import pandas as pd
 
 from pharmaml.chem._feature_vocab import (
     _D3D_FAMILY_COLUMNS,
-    DEFAULT_FEATURE_FAMILIES,
     _FAMILY_BITS,
     ATOMPAIR_BITS,
     AVALON_BITS,
+    DEFAULT_FEATURE_FAMILIES,
     D3D_DESCRIPTOR_COUNT,
     ECFP3_BITS,
     ECFP3_RADIUS,
@@ -233,37 +232,37 @@ _LOG = get_logger(__name__)
 __all__ = [
     "ATOMPAIR_BITS",
     "AVALON_BITS",
+    "compute_feature_frame",
     "D3D_DESCRIPTOR_COUNT",
+    "DEFAULT_FEATURE_FAMILIES",
+    "descriptor_catalog",
+    "ECFP_BITS",
     "ECFP3_BITS",
     "ECFP3_RADIUS",
-    "ECFP_BITS",
     "ERG_BITS",
     "ESTATE_BITS",
+    "family_estimate",
+    "family_of_column",
     "FAMILY_PREFIXES",
     "FCFP_BITS",
     "FEATURE_FAMILIES",
-    "DEFAULT_FEATURE_FAMILIES",
-    "LAYERED_BITS",
-    "MACCS_BITS",
-    "MORGAN_BITS",
-    "MORGAN_RADIUS",
-    "PATTERN_BITS",
-    "RDKIT_FP_BITS",
-    "RISM_DESCRIPTOR_COUNT",
-    "TOPOLOGICAL_BITS",
     "FeatureConfig",
     "FeatureReport",
     "FeatureSelection",
-    "VarianceFilterResult",
-    "compute_feature_frame",
-    "descriptor_catalog",
-    "mordred_3d_descriptor_names",
-    "family_estimate",
-    "family_of_column",
     "filter_low_variance",
+    "LAYERED_BITS",
+    "MACCS_BITS",
+    "mordred_3d_descriptor_names",
+    "MORGAN_BITS",
+    "MORGAN_RADIUS",
+    "PATTERN_BITS",
     "rank_features",
+    "RDKIT_FP_BITS",
+    "RISM_DESCRIPTOR_COUNT",
     "select_top_features",
     "selection_metadata",
+    "TOPOLOGICAL_BITS",
+    "VarianceFilterResult",
 ]
 
 
@@ -729,6 +728,10 @@ def mordred_3d_descriptor_names() -> tuple[str, ...]:
     global _MORDRED_3D_NAMES_CACHE
     if _MORDRED_3D_NAMES_CACHE is None:
         try:
+            # Mordred 1.2.0 imports distutils on Python 3.12; setuptools
+            # activates its compatibility shim before Mordred is imported.
+            import setuptools  # noqa: F401
+
             from mordred import Calculator, descriptors
         except ImportError as exc:
             from pharmaml.exceptions import DependencyError
@@ -744,7 +747,7 @@ def mordred_3d_descriptor_names() -> tuple[str, ...]:
                 for descriptor in all_descriptors
                 if bool(getattr(descriptor, "require_3D", False))
             )
-        except Exception as exc:  # noqa: BLE001 — third-party descriptor registration
+        except Exception as exc:
             from pharmaml.exceptions import DependencyError
 
             raise DependencyError(
