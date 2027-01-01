@@ -82,3 +82,8 @@ Phase 3 remains a separate Draft PR (#158) pending required CI evidence. This Ph
 A follow-up review found that PyTorch's bare `cuda` alias follows the process-global current device. The estimator therefore resolves a verified GPU to an explicit `cuda:<index>` string, including index 0. The training seed is applied to the CPU generator and selected CUDA generator only, and the pre-training RNG states are restored for those same generators. This avoids reseeding unrelated GPUs in a multi-tenant process. Parameterized estimator tests cover `auto`, `cuda` and `cuda:0` resolving to the explicitly pinned index-zero device.
 
 This is source-level hardening; the branch still requires remote CI execution and real GPU validation.
+
+
+## Stacked-PR CI activation
+
+The Phase 3 base branch now includes `feat/part37-phase3-topk-selected-features-2027-01-01` in the pull-request target filters for CI, Windows Release, Skills validation and generated API/QA verification. This makes the Phase 4 PR's synthetic merge revision eligible for the same verification lanes while preserving Phase 4 as a separate Draft PR stacked on Phase 3. No check on Phase 4 is considered passed until GitHub runs it against the synthetic merge of the current Phase 3 base and this branch.
