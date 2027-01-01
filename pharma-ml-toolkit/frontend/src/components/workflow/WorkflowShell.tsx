@@ -121,7 +121,13 @@ export interface WorkflowShellProps {
 }
 
 /** The status badge (nav + overview share it). */
-function StatusBadge({ status }: { status: WorkflowStageStatus }) {
+function StatusBadge({
+  status,
+  id,
+}: {
+  status: WorkflowStageStatus;
+  id?: string;
+}) {
   const { t } = useTranslation();
   const labels: Readonly<Record<WorkflowStageStatus, string>> = {
     todo: t.workflowChrome.statusTodo,
@@ -137,6 +143,7 @@ function StatusBadge({ status }: { status: WorkflowStageStatus }) {
   };
   return (
     <span
+      id={id}
       data-stage-status={status}
       className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-transparent px-2 py-0.5 text-[11px] font-medium ${appearance[status]}`}
     >
@@ -300,6 +307,8 @@ export function WorkflowShell({
               type="button"
               title={stageStrings.description}
               onClick={() => onStageChange(stage.id)}
+              aria-label={`${index + 1} · ${stageStrings.label}`}
+              aria-describedby={status ? `${workflowId}-${stage.id}-nav-status` : undefined}
               aria-current={active ? "step" : undefined}
               className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${
                 active
@@ -308,7 +317,12 @@ export function WorkflowShell({
               }`}
             >
               <span className="font-semibold">{index + 1} · {stageStrings.label}</span>
-              {status ? <StatusBadge status={status} /> : null}
+              {status ? (
+                <StatusBadge
+                  status={status}
+                  id={`${workflowId}-${stage.id}-nav-status`}
+                />
+              ) : null}
             </button>
           );
         })}
