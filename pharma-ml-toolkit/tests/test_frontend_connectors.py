@@ -142,5 +142,6 @@ class TestConnectorFrontendPins:
         for slot in ("{0}", "{1}", "{2}"):
             assert slot in en_branch["summaryTemplate"]
             assert slot in fa_branch["summaryTemplate"]
-        assert any("\u0600" <= ch <= "\u06ff" for ch in fa_branch["importButton"])
+        assert fa_branch["importButton"] == "Map and cache CSV"
+        assert not any("\u0600" <= ch <= "\u06ff" for ch in fa_branch["importButton"])
 
