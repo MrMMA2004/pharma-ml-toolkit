@@ -78,6 +78,9 @@ beforeEach(() => {
   plotlyState.purged.length = 0;
   plotlyState.resizes.length = 0;
   plotlyState.clickHandlers.clear();
+  // Isolate the document-level theme protocol between chart tests.
+  document.documentElement.className = "";
+  document.documentElement.style.removeProperty("--chart-1");
   // jsdom carries no ResizeObserver — the resource-aware contract
   // (§23) is stubbed at the browser API boundary
   vi.stubGlobal(
@@ -140,6 +143,41 @@ describe("PlotlyFigure", () => {
     const call = plotlyState.reactCalls[0]!;
     expect(call.el).toBeInstanceOf(HTMLElement);
     expect(holder.contains(call.el)).toBe(true);
+  });
+
+  it("redraws mounted charts when only the chart palette changes", async () => {
+    // The settings store flips .charts-cvd on documentElement. That
+    // changes chart tokens without changing foreground/border/font,
+    // so the Plotly theme observer must include the chart palette.
+    document.documentElement.style.setProperty("--chart-1", "#0072b2");
+    const paletteData = [
+      {
+        ...SCATTER[0]!,
+        marker: { color: "var(--chart-1)" },
+      },
+    ];
+    render(<PlotlyFigure data={paletteData} ariaLabel="palette chart" />);
+
+    await waitFor(() => {
+      expect(plotlyState.reactCalls).toHaveLength(1);
+    });
+    const firstData = plotlyState.reactCalls[0]!.data as Array<{
+      marker?: { color?: unknown };
+    }>;
+    expect(firstData[0]?.marker?.color).toBe("#0072b2");
+
+    // Simulate the committed chart-palette setting: CSS token values
+    // change and the settings store toggles the root class.
+    document.documentElement.style.setProperty("--chart-1", "#e69f00");
+    document.documentElement.classList.add("charts-cvd");
+
+    await waitFor(() => {
+      expect(plotlyState.reactCalls).toHaveLength(2);
+    });
+    const updatedData = plotlyState.reactCalls[1]!.data as Array<{
+      marker?: { color?: unknown };
+    }>;
+    expect(updatedData[0]?.marker?.color).toBe("#e69f00");
   });
 
   it("pins the §22.4 interaction contract: hovermode closest, never the crosshair modes", async () => {
