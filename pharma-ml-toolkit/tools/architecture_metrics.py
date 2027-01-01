@@ -323,7 +323,10 @@ def main() -> int:
         "largest_files": largest,
         "route_complexity": route_complexity,
         "duplicate_route_helper_names": duplicates,
-        "layer_edge_counts": {k: dict(v) for k, v in sorted(layer_edges.items())},
+        "layer_edge_counts": {
+            k: dict(sorted(v.items()))
+            for k, v in sorted(layer_edges.items())
+        },
         "forbidden_direction_edges": forbidden,
         "layers": sorted(set(LAYERS.values()) | {CROSS_CUTTING}),
     }
