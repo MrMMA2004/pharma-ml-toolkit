@@ -11469,6 +11469,11 @@ export interface components {
         };
         /** PoseRmsdRequest */
         PoseRmsdRequest: {
+            /**
+             * Cluster Threshold
+             * @default 2
+             */
+            cluster_threshold: number;
             /** Coords Ref */
             coords_ref: number[][];
             /** Poses */
