@@ -1247,6 +1247,207 @@ async function runInstalledMultiresponseModelReuseSmoke(page, report, outputDire
   };
 }
 
+
+async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirectory, restartOptions) {
+  await mkdir(outputDirectory, { recursive: true });
+
+  // Keep this fixture independent from the ML multi-response test: the
+  // autoencoder is trained on eight numeric features and has no target.
+  const featureNames = ["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8"];
+  const trainingDatasetName = "pharmaml-autoencoder-training.csv";
+  const trainingDatasetPath = path.join(outputDirectory, trainingDatasetName);
+  const trainingLines = [featureNames.join(",")];
+  for (let rowIndex = 0; rowIndex < 24; rowIndex += 1) {
+    const values = featureNames.map((_, columnIndex) => {
+      const x = rowIndex + 1;
+      const k = columnIndex + 1;
+      return String(
+        Math.sin(x * (k + 1) / 9) +
+        Math.cos((x + k) / 7) +
+        (x * k) / 120,
+      );
+    });
+    trainingLines.push(values.join(","));
+  }
+  await writeFile(trainingDatasetPath, trainingLines.join("\n") + "\n", "utf8");
+
+  await page.getByRole("button", { name: workspacePattern("Datasets") })
+    .first().click({ timeout: 20_000 });
+  await page.getByRole("button", { name: /^\d+ · Import$/i })
+    .first().click({ timeout: 20_000 });
+  await page.locator('input[type="file"]').first().setInputFiles(trainingDatasetPath);
+  const beforeTrainingUpload = restartOptions.jobResultPayloads.length;
+  await page.getByRole("button", { name: /^Upload$/i })
+    .click({ timeout: 180_000 });
+  const trainingUpload = await waitForCondition(
+    () => restartOptions.jobResultPayloads
+      .slice(beforeTrainingUpload)
+      .find((payload) => typeof payload.result?.dataset_id === "string"),
+    180_000,
+    "the unsupervised autoencoder training dataset upload",
+  );
+  const trainingDatasetId = trainingUpload.result.dataset_id;
+
+  // Train through the installed Deep Learning UI, not a backend-only shortcut.
+  await page.getByRole("button", { name: workspacePattern("Deep Learning") })
+    .first().click({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Select Dataset", exact: true })
+    .first().click({ timeout: 20_000 });
+  const trainingRow = page.getByRole("row")
+    .filter({ hasText: trainingDatasetName })
+    .first();
+  await trainingRow.waitFor({ state: "visible", timeout: 60_000 });
+  await trainingRow.click({ timeout: 30_000 });
+  await page.getByRole("button", { name: /Tabular autoencoder/i })
+    .first().click({ timeout: 20_000 });
+  await page.getByLabel("autoencoder latent dim").fill("2");
+  await page.getByLabel(/hidden/i).fill("[8]");
+  await page.getByLabel("epochs", { exact: true }).fill("10");
+  await page.getByRole("button", { name: "Train the autoencoder", exact: true })
+    .click({ timeout: 180_000 });
+  const trainSummary = page.getByText(/model .* · task .* · latent dim/i).last();
+  await trainSummary.waitFor({ state: "visible", timeout: 240_000 });
+  const trainSummaryText = (await trainSummary.textContent()) ?? "";
+  const originalMatch = trainSummaryText.match(/model\s+([A-Za-z0-9_-]+)/i);
+  const originalModelId = originalMatch?.[1];
+  if (!originalModelId) {
+    throw new Error("The installed tabular-autoencoder workflow did not expose its trained model id.");
+  }
+
+  await page.getByRole("button", { name: /Save Checkpoint \/ Export/i })
+    .first().click({ timeout: 20_000 });
+  const registry = page.getByLabel("Trained models");
+  await registry.waitFor({ state: "visible", timeout: 60_000 });
+  const originalRow = registry.getByLabel("trained model " + originalModelId);
+  await originalRow.waitFor({ state: "visible", timeout: 60_000 });
+
+  // Use the Windows Save dialog and verify the artifact bytes + digest.
+  const bundlePath = path.join(outputDirectory, "pharmaml-autoencoder-reuse.joblib");
+  const saveAutomation = startNativeSaveDialogAutomation(bundlePath);
+  await originalRow.getByRole("button", {
+    name: /export .* as a joblib artifact/i,
+  }).click({ timeout: 180_000 });
+  const saveEvidence = await saveAutomation.result;
+  const bundleBytes = await readFile(bundlePath);
+  const bundleStats = await stat(bundlePath);
+  const bundleSha256 = createHash("sha256").update(bundleBytes).digest("hex");
+  if (
+    bundleStats.size <= 0 ||
+    saveEvidence.sha256 !== bundleSha256 ||
+    saveEvidence.size_bytes !== bundleStats.size
+  ) {
+    throw new Error("The installed autoencoder export failed its SHA-256 read-back check.");
+  }
+  const digestText = await page.getByText(/digest verified:/i).last().textContent();
+  const digestPrefix = digestText?.match(/digest verified:\s*([a-f0-9]{16})/i)?.[1];
+  if (!digestPrefix || !bundleSha256.startsWith(digestPrefix)) {
+    throw new Error("The autoencoder export digest differs from the registry's verified digest.");
+  }
+
+  // Import a second dataset with identical names but reversed feature order.
+  // The model API must align by feature name instead of relying on position.
+  const reorderedDatasetName = "pharmaml-autoencoder-reordered.csv";
+  const reorderedDatasetPath = path.join(outputDirectory, reorderedDatasetName);
+  const reorderedLines = [featureNames.slice().reverse().join(",")];
+  for (let rowIndex = 0; rowIndex < 24; rowIndex += 1) {
+    const sourceLine = trainingLines[rowIndex + 1].split(",");
+    const shifted = sourceLine.map((value, columnIndex) => {
+      const number = Number(value);
+      return String(number + ((rowIndex + 1) * (columnIndex + 1) * 0.0007));
+    });
+    reorderedLines.push(shifted.reverse().join(","));
+  }
+  await writeFile(reorderedDatasetPath, reorderedLines.join("\n") + "\n", "utf8");
+
+  await page.getByRole("button", { name: workspacePattern("Datasets") })
+    .first().click({ timeout: 20_000 });
+  await page.getByRole("button", { name: /^\d+ · Import$/i })
+    .first().click({ timeout: 20_000 });
+  await page.locator('input[type="file"]').first().setInputFiles(reorderedDatasetPath);
+  const beforeReorderedUpload = restartOptions.jobResultPayloads.length;
+  await page.getByRole("button", { name: /^Upload$/i })
+    .click({ timeout: 180_000 });
+  const reorderedUpload = await waitForCondition(
+    () => restartOptions.jobResultPayloads
+      .slice(beforeReorderedUpload)
+      .find((payload) => typeof payload.result?.dataset_id === "string"),
+    180_000,
+    "the reordered autoencoder inference dataset upload",
+  );
+  const reorderedDatasetId = reorderedUpload.result.dataset_id;
+
+  // Import the saved model into the installed DL registry as a distinct row.
+  await page.getByRole("button", { name: workspacePattern("Deep Learning") })
+    .first().click({ timeout: 20_000 });
+  await page.getByRole("button", { name: /Save Checkpoint \/ Export/i })
+    .first().click({ timeout: 20_000 });
+  await page.getByLabel("choose the .joblib/.pkl model bundle file")
+    .setInputFiles(bundlePath);
+  await page.getByRole("button", { name: "Import", exact: true })
+    .click({ timeout: 180_000 });
+  const registryRows = registry.locator('tr[aria-label^="trained model "]');
+  await waitForCondition(
+    () => registryRows.count().then((count) => count >= 2),
+    60_000,
+    "the imported autoencoder registry row",
+  );
+  const importedRow = registryRows.first();
+  const importedAria = await importedRow.getAttribute("aria-label");
+  const importedModelId = importedAria?.replace(/^trained model\s+/, "");
+  if (!importedModelId || importedModelId === originalModelId) {
+    throw new Error("The imported autoencoder did not appear as a distinct registry entry.");
+  }
+  await importedRow.click({ timeout: 30_000 });
+  await page.getByText(/tabular_autoencoder/i).last()
+    .waitFor({ state: "visible", timeout: 60_000 });
+  const applyDataset = page.getByLabel("the dataset");
+  await applyDataset.waitFor({ state: "visible", timeout: 60_000 });
+  await applyDataset.selectOption(reorderedDatasetId);
+  await page.getByRole("button", { name: "Predict", exact: true })
+    .click({ timeout: 180_000 });
+  const applyResult = page.locator('pre[role="status"]').last();
+  await applyResult.waitFor({ state: "visible", timeout: 180_000 });
+  const applyText = (await applyResult.textContent()) ?? "";
+  let parsedResult;
+  try {
+    parsedResult = JSON.parse(applyText);
+  } catch {
+    throw new Error("The installed autoencoder apply result was not valid JSON.");
+  }
+  if (
+    parsedResult.n_rows !== 24 ||
+    !Array.isArray(parsedResult.latent) ||
+    parsedResult.latent.length !== 24 ||
+    !Array.isArray(parsedResult.reconstruction_errors) ||
+    parsedResult.reconstruction_errors.length !== 24
+  ) {
+    throw new Error("The imported autoencoder did not encode all 24 rows from the reordered new dataset.");
+  }
+
+  const evidence = {
+    original_model_id: originalModelId,
+    imported_model_id: importedModelId,
+    model_family: "tabular_autoencoder",
+    training_dataset_id: trainingDatasetId,
+    reordered_dataset_id: reorderedDatasetId,
+    training_dataset_file: trainingDatasetName,
+    inference_dataset_file: reorderedDatasetName,
+    feature_names: featureNames,
+    feature_order_reversed: true,
+    native_save_dialog: saveEvidence,
+    artifact_path: bundlePath,
+    artifact_size_bytes: bundleStats.size,
+    artifact_sha256: bundleSha256,
+    n_rows_encoded: parsedResult.n_rows,
+    latent_dimensions: parsedResult.latent_dim,
+    mean_reconstruction_error: parsedResult.mean_reconstruction_error,
+    verified: true,
+  };
+  report.checks.installedDlModelReuse = evidence;
+  return evidence;
+}
+
+
 async function main() {
   if (process.platform !== "win32") {
     throw new Error("This acceptance runner must execute on Windows.");
@@ -1394,6 +1595,12 @@ async function main() {
       },
     );
     page = multiresponseReuse.page;
+    await runInstalledAutoencoderModelReuseSmoke(
+      page,
+      report,
+      path.dirname(reportPath),
+      { jobResultPayloads },
+    );
     browser = multiresponseReuse.browser;
     hostPid = multiresponseReuse.hostPid;
     report.hostPid = hostPid;
