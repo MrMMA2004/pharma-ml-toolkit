@@ -11187,6 +11187,13 @@
       },
       "PoseRmsdRequest": {
         "properties": {
+          "cluster_threshold": {
+            "default": 2.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 15.0,
+            "title": "Cluster Threshold",
+            "type": "number"
+          },
           "coords_ref": {
             "items": {
               "items": {
