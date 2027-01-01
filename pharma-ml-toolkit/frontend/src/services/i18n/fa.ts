@@ -2677,7 +2677,6 @@ export const fa: Dictionary = {
     fingerprintCatalogNeedsDataset: "برایِ اعمالِ ورودی‌هایِ اثرانگشت، یک دیتاستِ ثبت‌شده و ستونِ SMILES آن را انتخاب کنید.",
     catalogMixedRoutesNote: "ورودی‌هایی را انتخاب کنید که از یک مسیرِ ثبت پشتیبانی می‌شوند. مسیرِ سریعِ اثرانگشت در هر بار فقط یک نوع را اعمال می‌کند.",
     catalogSelectionReadyNote: "شناسه‌هایِ کاتالوگِ انتخاب‌شده و کنترل‌هایِ آن‌ها در provenance دیتاستِ مشتق‌شده ذخیره می‌شوند.",
-    applyCatalogIdleButton: "اعمالِ گزینشِ کاتالوگ",
     applyCatalogCountTemplate: "اعمالِ {0} ورودیِ کاتالوگ",
     applyIdleButton: "اعمالِ ستون‌هایِ برگزیده",
     applyCountTemplate: "اعمالِ {0} ستونِ برگزیده",
