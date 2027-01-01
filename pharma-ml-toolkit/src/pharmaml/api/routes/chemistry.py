@@ -841,7 +841,7 @@ def _feature_frames_body(
     job_id: str | None = None,
     manager: JobManager | None = None,
     catalog_selection: list[dict[str, Any]] | None = None,
-
+) -> dict:
     """Compatibility facade →
     :func:`pharmaml.application.registration.register_family_feature_frame`.
 
