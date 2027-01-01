@@ -1537,6 +1537,166 @@ def similarity_scan_route(req: SimilarityScanRequest, request: Request) -> dict:
     }
 
 
+
+# -- bounded dataset-wide Tanimoto matrix (legacy Image Lab parity) ----------
+
+
+class SimilarityMatrixRequest(BaseModel):
+    """Bounded all-vs-all molecular similarity matrix for one registered dataset.
+
+    The matrix is intentionally limited to 64 source rows so its O(n²)
+    payload remains safe for the offline desktop renderer. The request never
+    accepts caller-supplied SMILES arrays: the registered dataset is the
+    source of truth and invalid source rows are reported explicitly.
+    """
+
+    dataset_id: str = Field(min_length=1, max_length=128)
+    smiles_column: str = Field(min_length=1, max_length=128)
+    threshold: float = Field(default=0.7, ge=0.0, le=1.0)
+    fingerprint: Literal["rdkit", "morgan"] = "morgan"
+    n_bits: StrictInt = Field(default=2048, gt=32, le=16384)
+    radius: StrictInt = Field(default=2, ge=0, le=6)
+
+    @field_validator("n_bits", "radius")
+    @classmethod
+    def _not_bool(cls, v: int) -> int:
+        if isinstance(v, bool):
+            raise TypeError("Booleans are not valid integer knobs.")
+        return v
+
+
+@router.post("/similarity/matrix")
+def similarity_matrix_route(req: SimilarityMatrixRequest, request: Request) -> dict:
+    """Return the real RDKit Tanimoto matrix and its thresholded unordered pairs.
+
+    Unlike the seeded throughput benchmark, this route returns the matrix
+    calculated from actual registered molecules. It refuses source datasets
+    above 64 rows rather than silently truncating them. Fingerprinting and
+    the Tanimoto kernel remain in the scientific Python engine; the frontend
+    only visualizes the returned values.
+    """
+    from pharmaml.chem.descriptors import compute_fingerprints
+    from pharmaml.chem.similarity import tanimoto_matrix
+
+    dataset_store: DatasetStore = request.app.state.dataset_store
+    record = dataset_store.get(req.dataset_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"Unknown dataset_id {req.dataset_id!r}.")
+
+    frame = record.frame
+    n_rows = int(frame.shape[0])
+    if n_rows < 2:
+        raise HTTPException(
+            status_code=422,
+            detail=f"At least two source rows are required; dataset contains {n_rows}.",
+        )
+    if n_rows > 64:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "The all-vs-all similarity matrix is limited to 64 source rows "
+                f"to bound O(n²) computation and response size; dataset contains {n_rows}. "
+                "Select a smaller derived dataset first."
+            ),
+        )
+
+    available = [str(column) for column in frame.columns]
+    if req.smiles_column not in available:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"column {req.smiles_column!r} not in frame; "
+                f"available: {available[:20]}"
+            ),
+        )
+
+    source_smiles = [
+        value if isinstance(value, str) else ""
+        for value in frame[req.smiles_column].tolist()
+    ]
+    try:
+        fingerprints, valid_indices = compute_fingerprints(
+            source_smiles,
+            kind=req.fingerprint,
+            radius=req.radius,
+            n_bits=req.n_bits,
+            as_counts=False,
+        )
+        if len(valid_indices) < 2:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "At least two valid SMILES are required to build a similarity matrix; "
+                    f"the dataset supplied {len(valid_indices)} valid molecule(s)."
+                ),
+            )
+        similarities = tanimoto_matrix(fingerprints, fingerprints)
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    if similarities.shape != (len(valid_indices), len(valid_indices)):
+        raise HTTPException(
+            status_code=500,
+            detail="The similarity engine returned an unexpected matrix shape.",
+        )
+
+    valid_set = set(valid_indices)
+    invalid_rows = [
+        {
+            "row_index": index,
+            "input": frame[req.smiles_column].iloc[index]
+            if frame[req.smiles_column].iloc[index] is not None
+            else "",
+            "reason": "Blank or invalid SMILES rejected by RDKit.",
+        }
+        for index in range(n_rows)
+        if index not in valid_set
+    ]
+    smiles_by_valid_row = [source_smiles[index] for index in valid_indices]
+    pair_scores = similarities[np.triu_indices(len(valid_indices), k=1)]
+    pairs = [
+        {
+            "row_a_index": int(valid_indices[row_a]),
+            "row_b_index": int(valid_indices[row_b]),
+            "smiles_a": smiles_by_valid_row[row_a],
+            "smiles_b": smiles_by_valid_row[row_b],
+            "similarity": float(similarities[row_a, row_b]),
+        }
+        for row_a in range(len(valid_indices))
+        for row_b in range(row_a + 1, len(valid_indices))
+        if float(similarities[row_a, row_b]) >= req.threshold
+    ]
+    pairs.sort(key=lambda pair: (-pair["similarity"], pair["row_a_index"], pair["row_b_index"]))
+
+    return {
+        "dataset_id": req.dataset_id,
+        "smiles_column": req.smiles_column,
+        "settings": {
+            "threshold": req.threshold,
+            "fingerprint": req.fingerprint,
+            "n_bits": req.n_bits,
+            "radius": req.radius,
+        },
+        "counts": {
+            "n_input_rows": n_rows,
+            "n_valid_molecules": len(valid_indices),
+            "n_invalid_rows": len(invalid_rows),
+            "n_pairs": len(pairs),
+        },
+        "source_row_indices": [int(index) for index in valid_indices],
+        "smiles": smiles_by_valid_row,
+        "matrix": similarities.tolist(),
+        "pairs": pairs,
+        "invalid_rows": invalid_rows,
+        "stats": {
+            "min": float(pair_scores.min()),
+            "mean": float(pair_scores.mean()),
+            "max": float(pair_scores.max()),
+        },
+        "engine": "pharmaml.chem.similarity.tanimoto_matrix",
+    }
+
+
 # -- legacy Image Lab: bounded Tanimoto performance benchmark ------------
 
 
