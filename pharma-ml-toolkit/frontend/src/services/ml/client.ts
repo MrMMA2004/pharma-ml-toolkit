@@ -282,8 +282,8 @@ export interface TrainedModelView {
   readonly model_id: string;
   readonly name: string;
   readonly task: string;
-  readonly dataset_id: string;
-  readonly target: string;
+  readonly dataset_id: string | null;
+  readonly target: string | null;
   readonly features: readonly string[];
   readonly n_train_rows: number;
   readonly best_params: Readonly<Record<string, unknown>>;
