@@ -29151,11 +29151,5 @@
         ]
       }
     }
-  },
-  "tags": [
-    {
-      "name": "connectors",
-      "description": "Offline local compound-dump mapping and import."
-    }
-  ]
+  }
 }
