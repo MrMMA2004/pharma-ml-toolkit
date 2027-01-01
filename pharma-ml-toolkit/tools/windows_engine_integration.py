@@ -18,6 +18,14 @@ from pathlib import Path
 from windows_engine_smoke import EXPECTED, ROOT, atom
 
 
+
+def ad4_atom(serial: int, x: float, y: float, z: float, atom_type: str) -> str:
+    """Change the terminal PDBQT type token while retaining fixed-width coordinates."""
+    line = atom(serial, x, y, z).rstrip("\\n")
+    prefix, _ = line.rsplit(" ", 1)
+    return f"{prefix} {atom_type}\\n"
+
+
 def main() -> int:
     if os.name != "nt":
         raise SystemExit("Windows required; integration engines not executed")
@@ -96,11 +104,40 @@ def main() -> int:
             (0, 0, 0), (1.4, 0, 0), (0, 1.4, 0)
         ])) + "ENDROOT\nTORSDOF 0\n", encoding="ascii")
         ad_box = GridBox(0, 0, 0, npts=(30, 30, 30))
-        write_gpf(ad_ligand, receptor_file=receptor.name, box=ad_box, receptor_types="C")
-        dpf = write_dpf(ad_ligand, receptor_file=receptor.name, ga_run=1, ga_pop_size=10,
-                        ga_num_evals=500, ga_num_generations=20, sw_max_its=10, ls_search_freq=0)
-        dpf.write_text(dpf.read_text(encoding="utf-8").replace("seed pid time", "seed 123 456"),
-                       encoding="utf-8")
+        ad_receptor = work / "ad_receptor.pdbqt"
+        ad_receptor.write_text(
+            "".join(
+                ad4_atom(i + 1, *point, atom_type="C")
+                for i, point in enumerate(
+                    [(4, 0, 0), (-4, 0, 0), (0, 4, 0), (0, -4, 0), (0, 0, 4), (0, 0, -4)]
+                )
+            )
+            + ad4_atom(7, 0, 0, 1.5, atom_type="OA")
+            + "TER\\nEND\\n",
+            encoding="ascii",
+        )
+        write_gpf(
+            ad_ligand,
+            receptor_file=ad_receptor.name,
+            box=ad_box,
+            receptor_types="C OA",
+            output_path=work / "r.gpf",
+        )
+        dpf = write_dpf(
+            ad_ligand,
+            receptor_file=ad_receptor.name,
+            output_path=work / "r.dpf",
+            ga_run=1,
+            ga_pop_size=10,
+            ga_num_evals=500,
+            ga_num_generations=20,
+            sw_max_its=10,
+            ls_search_freq=0,
+        )
+        dpf.write_text(
+            dpf.read_text(encoding="utf-8").replace("seed pid time", "seed 123 456"),
+            encoding="utf-8",
+        )
         ad = run_autodock4(work, engine_dir=engines, timeout_s=120, skip_existing=False)
         glg = work / "r.glg"
         grid_log = glg.read_text(encoding="utf-8", errors="replace") if glg.is_file() else ""
@@ -146,6 +183,67 @@ def main() -> int:
                 if path.is_file():
                     tails.append(f"{name} tail: {path.read_text(encoding='utf-8', errors='replace')[-3000:]}")
             failures.append(f"AutoGrid4/AutoDock4 failed: {ad.error}; " + " ".join(tails))
+
+        # The reported failure used a raw element symbol O as an AutoDock4
+        # atom type. It must be rejected by the toolkit preflight before
+        # AutoGrid4 starts; do not guess an OA/OS correction for user data.
+        invalid = work / "raw-O-receptor"
+        invalid.mkdir()
+        invalid_receptor = invalid / "r.pdbqt"
+        invalid_ligand = invalid / "l.pdbqt"
+        invalid_receptor.write_text(
+            ad4_atom(1, 0, 0, 0, atom_type="O") + "TER\\nEND\\n",
+            encoding="ascii",
+        )
+        invalid_ligand.write_text(
+            "ROOT\\n" + atom(1, 0, 0, 0) + "ENDROOT\\nTORSDOF 0\\n",
+            encoding="ascii",
+        )
+        write_gpf(
+            invalid_ligand,
+            receptor_file=invalid_receptor.name,
+            box=ad_box,
+            receptor_types="C OA",
+            output_path=invalid / "r.gpf",
+        )
+        invalid_dpf = write_dpf(
+            invalid_ligand,
+            receptor_file=invalid_receptor.name,
+            output_path=invalid / "r.dpf",
+            ga_run=1,
+            ga_pop_size=10,
+            ga_num_evals=500,
+            ga_num_generations=20,
+            sw_max_its=10,
+            ls_search_freq=0,
+        )
+        invalid_dpf.write_text(
+            invalid_dpf.read_text(encoding="utf-8").replace("seed pid time", "seed 123 456"),
+            encoding="utf-8",
+        )
+        refused = run_autodock4(
+            invalid,
+            engine_dir=engines,
+            timeout_s=30,
+            skip_existing=False,
+        )
+        refusal_text = refused.error or ""
+        refusal_ok = (
+            not refused.ok
+            and "O" in refusal_text
+            and not (invalid / "r.maps.fld").exists()
+            and not (invalid / "r.glg").exists()
+        )
+        print(json.dumps({
+            "stage": "AutoDock4 raw-O receptor preflight",
+            "ok": refusal_ok,
+            "error": refusal_text,
+        }))
+        if not refusal_ok:
+            failures.append(
+                "raw receptor atom type O was not refused before AutoGrid4: "
+                + refusal_text
+            )
         # Pin the specific odd-npts behavior observed for this hashed binary.
         # It does not establish behavior of other AutoGrid builds.
         odd = work / "odd-grid"
