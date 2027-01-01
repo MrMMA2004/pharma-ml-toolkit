@@ -1452,7 +1452,11 @@ export function MLPage({
 
   // stage 10: assemble x_test through the bounded column bridge
   const handleAssembleXTest = useCallback(async () => {
-    if (selectedTrained === null || adAssembleBusy) {
+    if (
+      selectedTrained === null ||
+      selectedTrained.dataset_id === null ||
+      adAssembleBusy
+    ) {
       return;
     }
     setAdAssemblyError(null);
@@ -1463,6 +1467,9 @@ export function MLPage({
     const controller = new AbortController();
     adAssembleAbort.current = controller;
     try {
+      // AD uses the model's original training frame as its reference
+      // distribution. A newly selected prediction batch is not a valid
+      // substitute for the model's missing training baseline.
       const datasetId = selectedTrained.dataset_id;
       const features = selectedTrained.features;
       if (features.length === 0) {
@@ -1517,7 +1524,11 @@ export function MLPage({
 
   // stage 10: the AD analyze (job mode — the route's default lane)
   const handleAnalyze = useCallback(async () => {
-    if (selectedTrained === null || (adXTest === null && adDatasetXTest === null)) {
+    if (
+      selectedTrained === null ||
+      selectedTrained.dataset_id === null ||
+      (adXTest === null && adDatasetXTest === null)
+    ) {
       return;
     }
     setAdBusy(true);
@@ -1579,7 +1590,7 @@ export function MLPage({
     selectedTrained !== null && selectedTrained.task === "regression";
 
   const handleWilliams = useCallback(async () => {
-    if (selectedTrained === null) {
+    if (selectedTrained === null || selectedTrained.dataset_id === null) {
       return;
     }
     setWilliamsBusy(true);

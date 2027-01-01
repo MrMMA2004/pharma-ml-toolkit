@@ -70,8 +70,8 @@ jobs:
 
       - name: Regenerate architecture measurements and the connection audit
         run: |
-          python tools/architecture_metrics.py docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
-          python tools/connection_audit.py --report
+          python tools/architecture_metrics.py --pretty docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
+          python tools/connection_audit.py --report --stable-head
           python tools/connection_audit.py --check
 
       - name: Retain generated QA evidence for review

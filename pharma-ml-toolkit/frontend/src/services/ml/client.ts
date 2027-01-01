@@ -282,8 +282,8 @@ export interface TrainedModelView {
   readonly model_id: string;
   readonly name: string;
   readonly task: string;
-  readonly dataset_id: string;
-  readonly target: string;
+  readonly dataset_id: string | null;
+  readonly target: string | null;
   readonly features: readonly string[];
   readonly n_train_rows: number;
   readonly best_params: Readonly<Record<string, unknown>>;
@@ -4129,7 +4129,8 @@ export const mlApi = {
   /**
    * `POST /api/v1/multiresponse/predict` — multi-column predictions
    * in the STABLE contract target order with per-target inverse
-   * scaling (raw units), from inline rows.
+   * scaling (raw units), from exactly one source: inline rows or a
+   * registered dataset id.
    */
   async multiresponsePredict(
     params: Record<string, unknown>,
@@ -5333,8 +5334,8 @@ export function parseTrainedModelView(
     model_id: modelId,
     name,
     task: asString(r["task"]) ?? "",
-    dataset_id: asString(r["dataset_id"]) ?? "",
-    target: asString(r["target"]) ?? "",
+    dataset_id: asString(r["dataset_id"]),
+    target: asString(r["target"]),
     features: Array.isArray(r["features"])
       ? (r["features"] as unknown[]).map((f) =>
           typeof f === "string" ? f : String(f),

@@ -228,13 +228,28 @@ describe("mlApi.importBundle — the r762 import lane", () => {
     expect((form.get("file") as File).name).toBe("ridge.joblib");
     // the model view parses through the shared trained-model parser
     expect(answer.model.model_id).toBe(TRAINED_VIEW.model_id);
-    expect(answer.model.dataset_id).toBe("");
+    expect(answer.model.dataset_id).toBeNull();
     // the bundle's provenance rides verbatim
     expect(answer.bundle.sklearn_version).toBe("1.5.0");
     expect(answer.bundle.feature_ranges).toBe(true);
     expect(answer.remaining).toBe(2);
     // the version warning stays the honest null
     expect(answer.version_warning).toBeNull();
+  });
+
+  it("preserves null dataset and target metadata for a portable imported model", async () => {
+    postFormMock.mockResolvedValue({
+      ...IMPORT_ANSWER,
+      model: {
+        ...IMPORT_ANSWER.model,
+        dataset_id: null,
+        target: null,
+      },
+    });
+    const answer = await mlApi.importBundle(BUNDLE_FILE);
+    expect(answer.model.dataset_id).toBeNull();
+    expect(answer.model.target).toBeNull();
+    expect(answer.model.features).toEqual(["molwt", "logp"]);
   });
 
   it("carries the version-skew warning through verbatim (never silently dropped)", async () => {

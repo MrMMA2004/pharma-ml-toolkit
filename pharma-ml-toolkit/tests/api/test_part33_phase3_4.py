@@ -160,6 +160,65 @@ class TestBatchDatasetColumns:
         assert r.json()["values"] == [1, 2, 3, 4]
 
 
+
+def test_imported_model_cannot_claim_a_training_baseline_for_ad_or_williams(client):
+    ds = _upload_regression(client, CATEGORY_CSV, "portable-model.csv")
+    trained = _train(client, ds["dataset_id"], model="ridge")
+
+    exported = client.post(
+        "/api/v1/artifacts/model",
+        headers=auth_headers(),
+        json={"model_id": trained["model_id"], "filename": "portable-ridge"},
+    )
+    assert exported.status_code == 200, exported.text
+    artifact = exported.json()["artifact"]
+    download = client.get(
+        f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+        headers=auth_headers(),
+    )
+    assert download.status_code == 200, download.text
+
+    imported = client.post(
+        "/api/v1/ml/import",
+        headers=auth_headers(),
+        files={
+            "file": (
+                "portable-ridge.joblib",
+                download.content,
+                "application/octet-stream",
+            )
+        },
+    )
+    assert imported.status_code == 200, imported.text
+    model = imported.json()["model"]
+    assert model["dataset_id"] is None
+    assert model["features"] == trained["features"]
+
+    x_test = [[1.0, 10.0], [2.0, 20.0]]
+    assembled = client.post(
+        "/api/v1/applicability-domain/x-test",
+        headers=auth_headers(),
+        json={"model_id": model["model_id"], "features": model["features"]},
+    )
+    assert assembled.status_code == 404
+    assert "training dataset is not registered" in assembled.json()["detail"]
+
+    ad = client.post(
+        "/api/v1/applicability-domain/analyze",
+        headers=auth_headers(),
+        json={"model_id": model["model_id"], "x_test": x_test, "mode": "sync"},
+    )
+    assert ad.status_code == 404
+    assert "training dataset is not registered" in ad.json()["detail"]
+
+    williams = client.post(
+        "/api/v1/applicability-domain/leverage-williams",
+        headers=auth_headers(),
+        json={"model_id": model["model_id"], "x_test": x_test, "mode": "sync"},
+    )
+    assert williams.status_code == 404
+    assert "training dataset is not registered" in williams.json()["detail"]
+
 class TestServerSideXTestAssembly:
 
     def test_x_test_assembles_full_matrix_with_exact_schema_and_digest(self, client):

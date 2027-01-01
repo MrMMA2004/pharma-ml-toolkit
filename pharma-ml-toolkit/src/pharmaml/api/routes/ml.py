@@ -479,6 +479,13 @@ def _model_family(model: Any) -> str:
         return "tabular_autoencoder"
     if isinstance(model, DMPNN):
         return "dmpnn"
+    try:
+        from pharmaml.ml.multiresponse import MultiResponseBundle
+
+        if isinstance(model, MultiResponseBundle):
+            return "multiresponse"
+    except ImportError:
+        pass
     return "tabular"
 
 
@@ -547,13 +554,20 @@ def import_model_bundle(
 ) -> dict:
     """Import a trusted PharmaML bundle and register its fitted estimator.
 
-    Tabular estimators retain the feature-contract requirement and use
-    ``POST /api/v1/ml/predict``. Dedicated DL families are also portable:
-    GNN, sequence-CNN, D-MPNN and tabular-autoencoder bundles are
-    registered with their own ``model_family`` and continue through
-    their native inference endpoint. The training dataset is never
-    bundled; the user chooses a new dataset or supplies the family-
-    specific structured input after import.
+    Imports a trusted PharmaML model bundle (a ``.joblib`` written by
+    :func:`pharmaml.ml.persistence.save_model` — the artifacts' export
+    lane, ``pharmaml ml save``, or another PharmaML session), loads it
+    through the SAME ``load_model`` engine, and registers the fitted
+    estimator into the session's trained-model registry. Scalar
+    classification/regression models use ``POST /api/v1/ml/predict``;
+    dedicated DL families (GNN, sequence-CNN, D-MPNN, tabular
+    autoencoder) register with their own ``model_family`` and continue
+    through their native inference endpoint; typed
+    ``MultiResponseBundle`` models retain their target order and use
+    ``POST /api/v1/multiresponse/predict`` for dataset-backed inference.
+    The training dataset is never bundled; the user chooses a new
+    dataset or supplies the family-specific structured input after
+    import.
 
     Security: joblib/pickle can execute code during deserialization.
     Only import files created locally or received from a fully trusted
@@ -606,27 +620,62 @@ def import_model_bundle(
         if isinstance(features_raw, list)
         else []
     )
-    expected_tasks = {
-        "graph": "classification",
-        "sequence_cnn": (
-            "classification"
-            if isinstance(model, SequenceCNNClassifier)
-            else "regression"
-        ),
-        "tabular_autoencoder": "unsupervised",
-        "dmpnn": "regression",
-    }
-    if family == "tabular":
-        task = str(meta.get("task") or "")
-        if task not in {"classification", "regression"}:
+    task = str(meta.get("task") or "")
+    if task not in {
+        "classification",
+        "regression",
+        "multiresponse-regression",
+    }:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "the bundle's task must be 'classification', 'regression' "
+                "or 'multiresponse-regression'; got "
+                f"{task!r} — re-save the model with "
+                "pharmaml.ml.persistence.save_model"
+            ),
+        )
+    if task == "multiresponse-regression":
+        # The multi-response bundle has its own inverse-scaled predictor;
+        # accepting a generic estimator under this task would register a
+        # model the dedicated lane cannot safely interpret.
+        from pharmaml.ml.multiresponse import MultiResponseBundle
+
+        if not isinstance(model, MultiResponseBundle):
             raise HTTPException(
                 status_code=422,
                 detail=(
-                    "the bundle's task must be 'classification' or "
-                    f"'regression' for the tabular predict lane; got {task!r} — "
-                    "use a supported PharmaML model bundle"
+                    "the bundle declares multiresponse-regression but does "
+                    "not contain a MultiResponseBundle"
                 ),
             )
+        model_features = list(model.feature_names)
+        if [str(column) for column in features] != model_features:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the bundle feature contract does not match the "
+                    "MultiResponseBundle's ordered feature names"
+                ),
+            )
+        if not model.target_names or len(set(model.target_names)) != len(model.target_names):
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "the MultiResponseBundle has no valid ordered target "
+                    "contract; re-export the fitted PharmaML model"
+                ),
+            )
+    elif family == "multiresponse":
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "a MultiResponseBundle must declare task "
+                "'multiresponse-regression'; re-export it from the "
+                "multiresponse lane"
+            ),
+        )
+    elif family == "tabular":
         if not features:
             raise HTTPException(
                 status_code=422,
@@ -637,6 +686,16 @@ def import_model_bundle(
                 ),
             )
     else:
+        expected_tasks = {
+            "graph": "classification",
+            "sequence_cnn": (
+                "classification"
+                if isinstance(model, SequenceCNNClassifier)
+                else "regression"
+            ),
+            "tabular_autoencoder": "unsupervised",
+            "dmpnn": "regression",
+        }
         task = expected_tasks[family]
         declared_task = meta.get("task")
         if declared_task not in {None, "", task}:
@@ -672,7 +731,6 @@ def import_model_bundle(
         # not tabular column names; empty features are correct for them.
         if family in {"graph", "sequence_cnn"}:
             features = []
-
     name = str(meta.get("name") or Path(filename).stem)
     record = TrainedModelRecord(
         model_id=f"mdl-{uuid.uuid4().hex[:12]}",

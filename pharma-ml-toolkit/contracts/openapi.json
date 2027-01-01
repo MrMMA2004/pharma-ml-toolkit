@@ -11713,26 +11713,43 @@
         "type": "object"
       },
       "PredictMultiResponseRequest": {
-        "description": "Inline rows -> multi-column predictions in the contract order.",
+        "description": "Inline rows or a registered dataset -> multi-column predictions.",
         "properties": {
+          "dataset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Id"
+          },
           "model_id": {
             "title": "Model Id",
             "type": "string"
           },
           "rows": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "maxItems": 500,
-            "minItems": 1,
-            "title": "Rows",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 500,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
           }
         },
         "required": [
-          "model_id",
-          "rows"
+          "model_id"
         ],
         "title": "PredictMultiResponseRequest",
         "type": "object"
@@ -25253,7 +25270,7 @@
     },
     "/api/v1/ml/import": {
       "post": {
-        "description": "Import a trusted PharmaML bundle and register its fitted estimator.\n\nTabular estimators retain the feature-contract requirement and use\n``POST /api/v1/ml/predict``. Dedicated DL families are also portable:\nGNN, sequence-CNN, D-MPNN and tabular-autoencoder bundles are\nregistered with their own ``model_family`` and continue through\ntheir native inference endpoint. The training dataset is never\nbundled; the user chooses a new dataset or supplies the family-\nspecific structured input after import.\n\nSecurity: joblib/pickle can execute code during deserialization.\nOnly import files created locally or received from a fully trusted\nsource.",
+        "description": "r762 \u2014 the trained-model import lane (the save/import/apply ask).\n\nImports a PharmaML model bundle (a ``.joblib`` written by\n:func:`pharmaml.ml.persistence.save_model` \u2014 the artifacts' export\nlane, ``pharmaml ml save``, or another PharmaML session), loads it\nthrough the SAME ``load_model`` engine, and registers the fitted\nestimator into the session's trained-model registry. Scalar\nclassification/regression models use ``POST /api/v1/ml/predict``;\ntyped ``MultiResponseBundle`` models retain their target order and\nuse ``POST /api/v1/multiresponse/predict`` for dataset-backed inference.\n\nHonesty rails:\n\n* the training dataset itself is NOT transported \u2014 ``dataset_id``\n  stays ``None`` on the record and the answer says so (the\n  Evaluate lane pairs the imported model with a dataset the USER\n  selects);\n* the bundle must record its feature contract (``features``) \u2014\n  predict refuses without it, so import refuses first with the\n  same words;\n* a version-skewed bundle (sklearn trained-then vs runtime-now)\n  imports with an explicit warning in the answer (never silently);\n* ``n_train_rows``/``fit_seconds`` are 0 on the imported record \u2014\n  metrics were measured on the exporting machine and ride the\n  ``bundle`` block verbatim instead of being re-claimed here.",
         "operationId": "import_model_bundle_api_v1_ml_import_post",
         "requestBody": {
           "content": {
@@ -26358,6 +26375,7 @@
     },
     "/api/v1/multiresponse/predict": {
       "post": {
+        "description": "Predict from explicit rows or a compatible registered dataset.\n\nThe dataset path keeps the feature selection on the server and applies\nthe bundle's exact ordered feature contract. It never includes target\ncolumns in the estimator input and refuses datasets above the bounded\nprediction row cap rather than silently truncating them.",
         "operationId": "multiresponse_predict_api_v1_multiresponse_predict_post",
         "requestBody": {
           "content": {

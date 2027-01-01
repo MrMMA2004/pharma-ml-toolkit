@@ -36,6 +36,7 @@ const mlMocks = vi.hoisted(() => ({
   exportTrained: vi.fn(),
   importBundle: vi.fn(),
   predict: vi.fn(),
+  multiresponsePredict: vi.fn(),
 }));
 vi.mock("@/services/ml/client", () => ({
   mlApi: {
@@ -46,6 +47,7 @@ vi.mock("@/services/ml/client", () => ({
     exportTrained: mlMocks.exportTrained,
     importBundle: mlMocks.importBundle,
     predict: mlMocks.predict,
+    multiresponsePredict: mlMocks.multiresponsePredict,
   },
 }));
 const downloadMock = vi.hoisted(() => vi.fn());
@@ -133,6 +135,30 @@ const DATASET: DatasetView = {
   created_at: "2026-11-28T00:00:00Z",
 };
 
+const MULTI_MODEL: TrainedModelView = {
+  ...TRAINED[0]!,
+  model_id: "mresp-20270101-0001",
+  name: "multiresponse-ridge",
+  task: "multiresponse-regression",
+  dataset_id: null,
+  target: "y1|y2",
+  features: ["x1", "x2", "x3"],
+};
+
+const MULTI_DATASET: DatasetView = {
+  ...DATASET,
+  dataset_id: "ds-multi-20270101-0001",
+  name: "two-target-batch.csv",
+  source_filename: "two-target-batch.csv",
+  columns: ["x1", "x2", "x3", "y1", "y2"],
+  target: "y1",
+  task: "regression",
+  n_features: 3,
+  feature_names: ["x1", "x2", "x3"],
+  classes: [],
+  class_counts: {},
+};
+
 /** The r762 import answer — the route's own shape, verbatim. */
 function importAnswer(overrides?: {
   readonly versionWarning?: string | null;
@@ -179,6 +205,7 @@ beforeEach(() => {
   mlMocks.exportTrained.mockReset();
   mlMocks.importBundle.mockReset();
   mlMocks.predict.mockReset();
+  mlMocks.multiresponsePredict.mockReset();
   datasetsMocks.list.mockReset().mockResolvedValue({ datasets: [DATASET] });
   dlMocks.gnnPredict.mockReset();
   dlMocks.cnnPredict.mockReset();
@@ -469,5 +496,126 @@ describe("the apply-to-dataset lane (r762)", () => {
       ).toBeTruthy();
     });
     expect(screen.queryByText(/rows predicted/)).not.toBeInTheDocument();
+  });
+
+  it("does not route specialized DL models through the generic tabular predictor", async () => {
+    const graphModel: TrainedModelView = {
+      ...TRAINED[0]!,
+      model_id: "mdl-graph-specialist-0001",
+      name: "graph-classifier",
+      task: "gnn-classification",
+      features: ["x1", "x2", "x3"],
+    };
+    mlMocks.trained.mockResolvedValue({ models: [graphModel] });
+    mlMocks.trainedView.mockResolvedValue(graphModel);
+    render(<ModelRegistry variant="reuse" />);
+    await waitFor(() => {
+      expect(screen.getByText("1 / 16")).toBeTruthy();
+    });
+    const trainedTable = screen.getByLabelText("Trained models");
+    await userEvent.click(
+      within(trainedTable).getByLabelText(
+        "trained model mdl-graph-specialist-0001",
+      ),
+    );
+    const predictButton = await screen.findByRole("button", {
+      name: en.modelRegistry.applyPredictButton,
+    });
+    expect(predictButton).toBeDisabled();
+    expect(
+      screen.getByText(en.modelRegistry.applyUnsupportedNote),
+    ).toBeTruthy();
+    expect(mlMocks.predict).not.toHaveBeenCalled();
+    expect(mlMocks.multiresponsePredict).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["sequence_cnn_regression", "regression"],
+    ["dmpnn_molecular_regressor", "regression"],
+  ] as const)(
+    "keeps the dedicated %s model out of generic tabular Apply",
+    async (name, task) => {
+      const specialist: TrainedModelView = {
+        ...TRAINED[0]!,
+        model_id: `mdl-specialist-${name}`,
+        name,
+        task,
+        dataset_id: null,
+        features: [],
+      };
+      mlMocks.trained.mockResolvedValue({ models: [specialist] });
+      mlMocks.trainedView.mockResolvedValue(specialist);
+
+      render(<ModelRegistry variant="reuse" />);
+      const trainedTable = screen.getByLabelText("Trained models");
+      await userEvent.click(
+        await within(trainedTable).findByLabelText(
+          `trained model mdl-specialist-${name}`,
+        ),
+      );
+
+      const predictButton = await screen.findByRole("button", {
+        name: en.modelRegistry.applyPredictButton,
+      });
+      expect(predictButton).toBeDisabled();
+      expect(
+        screen.getByText(en.modelRegistry.applyUnsupportedNote),
+      ).toBeTruthy();
+      expect(mlMocks.predict).not.toHaveBeenCalled();
+      expect(mlMocks.multiresponsePredict).not.toHaveBeenCalled();
+    },
+  );
+
+  it("reuses a stored multi-response model through its native dataset prediction route", async () => {
+    mlMocks.trained.mockResolvedValue({ models: [...TRAINED, MULTI_MODEL] });
+    mlMocks.trainedView.mockResolvedValue(MULTI_MODEL);
+    datasetsMocks.list.mockResolvedValue({
+      datasets: [DATASET, MULTI_DATASET],
+    });
+    mlMocks.multiresponsePredict.mockResolvedValue({
+      model_id: MULTI_MODEL.model_id,
+      target_names: ["y1", "y2"],
+      target_units: { y1: "mg/L", y2: "logP" },
+      predictions: [{ y1: 1.25, y2: -0.75 }, { y1: 1.4, y2: -0.6 }],
+      n_rows: 2,
+      note: "predictions preserve target order and original units",
+    });
+
+    render(<ModelRegistry />);
+    await waitFor(() => {
+      expect(screen.getByText("2 / 16")).toBeTruthy();
+    });
+
+    const trainedTable = screen.getByLabelText("Trained models");
+    await userEvent.click(
+      within(trainedTable).getByLabelText(
+        "trained model mresp-20270101-0001",
+      ),
+    );
+
+    const datasetSelect = (await screen.findByLabelText(
+      en.modelRegistry.applyDatasetLabel,
+    )) as HTMLSelectElement;
+    await userEvent.selectOptions(
+      datasetSelect,
+      "ds-multi-20270101-0001",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: en.modelRegistry.applyPredictButton }),
+    );
+
+    await waitFor(() => {
+      expect(mlMocks.multiresponsePredict).toHaveBeenCalledWith({
+        model_id: "mresp-20270101-0001",
+        dataset_id: "ds-multi-20270101-0001",
+      });
+    });
+    expect(mlMocks.predict).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        "2 rows × 2 targets predicted — first row: y1: 1.25, y2: -0.75",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/POST \/api\/v1\/multiresponse\/predict/)).toBeTruthy();
   });
 });

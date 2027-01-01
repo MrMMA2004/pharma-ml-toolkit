@@ -97,7 +97,7 @@ export function ExplainabilityStage({
                   <span className="text-xs text-[var(--color-muted-foreground)]">
                     {fmtN(xaiStrings.modelDatasetLineTemplate, [
                       selectedTrained.name,
-                      selectedTrained.dataset_id,
+                      selectedTrained.dataset_id ?? "—",
                     ])}
                   </span>
                 </div>

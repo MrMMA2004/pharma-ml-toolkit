@@ -4269,6 +4269,14 @@ export interface paths {
          *     their native inference endpoint. The training dataset is never
          *     bundled; the user chooses a new dataset or supplies the family-
          *     specific structured input after import.
+         *     Imports a PharmaML model bundle (a ``.joblib`` written by
+         *     :func:`pharmaml.ml.persistence.save_model` — the artifacts' export
+         *     lane, ``pharmaml ml save``, or another PharmaML session), loads it
+         *     through the SAME ``load_model`` engine, and registers the fitted
+         *     estimator into the session's trained-model registry. Scalar
+         *     classification/regression models use ``POST /api/v1/ml/predict``;
+         *     typed ``MultiResponseBundle`` models retain their target order and
+         *     use ``POST /api/v1/multiresponse/predict`` for dataset-backed inference.
          *
          *     Security: joblib/pickle can execute code during deserialization.
          *     Only import files created locally or received from a fully trusted
@@ -4808,7 +4816,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Multiresponse Predict */
+        /**
+         * Multiresponse Predict
+         * @description Predict from explicit rows or a compatible registered dataset.
+         *
+         *     The dataset path keeps the feature selection on the server and applies
+         *     the bundle's exact ordered feature contract. It never includes target
+         *     columns in the estimator input and refuses datasets above the bounded
+         *     prediction row cap rather than silently truncating them.
+         */
         post: operations["multiresponse_predict_api_v1_multiresponse_predict_post"];
         delete?: never;
         options?: never;
@@ -11867,15 +11883,17 @@ export interface components {
         };
         /**
          * PredictMultiResponseRequest
-         * @description Inline rows -> multi-column predictions in the contract order.
+         * @description Inline rows or a registered dataset -> multi-column predictions.
          */
         PredictMultiResponseRequest: {
+            /** Dataset Id */
+            dataset_id?: string | null;
             /** Model Id */
             model_id: string;
             /** Rows */
-            rows: {
+            rows?: {
                 [key: string]: unknown;
-            }[];
+            }[] | null;
         };
         /** PredictRequest */
         PredictRequest: {
