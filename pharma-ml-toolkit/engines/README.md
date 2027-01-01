@@ -29,17 +29,22 @@ rather than silently falling back. The toolkit-root `engines/` is detected in
 source checkouts and extracted release ZIPs; it is not next to `playground.py`.
 An installed wheel only sees bundled binaries if they are explicitly packaged
 under `pharmaml/engines/`; the current wheel does not promise to include them.
-The Studio Docking page is primarily preparation, inspection, parsing and
-rescoring; it does not provide the Campaign runner picker described in older
-documentation. Backend APIs can accept an `engine_dir`.
+The Studio Docking page provides Vina and AutoDock4 single-docking workflows
+and a resumable Vina campaign lane. It does not expose AutoDock4 as a Campaign
+engine; the older AutoDock4 campaign picker remains unported. The backend still
+exposes `batch_run_directories` for AutoDock4 folders, but that API is not wired
+to the Campaign card. Backend APIs can accept an explicit `engine_dir`.
 
 Bundled files are checked against fixed SHA-256 references and PE machine types.
 Vina is x86-64; AutoGrid4 and AutoDock4 are x86 (32-bit). Windows x86-64 can
 potentially run both; a 32-bit x86 host cannot run Vina's 64-bit binary. Other
 host architectures are not assumed compatible. On Linux/macOS a PE binary needs
 Wine; its presence alone does not prove that Wine, including 32-bit support,
-or the engine works. Native installations can be used instead. Actual runtime
-success must be checked separately; no docking score follows from discovery.
+or the engine works. Native installations can be used instead. The Windows
+docking-integration job executes a synthetic AutoGrid4/AutoDock4 workflow with
+valid `C`/`OA` atom types and checks that raw `O` is rejected before engine
+execution. This verifies a toy runtime path, not a real receptor or scientific
+validity; a receptor with raw `O` must be re-prepared from its original PDB.
 
 SHA-256 references:
 
