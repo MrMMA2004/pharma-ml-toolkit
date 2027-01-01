@@ -406,7 +406,7 @@ describe("the ML page's five small-lane ARIA tails under the live locale (r588)"
     await waitFor(() => {
       expect(mlMocks.featureSelection.mock.calls[0]?.[0]).toMatchObject({
         datasetId: "ds-tails",
-        k: 5,
+        k: 3,
         method: "f_classif",
         cv: 5,
         mode: "sync",
