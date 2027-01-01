@@ -356,11 +356,12 @@ describe("the ML Feature Selection lane under the live locale (phase 6, r535)", 
     expect(
       screen.getByText(fa.mlFeatureSelection.noPredictiveRelevance),
     ).toBeInTheDocument();
-    // the variance table's headers ride the Persian branch (no
+    // the score table's headers ride the Persian branch (no
     // per-fold column for the unsupervised family)
     for (const header of [
       fa.mlFeatureSelection.headerFeature,
-      fa.mlFeatureSelection.headerVarianceScore,
+      fa.mlFeatureSelection.headerMeanScore,
+      fa.mlFeatureSelection.headerScoreSpread,
     ]) {
       expect(
         screen.getByRole("columnheader", { name: header }),
