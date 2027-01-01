@@ -46,6 +46,7 @@ from pydantic import BaseModel, Field, field_validator
 from pharmaml.chem.csv_standardize import detect_smiles_column
 from pharmaml.chem.descriptor_catalog import (
     estimate_selection,
+    resolve_catalog_apply_selection,
     search_catalog,
 )
 from pharmaml.chem.sa_scoring import (
@@ -182,6 +183,11 @@ class FramesRegisterRequest(BaseModel):
     n_bits: StrictInt = Field(default=2048, gt=32, le=16384)
     as_counts: bool = False
     include_chirality: bool = False
+    # Optional stable catalog selection: validated by the backend and
+    # carried into the new derived dataset's provenance.
+    catalog_selection: list[dict[str, Any]] | None = Field(
+        default=None, min_length=1, max_length=20
+    )
     # the target column to carry into the derived dataset (None = the
     # source's own target when it has one)
     target: str | None = None
@@ -439,7 +445,8 @@ def _frames_register_body(
     task: str | None,
     store: DatasetStore,
     cancel_event=None,
-) -> dict:
+    catalog_selection: list[dict[str, Any]] | None = None,
+
     """Compatibility facade →
     :func:`pharmaml.application.registration.register_feature_frame`.
 
@@ -468,6 +475,7 @@ def _frames_register_body(
             task,
             store,
             cancel_event=cancel_event,
+            catalog_selection=catalog_selection,
         )
     except UseCaseCancelled as exc:
         raise CancelledJob(str(exc)) from exc
@@ -754,6 +762,10 @@ class FeatureFrameRegisterRequest(BaseModel):
     include_chirality: bool = False
     n_conformers: StrictInt = Field(default=3, ge=1, le=10)
     n_jobs: StrictInt = Field(default=1, ge=1, le=32)
+    # Stable catalog selection, retained in registration provenance.
+    catalog_selection: list[dict[str, Any]] | None = Field(
+        default=None, min_length=1, max_length=20
+    )
     target: str | None = None
     mode: Literal["job", "sync"] = "job"
 
@@ -792,7 +804,8 @@ def _feature_frames_body(
     cancel_event=None,
     job_id: str | None = None,
     manager: JobManager | None = None,
-) -> dict:
+    catalog_selection: list[dict[str, Any]] | None = None,
+
     """Compatibility facade →
     :func:`pharmaml.application.registration.register_family_feature_frame`.
 
@@ -823,6 +836,7 @@ def _feature_frames_body(
             store,
             cancel_event=cancel_event,
             report_progress=_progress_port(manager, job_id),
+            catalog_selection=catalog_selection,
         )
     except UseCaseCancelled as exc:
         raise CancelledJob(str(exc)) from exc
