@@ -1600,79 +1600,135 @@ export interface SimilarityBenchmarkResult {
 export function parseSimilarityMatrixResult(raw: unknown): SimilarityMatrixResult {
   const what = "chemistry/similarity/matrix";
   const r = expectObject(raw, what);
+  const number = (value: unknown, field: string): number => {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new Error(what + ": invalid numeric field " + field);
+    }
+    return value;
+  };
   const settings = expectObject(r["settings"], what + ": settings");
   const counts = expectObject(r["counts"], what + ": counts");
-  const nInputRows = asFiniteNumber(counts["n_input_rows"]);
-  const nValidMolecules = asFiniteNumber(counts["n_valid_molecules"]);
-  const nInvalidRows = asFiniteNumber(counts["n_invalid_rows"]);
-  const nPairs = asFiniteNumber(counts["n_pairs"]);
+  const nInputRows = number(counts["n_input_rows"], "counts.n_input_rows");
+  const nValidMolecules = number(counts["n_valid_molecules"], "counts.n_valid_molecules");
+  const nInvalidRows = number(counts["n_invalid_rows"], "counts.n_invalid_rows");
+  const nPairs = number(counts["n_pairs"], "counts.n_pairs");
   if (!Number.isInteger(nInputRows) || nInputRows < 2 || nInputRows > 64 ||
       !Number.isInteger(nValidMolecules) || nValidMolecules < 2 || nValidMolecules > nInputRows ||
       !Number.isInteger(nInvalidRows) || nInvalidRows !== nInputRows - nValidMolecules ||
       !Number.isInteger(nPairs) || nPairs < 0 || nPairs > (nValidMolecules * (nValidMolecules - 1)) / 2) {
     throw new Error(what + ": invalid matrix workload counts");
   }
-  const sourceRaw = r["source_row_indices"], smilesRaw = r["smiles"], matrixRaw = r["matrix"];
+
+  const sourceRaw = r["source_row_indices"];
+  const smilesRaw = r["smiles"];
+  const matrixRaw = r["matrix"];
   if (!Array.isArray(sourceRaw) || sourceRaw.length !== nValidMolecules ||
       !Array.isArray(smilesRaw) || smilesRaw.length !== nValidMolecules ||
       !Array.isArray(matrixRaw) || matrixRaw.length !== nValidMolecules) {
     throw new Error(what + ": matrix labels or dimensions do not match the valid molecule count");
   }
   const sourceRowIndices = sourceRaw.map((value, index) => {
-    if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value >= nInputRows) {
+    const rowIndex = number(value, "source_row_indices[" + index + "]");
+    if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= nInputRows) {
       throw new Error(what + ": invalid source row index at " + index);
     }
-    return value;
+    return rowIndex;
   });
-  if (new Set(sourceRowIndices).size !== sourceRowIndices.length) throw new Error(what + ": source row indices must be unique");
+  if (new Set(sourceRowIndices).size !== sourceRowIndices.length) {
+    throw new Error(what + ": source row indices must be unique");
+  }
   const smiles = smilesRaw.map((value, index) => {
     if (typeof value !== "string") throw new Error(what + ": invalid SMILES label at " + index);
     return value;
   });
   const matrix = matrixRaw.map((rawRow, rowIndex) => {
-    if (!Array.isArray(rawRow) || rawRow.length !== nValidMolecules) throw new Error(what + ": matrix row " + rowIndex + " is not square");
+    if (!Array.isArray(rawRow) || rawRow.length !== nValidMolecules) {
+      throw new Error(what + ": matrix row " + rowIndex + " is not square");
+    }
     return rawRow.map((value, columnIndex) => {
-      if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
-        throw new Error(what + ": invalid similarity at [" + rowIndex + ", " + columnIndex + "]");
+      const similarity = number(value, "matrix[" + rowIndex + "][" + columnIndex + "]");
+      if (similarity < 0 || similarity > 1) {
+        throw new Error(what + ": similarity outside [0, 1] at [" + rowIndex + ", " + columnIndex + "]");
       }
-      return value;
+      if (rowIndex === columnIndex && Math.abs(similarity - 1) > 1e-8) {
+        throw new Error(what + ": matrix diagonal must equal 1");
+      }
+      return similarity;
     });
   });
-  const pairsRaw = r["pairs"];
-  if (!Array.isArray(pairsRaw) || pairsRaw.length !== nPairs) throw new Error(what + ": pair count does not match the reported count");
-  const pairs = pairsRaw.map((rawPair, index) => {
-    const pair = expectObject(rawPair, what + ": pair " + index);
-    const rowAIndex = asFiniteNumber(pair["row_a_index"]), rowBIndex = asFiniteNumber(pair["row_b_index"]);
-    const similarity = asFiniteNumber(pair["similarity"]);
-    if (!Number.isInteger(rowAIndex) || !Number.isInteger(rowBIndex) ||
-        !sourceRowIndices.includes(rowAIndex) || !sourceRowIndices.includes(rowBIndex) ||
-        rowAIndex >= rowBIndex || similarity < 0 || similarity > 1 ||
-        typeof pair["smiles_a"] !== "string" || typeof pair["smiles_b"] !== "string") {
-      throw new Error(what + ": invalid pair at " + index);
+  for (let row = 0; row < nValidMolecules; row += 1) {
+    for (let column = row + 1; column < nValidMolecules; column += 1) {
+      if (Math.abs(matrix[row][column] - matrix[column][row]) > 1e-8) {
+        throw new Error(what + ": matrix must be symmetric");
+      }
     }
-    return { rowAIndex, rowBIndex, smilesA: pair["smiles_a"] as string, smilesB: pair["smiles_b"] as string, similarity };
-  });
-  const invalidRaw = r["invalid_rows"];
-  if (!Array.isArray(invalidRaw) || invalidRaw.length !== nInvalidRows) throw new Error(what + ": invalid-row count does not match the reported count");
-  const invalidRows = invalidRaw.map((rawRow, index) => {
-    const row = expectObject(rawRow, what + ": invalid row " + index), rowIndex = asFiniteNumber(row["row_index"]);
-    if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= nInputRows ||
-        sourceRowIndices.includes(rowIndex) || typeof row["reason"] !== "string") {
-      throw new Error(what + ": malformed invalid row at " + index);
-    }
-    return { rowIndex, input: typeof row["input"] === "string" ? row["input"] : String(row["input"] ?? ""), reason: row["reason"] as string };
-  });
-  const fingerprint = settings["fingerprint"], threshold = asFiniteNumber(settings["threshold"]);
-  const nBits = asFiniteNumber(settings["n_bits"]), radius = asFiniteNumber(settings["radius"]);
+  }
+
+  const fingerprint = settings["fingerprint"];
+  const threshold = number(settings["threshold"], "settings.threshold");
+  const nBits = number(settings["n_bits"], "settings.n_bits");
+  const radius = number(settings["radius"], "settings.radius");
   if ((fingerprint !== "rdkit" && fingerprint !== "morgan") || threshold < 0 || threshold > 1 ||
       !Number.isInteger(nBits) || nBits <= 32 || nBits > 16384 ||
       !Number.isInteger(radius) || radius < 0 || radius > 6 ||
-      typeof r["dataset_id"] !== "string" || typeof r["smiles_column"] !== "string" || typeof r["engine"] !== "string") {
+      typeof r["dataset_id"] !== "string" || typeof r["smiles_column"] !== "string" ||
+      typeof r["engine"] !== "string") {
     throw new Error(what + ": invalid request settings or result identity");
   }
+
+  const pairsRaw = r["pairs"];
+  if (!Array.isArray(pairsRaw) || pairsRaw.length !== nPairs) {
+    throw new Error(what + ": pair count does not match the reported count");
+  }
+  const indexToMatrix = new Map(sourceRowIndices.map((sourceIndex, matrixIndex) => [sourceIndex, matrixIndex]));
+  const pairKeys = new Set<string>();
+  const pairs = pairsRaw.map((rawPair, index) => {
+    const pair = expectObject(rawPair, what + ": pair " + index);
+    const rowAIndex = number(pair["row_a_index"], "pairs[" + index + "].row_a_index");
+    const rowBIndex = number(pair["row_b_index"], "pairs[" + index + "].row_b_index");
+    const similarity = number(pair["similarity"], "pairs[" + index + "].similarity");
+    const matrixA = indexToMatrix.get(rowAIndex);
+    const matrixB = indexToMatrix.get(rowBIndex);
+    if (!Number.isInteger(rowAIndex) || !Number.isInteger(rowBIndex) ||
+        matrixA === undefined || matrixB === undefined || rowAIndex >= rowBIndex ||
+        similarity < threshold || similarity > 1 ||
+        Math.abs(matrix[matrixA][matrixB] - similarity) > 1e-8 ||
+        pair["smiles_a"] !== smiles[matrixA] || pair["smiles_b"] !== smiles[matrixB]) {
+      throw new Error(what + ": invalid pair at " + index);
+    }
+    const key = rowAIndex + ":" + rowBIndex;
+    if (pairKeys.has(key)) throw new Error(what + ": duplicate unordered pair at " + index);
+    pairKeys.add(key);
+    return { rowAIndex, rowBIndex, smilesA: pair["smiles_a"] as string, smilesB: pair["smiles_b"] as string, similarity };
+  });
+
+  const invalidRaw = r["invalid_rows"];
+  if (!Array.isArray(invalidRaw) || invalidRaw.length !== nInvalidRows) {
+    throw new Error(what + ": invalid-row count does not match the reported count");
+  }
+  const invalidIndices = new Set<number>();
+  const invalidRows = invalidRaw.map((rawRow, index) => {
+    const row = expectObject(rawRow, what + ": invalid row " + index);
+    const rowIndex = number(row["row_index"], "invalid_rows[" + index + "].row_index");
+    if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= nInputRows ||
+        sourceRowIndices.includes(rowIndex) || invalidIndices.has(rowIndex) ||
+        typeof row["reason"] !== "string") {
+      throw new Error(what + ": malformed invalid row at " + index);
+    }
+    invalidIndices.add(rowIndex);
+    return { rowIndex, input: typeof row["input"] === "string" ? row["input"] : String(row["input"] ?? ""), reason: row["reason"] as string };
+  });
+  if (sourceRowIndices.length + invalidIndices.size !== nInputRows) {
+    throw new Error(what + ": valid and invalid rows do not cover the source dataset");
+  }
+
   const stats = expectObject(r["stats"], what + ": stats");
-  const min = asFiniteNumber(stats["min"]), mean = asFiniteNumber(stats["mean"]), max = asFiniteNumber(stats["max"]);
-  if (min < 0 || min > mean || mean > max || max > 1) throw new Error(what + ": invalid off-diagonal summary statistics");
+  const min = number(stats["min"], "stats.min");
+  const mean = number(stats["mean"], "stats.mean");
+  const max = number(stats["max"], "stats.max");
+  if (min < 0 || min > mean || mean > max || max > 1) {
+    throw new Error(what + ": invalid off-diagonal summary statistics");
+  }
   return {
     datasetId: r["dataset_id"], smilesColumn: r["smiles_column"],
     settings: { threshold, fingerprint, nBits, radius },
