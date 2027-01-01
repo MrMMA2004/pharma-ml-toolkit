@@ -84,7 +84,7 @@ describe("DescriptorCatalogPanel (part25 Phase 3 item 18)", () => {
     render(<DescriptorCatalogPanel nRows={100} onApplyColumns={() => {}} />);
     await waitFor(() => {
       expect(
-        screen.getByText(fmt(en.datasetsDescriptorGeneration.totalEntriesTemplate, "2")),
+        screen.getByText(fmt(en.datasetsDescriptorGeneration.totalEntriesTemplate, "3")),
       ).toBeTruthy();
     });
     expect(screen.getByText("rdkit.MolWt")).toBeTruthy();
