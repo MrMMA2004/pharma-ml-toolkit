@@ -26,7 +26,11 @@ def _replace_revision_after(content: str, marker: str) -> str:
         return content
     start = marker_at + len(marker)
     candidate = content[start : start + 8]
-    if len(candidate) != 8 or any(char not in "0123456789abcdef" for char in candidate):
+    if (
+        len(candidate) != 8
+        or content[start + 8 : start + 9] != "`"
+        or any(char not in "0123456789abcdef" for char in candidate)
+    ):
         return content
     return content[:start] + "<HEAD>" + content[start + 8 :]
 
@@ -39,10 +43,8 @@ def canonical_json(content: str) -> str:
 
 def normalize_audit(content: str) -> str:
     """Normalize only the two generated source-HEAD labels."""
-    content = _replace_revision_after(
-        content,
-        "`tools/connection_audit.py` at HEAD\\n`",
-    )
+    first_marker = "`tools/connection_audit.py` at HEAD" + chr(10) + "`"
+    content = _replace_revision_after(content, first_marker)
     return _replace_revision_after(content, "Generated at HEAD `")
 
 
