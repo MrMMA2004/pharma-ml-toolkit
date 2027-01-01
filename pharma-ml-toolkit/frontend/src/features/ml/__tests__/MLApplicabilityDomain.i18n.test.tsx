@@ -779,7 +779,8 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
       "analyzeButton": "Run the AD analysis",
       "submittingLabel": "Submitting…",
       "williamsHeader": "Leverage / Williams lane",
-      "williamsBadge": "regression models only",
+      "williamsBadge": "scalar regression models only",
+      "williamsNotRegressionNote": "Williams leverage and residual bands require a scalar regression estimator with a tabular feature schema. Classification, multi-response and specialist models do not satisfy that contract; use the model's dedicated analysis workflow.",
       "residualLimitLabel": "residual_limit (± band)",
       "williamsNoteTemplate": "The hat-matrix leverage of every training row against the warning cut-off h* = 3(p+1)/n, with the standardized-residual ±{0} band — over {1}. The figure toggle registers the real plot_williams artifact.",
       "williamsOverTrainOnly": "the training set only (assemble x_test above to add the query extrapolation view)",
@@ -833,13 +834,14 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
       "POST /api/v1/ml/drift",
     );
 
-    // The original translated chrome remains Persian. The new
-    // portable-model limitation notes are intentionally English-only
-    // under the Studio's English-first UI policy.
+    // The historical translated chrome remains covered. New model
+    // compatibility notices and this scalar-only qualification are
+    // deliberately English-only under the Studio UI policy.
     const englishOnlyKeys = new Set([
       "unpairedModelNote",
       "adUnsupportedModelNote",
       "williamsNoTrainingDatasetNote",
+      "williamsNotRegressionNote",
       "driftImportedModelNote",
     ]);
     for (const [key, value] of Object.entries(fa.mlApplicabilityDomain)) {
