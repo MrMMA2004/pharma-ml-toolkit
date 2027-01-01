@@ -80,8 +80,8 @@ jobs:
         with:
           name: generated-qa-evidence-${{ github.event.pull_request.number }}-${{ github.run_id }}
           path: |
-            docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
-            docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md
+            pharma-ml-toolkit/docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
+            pharma-ml-toolkit/docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md
           if-no-files-found: error
           retention-days: 7
 
