@@ -1844,7 +1844,7 @@ export const en = {
     submittingLabel: "Submitting…",
     analyzeNoteTemplate: "The analyze lane runs as a managed job: the kNN distance domain over the fitted AD space (the full standardized features within the {0} method cap, else a leakage-safe PCA projection fitted on training rows only), and — with bootstrap uncertainty on — the n_models ensemble whose per-member fits drive the live progress; the model's own predictions keep the full feature matrix whatever its width. The figure toggle registers the real plot_applicability_domain artifact.",
     williamsHeader: "Leverage / Williams lane",
-    williamsBadge: "regression models only",
+    williamsBadge: "scalar regression models only",
     williamsNotRegressionNote: "Williams leverage and residual bands require a scalar regression estimator with a tabular feature schema. Classification, multi-response and specialist models do not satisfy that contract; use the model's dedicated analysis workflow.",
     residualLimitLabel: "residual_limit (± band)",
     williamsButton: "Run the Williams analysis",
