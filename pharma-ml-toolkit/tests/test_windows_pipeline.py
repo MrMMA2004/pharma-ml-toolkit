@@ -585,7 +585,7 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "systemResourceSummary",
         "function summarizeResourceHandleProfiles(report)",
         "summarizeResourceHandleProfiles(report);",
-        "summarizeResourceHandleProfiles(report);\\n    report.finishedAt",
+        "summarizeResourceHandleProfiles(report);\n    report.finishedAt",
         "firstHandleCount",
         "lastHandleCount",
         "capturedDuringFailure: report.verdict === \"fail\"",
