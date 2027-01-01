@@ -972,6 +972,8 @@ export function parseFeatureFrameReport(
 export type CatalogControlValue = number | boolean;
 
 export interface CatalogApplySelection {
+  /** Matches the generated OpenAPI additional-properties object schema. */
+  readonly [key: string]: unknown;
   readonly id: string;
   readonly params: Readonly<Record<string, CatalogControlValue>>;
 }
