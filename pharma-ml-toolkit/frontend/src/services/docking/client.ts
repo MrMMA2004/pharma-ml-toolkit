@@ -2036,8 +2036,9 @@ export function parsePoseRmsdResponse(
     if (flattened.length !== nPoses || new Set(flattened).size !== nPoses) {
       throw new Error(`${what}: clusters must partition all pose indices exactly once`);
     }
-    if (best > mean + 1e-8 || mean < p25 - 1e-8 || mean > p75 + 1e-8 ||
-        median < best - 1e-8) {
+    // A mean can legitimately fall outside the interquartile range
+    // for skewed pose ensembles; only enforce the distribution invariants.
+    if (best > mean + 1e-8 || median < best - 1e-8 || p25 > p75 + 1e-8) {
       throw new Error(`${what}: inconsistent RMSD summary statistics`);
     }
     evaluation = {
