@@ -166,7 +166,7 @@ class TestDatasetFeatureProjection:
         rows = ["compound_id,smiles,x1,x2,x3,y"]
         for index in range(24):
             rows.append(
-                f"cmp-{index},CCO{index},{index},{index * 2},{index % 3},{index % 2}"
+                f"cmp-{index},{'C' * (index + 1)},{index},{index * 2},{index % 3},{index % 2}"
             )
         response = client.post(
             "/api/v1/datasets",
@@ -210,7 +210,7 @@ class TestDatasetFeatureProjection:
             f"cmp-{index}" for index in range(24)
         ]
         assert derived.frame["smiles"].tolist() == [
-            f"CCO{index}" for index in range(24)
+            "C" * (index + 1) for index in range(24)
         ]
         assert list(derived.X.columns) == report["selected_columns"]
         assert derived.dropped_columns == ["compound_id", "smiles"]
