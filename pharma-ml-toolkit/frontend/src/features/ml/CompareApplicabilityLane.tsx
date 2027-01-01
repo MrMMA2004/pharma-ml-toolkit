@@ -289,6 +289,13 @@ export function ApplicabilityDomainStage({
   williamsResidualLimit,
   williamsResult,
 }: ApplicabilityDomainStageProps) {
+  const supportsModelBasedAd =
+    selectedTrained !== null &&
+    selectedTrained.dataset_id !== null &&
+    selectedTrained.features.length > 0 &&
+    (selectedTrained.task === "classification" ||
+      selectedTrained.task === "regression");
+
   return (
         <>
         <Card>
@@ -303,7 +310,7 @@ export function ApplicabilityDomainStage({
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={adAssembleBusy || selectedTrained.dataset_id === null}
+                    disabled={adAssembleBusy || !supportsModelBasedAd}
                     onClick={() => void handleAssembleXTest()}
                   >
                     {adAssembleBusy
@@ -326,9 +333,11 @@ export function ApplicabilityDomainStage({
                       selectedTrained.dataset_id ?? "—",
                     ])}
                   </span>
-                  {selectedTrained.dataset_id === null ? (
+                  {!supportsModelBasedAd ? (
                     <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
-                      {adStrings.unpairedModelNote}
+                      {selectedTrained.dataset_id === null
+                        ? adStrings.unpairedModelNote
+                        : adStrings.adUnsupportedModelNote}
                     </p>
                   ) : null}
                   {adAssembly !== null ? (
@@ -452,7 +461,7 @@ export function ApplicabilityDomainStage({
                   <Button
                     size="sm"
                     disabled={
-                      selectedTrained.dataset_id === null ||
+                      !supportsModelBasedAd ||
                       (adXTest === null && adDatasetXTest === null) ||
                       adBusy
                     }
@@ -493,7 +502,7 @@ export function ApplicabilityDomainStage({
                     <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                       {adStrings.williamsNotRegressionNote}
                     </p>
-                  ) : selectedTrained.dataset_id === null ? (
+                  ) : !supportsModelBasedAd ? (
                     <p className="mt-2 text-xs text-[var(--color-muted-foreground)]">
                       {adStrings.williamsNoTrainingDatasetNote}
                     </p>
