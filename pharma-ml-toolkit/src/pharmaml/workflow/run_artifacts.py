@@ -40,18 +40,15 @@ def _serialize(
     value: Any, kind: str, params: dict[str, Any]
 ) -> dict[str, Any] | None:
     """Serialize one raw output value, or None for an unsupported kind."""
-    try:
-        import pandas as pd
+    import pandas as pd
 
-        if isinstance(value, pd.DataFrame):
-            return {
-                "raw_kind": "frame",
-                "extension": ".csv",
-                "content_type": "text/csv",
-                "data": value.to_csv(index=False).encode("utf-8"),
-            }
-    except Exception:  # pragma: no cover - pandas is a core dependency
-        pass
+    if isinstance(value, pd.DataFrame):
+        return {
+            "raw_kind": "frame",
+            "extension": ".csv",
+            "content_type": "text/csv",
+            "data": value.to_csv(index=False).encode("utf-8"),
+        }
     if kind == "model" or hasattr(value, "predict") and hasattr(
         value, "get_params"
     ):
