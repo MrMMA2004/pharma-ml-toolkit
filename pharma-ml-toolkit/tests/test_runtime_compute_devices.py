@@ -78,7 +78,7 @@ def test_cuda_probe_requires_a_real_fp32_device_operation():
     assert result["computeCapability"] == "8.6"
     assert result["vramBytes"] == 8 * 1024**3
     assert result["freeVramBytes"] == 6 * 1024**3
-    assert result["supportedPrecisions"] == ["float32", "float16", "bfloat16"]
+    assert result["testedPrecisions"] == ["float32", "float16", "bfloat16"]
     assert torch.cuda.synchronized == [0, 0, 0]
 
 
@@ -90,7 +90,7 @@ def test_cuda_probe_rejects_a_device_that_cannot_allocate_and_execute():
     assert result["errorCode"] == "cuda-execution-failed"
     assert "RuntimeError" in result["reason"]
     assert "private host detail" not in result["reason"]
-    assert result["supportedPrecisions"] == []
+    assert result["testedPrecisions"] == []
 
 
 @pytest.mark.parametrize("index", [-1, True, 1.5])
