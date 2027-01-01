@@ -60,8 +60,12 @@ on:
         description: "The previous published release for the upgrade leg (empty = the release before the resolved tag)"
         required: false
         default: ""
-  release:
-    types: [published]
+  # Assets are attached by Windows Release after the Windows build succeeds.
+  # Consume its completion event so Smoke cannot race an early release-created
+  # event before the installers have been promoted.
+  workflow_run:
+    workflows: ["Windows Release"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -75,6 +79,13 @@ env:
 jobs:
   install-smoke:
     name: Clean-runner install smoke (the BLK-1 CI lane)
+    # Manual dispatch remains available for arbitrary published tags. The
+    # automatic route runs only after a successful tag-push Windows Release.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
     runs-on: windows-2022
     timeout-minutes: 90
     # run: steps execute from the toolkit subtree so the one authored
@@ -89,22 +100,21 @@ jobs:
       # ---- 0. resolve the smoke targets ----
       # The part14-era defaults (v1.2.240 / v1.2.231) went stale the moment
       # the next release shipped — the first r760 dispatch rode them into a
-      # v1.2.240 download failure. The tag now resolves dynamically: the
-      # dispatch/release-event tag when present, else the latest published
-      # release (and the release before it for the upgrade leg). Explicit
-      # inputs still win.
-      - name: "0. Resolve the smoke targets (dispatch input, release event, or the latest published release)"
+      # v1.2.240 download failure. Resolve the exact tag from a completed
+      # tag-push Windows Release; manual dispatch can still select a tag or
+      # fall back to the latest published release and its previous release.
+      - name: "0. Resolve the smoke targets (dispatch input, completed Windows Release tag, or latest)"
         id: resolve
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = "Stop"
-          $tag = "${{ inputs.tag || github.event.release.tag_name }}".Trim()
+          $tag = "${{ inputs.tag || github.event.workflow_run.head_branch }}".Trim()
           if ([string]::IsNullOrWhiteSpace($tag)) {
             $tag = (gh api "repos/$env:GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
             if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($tag)) {
-              Write-Host "::error::no release tag resolved (dispatch input, release event, or the latest published release)"
+              Write-Host "::error::no release tag resolved (dispatch input, completed Windows Release, or latest published release)"
               exit 1
             }
           }
@@ -147,18 +157,17 @@ jobs:
           $ErrorActionPreference = "Stop"
           $tag = "${{ steps.resolve.outputs.tag }}".Trim()
           if ([string]::IsNullOrWhiteSpace($tag)) {
-            Write-Host "::error::no release tag resolved (dispatch input or release event)"
+            Write-Host "::error::no release tag resolved (dispatch input, completed Windows Release, or latest published release)"
             exit 1
           }
           $version = $tag.TrimStart("v")
           $dest = Join-Path $env:RUNNER_TEMP "release-assets"
           New-Item -ItemType Directory -Force $dest | Out-Null
           New-Item -ItemType Directory -Force $env:EVIDENCE_DIR | Out-Null
-          gh release download $tag --repo $env:GITHUB_REPOSITORY --dir $dest --clobber
-          if ($LASTEXITCODE -ne 0) {
-            Write-Host "::error::gh release download failed for $tag"
-            exit 1
-          }
+          # Check the release asset inventory before downloading the large
+          # installers. The workflow_run trigger normally means promotion is
+          # complete; this bounded poll also tolerates API visibility lag
+          # without repeatedly downloading multi-gigabyte files.
           $expected = @(
             "PharmaML_Studio_Setup_v$version.exe",
             "PharmaML_Studio_v$version.msi",
@@ -166,9 +175,33 @@ jobs:
             "SHA256SUMS.txt",
             "sbom.cdx.json"
           )
+          $missing = @($expected)
+          for ($attempt = 1; $attempt -le 12; $attempt++) {
+            $assetNames = @(
+              gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[].name'
+            )
+            if ($LASTEXITCODE -eq 0) {
+              $missing = @($expected | Where-Object { $assetNames -notcontains $_ })
+              if ($missing.Count -eq 0) { break }
+            }
+            if ($attempt -lt 12) {
+              Write-Host "Release $tag is not fully promoted yet; waiting 15 seconds for: $($missing -join ', ') (attempt $attempt/12)"
+              Start-Sleep -Seconds 15
+            }
+          }
+          if ($missing.Count -gt 0) {
+            Write-Host "::error::release $tag is still missing required installer assets after 3 minutes: $($missing -join ', ')"
+            exit 1
+          }
+
+          gh release download $tag --repo $env:GITHUB_REPOSITORY --dir $dest --clobber
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::gh release download failed for promoted release $tag"
+            exit 1
+          }
           foreach ($name in $expected) {
             if (-not (Test-Path (Join-Path $dest $name))) {
-              Write-Host "::error::asset missing from the release: $name"
+              Write-Host "::error::asset missing from downloaded release: $name"
               exit 1
             }
           }
