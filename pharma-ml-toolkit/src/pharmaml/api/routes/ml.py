@@ -520,9 +520,10 @@ def import_model_bundle(
     :func:`pharmaml.ml.persistence.save_model` — the artifacts' export
     lane, ``pharmaml ml save``, or another PharmaML session), loads it
     through the SAME ``load_model`` engine, and registers the fitted
-    estimator into the session's trained-model registry: the imported
-    model then predicts on ANY registered dataset through the same
-    ``POST /api/v1/ml/predict`` lane a model trained here rides.
+    estimator into the session's trained-model registry. Scalar
+    classification/regression models use ``POST /api/v1/ml/predict``;
+    typed ``MultiResponseBundle`` models retain their target order and
+    use ``POST /api/v1/multiresponse/predict`` for dataset-backed inference.
 
     Honesty rails:
 
