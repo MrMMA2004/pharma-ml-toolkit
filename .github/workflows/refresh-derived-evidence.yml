@@ -22,13 +22,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  refresh-and-commit:
-    name: Regenerate and commit derived API/QA files
+  refresh-and-verify:
+    name: Regenerate and verify derived API/QA files
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
-      contents: write
+      contents: read
     defaults:
       run:
         working-directory: pharma-ml-toolkit
@@ -75,65 +75,55 @@ jobs:
           python tools/connection_audit.py --report
           python tools/connection_audit.py --check
 
-      - name: Commit only the generated, verified files to the PR head
+      - name: Verify generated API and QA evidence against the committed PR head
         shell: bash
-        env:
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          current_sha="$(git rev-parse HEAD)"
-          if [[ "$current_sha" != "$PR_HEAD_SHA" ]]; then
-            echo "::error::The checked-out source revision does not match the PR event payload."
-            exit 1
-          fi
-
-          generated_paths=(
-            contracts/openapi.json
-            frontend/src/types/api.d.ts
-            docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json
-            docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md
-          )
-          git add "${generated_paths[@]}"
-
-          if git diff --cached --quiet; then
-            echo "Generated API and QA evidence is already current."
-            exit 0
-          fi
-
-          # The Studio frontend CI lane can generate and publish the exact
-          # same outputs concurrently. Never overwrite a newer branch tip:
-          # continue only when the generated files already byte-match it.
-          git fetch --no-tags origin "refs/heads/$PR_BRANCH"
-          remote_sha="$(git rev-parse FETCH_HEAD)"
-          if [[ "$remote_sha" != "$PR_HEAD_SHA" ]]; then
-            remote_matches=true
-            for file in "${generated_paths[@]}"; do
-              if [[ "$file" == "docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md" ]]; then
-                # Studio frontend may run on a synthetic PR merge ref, while
-                # this workflow checks out the PR head. The report embeds that
-                # source SHA in two provenance labels; normalize only those
-                # volatile labels, then compare the remaining report exactly.
-                if ! diff -u \
-                  <(git show "$remote_sha:pharma-ml-toolkit/$file" | sed -E 's/HEAD `[0-9a-f]{8}`/HEAD `REVISION`/g') \
-                  <(sed -E 's/HEAD `[0-9a-f]{8}`/HEAD `REVISION`/g' "$file"); then
-                  remote_matches=false
-                  break
-                fi
-              elif ! git show "$remote_sha:pharma-ml-toolkit/$file" | cmp -s - "$file"; then
-                remote_matches=false
-                break
-              fi
-            done
-            if [[ "$remote_matches" == true ]]; then
-              echo "PR branch advanced to $remote_sha; all generated API/QA files already match. Skipping the redundant commit."
-              exit 0
-            fi
-            echo "::error::PR branch advanced to $remote_sha and generated outputs differ; refusing to overwrite newer work."
-            exit 1
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(ci): refresh generated API contract and QA evidence"
-          git push origin "HEAD:refs/heads/$PR_BRANCH"
+          node <<'NODE'
+          const fs = require('fs');
+          const { execFileSync } = require('child_process');
+          const paths = [
+            'contracts/openapi.json',
+            'frontend/src/types/api.d.ts',
+            'docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json',
+            'docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md',
+          ];
+          const stableJson = (content) => {
+            const sortKeys = (value) => {
+              if (Array.isArray(value)) return value.map(sortKeys);
+              if (value && typeof value === 'object') {
+                return Object.fromEntries(
+                  Object.entries(value)
+                    .sort(([left], [right]) => left.localeCompare(right))
+                    .map(([key, child]) => [key, sortKeys(child)]),
+                );
+              }
+              return value;
+            };
+            return JSON.stringify(sortKeys(JSON.parse(content)));
+          };
+          const stableAudit = (content) => content
+            .replace(
+              /(connection_audit\\.py` at HEAD\\n`)[0-9a-f]{8}(`)/,
+              '$1<HEAD>$2',
+            )
+            .replace(/Generated at HEAD `[0-9a-f]{8}`/, 'Generated at HEAD `<HEAD>`');
+          for (const file of paths) {
+            const committed = execFileSync('git', ['show', `HEAD:${file}`], { encoding: 'utf8' });
+            const generated = fs.readFileSync(file, 'utf8');
+            let matches;
+            if (file.endsWith('R441_ARCHITECTURE_MEASUREMENTS.json')) {
+              matches = stableJson(committed) === stableJson(generated);
+            } else if (file.endsWith('BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md')) {
+              matches = stableAudit(committed) === stableAudit(generated);
+            } else {
+              matches = committed === generated;
+            }
+            if (!matches) {
+              throw new Error(
+                `Generated evidence is stale: ${file}. Regenerate and commit this file from a normal branch commit before merging.`,
+              );
+            }
+            console.log(`verified generated evidence: ${file}`);
+          }
+          NODE
