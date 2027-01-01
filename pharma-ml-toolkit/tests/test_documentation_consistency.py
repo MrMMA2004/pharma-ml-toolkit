@@ -124,8 +124,27 @@ class TestDeliverableSet:
         assert (REPO / "tools" / "build_docs_index.py").is_file()
 
 
+class TestGeneratedEvidenceWorkflow:
+    def test_architecture_metrics_are_regenerated_in_reviewable_format(self):
+        workflow_paths = (
+            ROOT / ".github" / "workflows" / "ci.yml",
+            ROOT / ".github" / "workflows" / "refresh-derived-evidence.yml",
+            ROOT / ".github" / "workflows" / "windows-release.yml",
+        )
+        for workflow_path in workflow_paths:
+            workflow = workflow_path.read_text(encoding="utf-8")
+            assert (
+                "python tools/architecture_metrics.py --pretty "
+                "docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json"
+            ) in workflow, f"{workflow_path.name} must preserve readable architecture evidence"
+
+
 class TestLedgerAgreement:
     def test_worklog_newest_round_matches_the_counter(self):
+        # scratch/data/100runs-counter.json is a deliberately frozen
+        # pre-R782 archive. The live ledger is scratch/100runs-counter.json;
+        # reading the archive made CI compare the current worklog against
+        # round 781b / run 576 instead of the canonical round 784 / run 579.
         counter = json.loads(
             (ROOT / "scratch" / "100runs-counter.json").read_text(
                 encoding="utf-8"
