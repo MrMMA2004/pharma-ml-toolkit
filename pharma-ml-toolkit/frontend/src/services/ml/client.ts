@@ -4104,7 +4104,8 @@ export const mlApi = {
   /**
    * `POST /api/v1/multiresponse/predict` — multi-column predictions
    * in the STABLE contract target order with per-target inverse
-   * scaling (raw units), from inline rows.
+   * scaling (raw units), from exactly one source: inline rows or a
+   * registered dataset id.
    */
   async multiresponsePredict(
     params: Record<string, unknown>,
