@@ -318,6 +318,22 @@
       "platforms": ["win32"],
       "status": "required",
       "installSmokeRef": "windows-install-smoke: CPU telemetry provider + WMI import path (HW-01's close-out)"
+    },
+    {
+      "feature": "offline-compound-connectors",
+      "route": "/api/v1/connectors/pubchem/import + /api/v1/connectors/chembl/import",
+      "sourceModule": "pharmaml.api.routes.connectors",
+      "pinnedPackages": [
+        "pandas",
+        "python-multipart"
+      ],
+      "importProbe": "import pandas; import fastapi; import pharmaml.connectors; import pharmaml.api.routes.connectors",
+      "assets": [],
+      "platforms": [
+        "all"
+      ],
+      "status": "required",
+      "installSmokeRef": "CI: authenticated PubChem/ChEMBL API import tests; the probe confirms the route module is present in the frozen sidecar"
     }
   ]
 }
