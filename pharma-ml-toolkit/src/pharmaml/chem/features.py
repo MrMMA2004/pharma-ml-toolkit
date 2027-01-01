@@ -182,7 +182,8 @@ import hashlib
 import json
 import os
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field as dataclass_field
+from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from typing import Any
 
 import numpy as np
@@ -232,37 +233,37 @@ _LOG = get_logger(__name__)
 __all__ = [
     "ATOMPAIR_BITS",
     "AVALON_BITS",
-    "compute_feature_frame",
     "D3D_DESCRIPTOR_COUNT",
     "DEFAULT_FEATURE_FAMILIES",
-    "descriptor_catalog",
-    "ECFP_BITS",
     "ECFP3_BITS",
     "ECFP3_RADIUS",
+    "ECFP_BITS",
     "ERG_BITS",
     "ESTATE_BITS",
-    "family_estimate",
-    "family_of_column",
     "FAMILY_PREFIXES",
     "FCFP_BITS",
     "FEATURE_FAMILIES",
     "FeatureConfig",
     "FeatureReport",
     "FeatureSelection",
-    "filter_low_variance",
     "LAYERED_BITS",
     "MACCS_BITS",
-    "mordred_3d_descriptor_names",
     "MORGAN_BITS",
     "MORGAN_RADIUS",
     "PATTERN_BITS",
-    "rank_features",
     "RDKIT_FP_BITS",
     "RISM_DESCRIPTOR_COUNT",
-    "select_top_features",
-    "selection_metadata",
     "TOPOLOGICAL_BITS",
     "VarianceFilterResult",
+    "compute_feature_frame",
+    "descriptor_catalog",
+    "family_estimate",
+    "family_of_column",
+    "filter_low_variance",
+    "mordred_3d_descriptor_names",
+    "rank_features",
+    "select_top_features",
+    "selection_metadata",
 ]
 
 
@@ -731,7 +732,6 @@ def mordred_3d_descriptor_names() -> tuple[str, ...]:
             # Mordred 1.2.0 imports distutils on Python 3.12; setuptools
             # activates its compatibility shim before Mordred is imported.
             import setuptools  # noqa: F401
-
             from mordred import Calculator, descriptors
         except ImportError as exc:
             from pharmaml.exceptions import DependencyError
