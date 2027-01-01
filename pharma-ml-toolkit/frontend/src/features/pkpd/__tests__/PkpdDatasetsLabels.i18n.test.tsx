@@ -191,6 +191,9 @@ const MOLWT = {
   cost: "cheap",
   missing_behavior: "row_dropped",
   controls: {},
+  engine_family: null,
+  apply_route: "descriptors",
+  compute_kind: null,
 };
 
 const MORGAN_FP = {
@@ -202,7 +205,15 @@ const MORGAN_FP = {
   unit: null,
   cost: "cheap",
   missing_behavior: "row_dropped",
-  controls: { radius: { default: 2 } },
+  controls: {
+    radius: { min: 0, max: 6, default: 2 },
+    n_bits: { min: 33, max: 16384, default: 2048 },
+    counts: { default: false },
+    chirality: { default: false },
+  },
+  engine_family: "ecfp",
+  apply_route: "frames",
+  compute_kind: "morgan",
 };
 
 const CHEMISTRY_CATALOG = { total: 2, entries: [MOLWT, MORGAN_FP] };
