@@ -82,6 +82,13 @@ hiddenimports = [
     "pythoncom",
     "win32com",
     "win32timezone",
+    # Python 3.12 removed stdlib distutils. Mordred 1.2.0 relies on the
+    # setuptools compatibility shim at runtime; ship its bootstrap and the
+    # vendored distutils implementation because the feature imports it via
+    # importlib after the frozen sidecar starts (the .pth bootstrap is absent).
+    "setuptools",
+    "_distutils_hack",
+    *collect_submodules("setuptools._distutils"),
     # mordred's descriptor registry is discovered dynamically.
     *collect_submodules("mordred"),
     # matplotlib figure-export backends the backend figure routes
