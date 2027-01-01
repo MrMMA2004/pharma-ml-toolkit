@@ -729,6 +729,73 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
     });
   });
 
+  it("applies a catalog Morgan fingerprint through the existing derived-dataset registration lane", async () => {
+    datasetsMocks.column.mockResolvedValue(COLUMN);
+    chemistryMocks.registerFrames.mockResolvedValue({
+      mode: "job",
+      job: { job_id: "job-catalog-fingerprint" },
+    });
+    await selectTheDataset();
+    await gotoStage("Descriptor / Fingerprint Generation");
+
+    await userEvent.selectOptions(
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesColumnLabel),
+      "smiles",
+    );
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsDescriptorGeneration.pullButton,
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText("3/128 values (object)")).toBeInTheDocument();
+    });
+
+    await userEvent.click(
+      screen.getByLabelText(
+        fmt(en.datasetsDescriptorGeneration.selectRowTemplate, MORGAN_FP.label),
+      ),
+    );
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: fmt(en.datasetsDescriptorGeneration.applyCatalogCountTemplate, "1"),
+      }),
+    );
+
+    // The stable ID selected in the catalog must drive the existing
+    // register lane; it is not recomputed or guessed by the page.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Register as derived dataset" }),
+    );
+    await waitFor(() => {
+      expect(chemistryMocks.registerFrames).toHaveBeenCalledWith(
+        "ds-1",
+        expect.objectContaining({
+          column: "smiles",
+          featurization: "fingerprints",
+          kind: "morgan",
+          radius: 2,
+          nBits: 2048,
+          asCounts: false,
+          includeChirality: false,
+          catalogSelection: [
+            {
+              id: "fp.morgan",
+              params: {
+                radius: 2,
+                n_bits: 2048,
+                counts: false,
+                chirality: false,
+              },
+            },
+          ],
+          target: null,
+          mode: "job",
+        }),
+      );
+    });
+  });
+
   it("the column pull's busy label rides the dictionary while the pull runs", async () => {
     datasetsMocks.column.mockImplementation(() => new Promise(() => undefined));
     await selectTheDataset();
