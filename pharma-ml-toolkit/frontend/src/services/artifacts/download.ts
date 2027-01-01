@@ -501,6 +501,62 @@ async function verifyArtifactFormat(
       }
       return;
     }
+    case "smi":
+    case "smiles": {
+      if (!decodesAsText()) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "decodable UTF-8 SMILES text",
+        );
+      }
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      if (text.trim().length === 0) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "non-empty UTF-8 SMILES records",
+        );
+      }
+      return;
+    }
+    case "sdf": {
+      if (!decodesAsText()) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "decodable UTF-8 SDF records",
+        );
+      }
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      const records = text.split("$".repeat(4));
+      const completedRecords = records
+        .slice(0, -1)
+        .filter((record) => record.trim().length > 0);
+      if (
+        completedRecords.length === 0 ||
+        completedRecords.some((record) => !record.includes("M  END"))
+      ) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "complete MDL records ending in M  END and a four-dollar delimiter",
+        );
+      }
+      return;
+    }
+    case "mol": {
+      if (!decodesAsText()) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "decodable UTF-8 MDL molfile text",
+        );
+      }
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      if (!text.includes("M  END")) {
+        throw new ArtifactFormatMismatchError(
+          filename,
+          "an MDL molfile containing its M  END record terminator",
+        );
+      }
+      return;
+    }
     case "csv":
     case "tsv":
     case "txt":

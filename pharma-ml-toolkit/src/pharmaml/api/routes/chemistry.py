@@ -149,6 +149,35 @@ class StandardizeRequest(BaseModel):
         return v
 
 
+class StructureConvertRequest(BaseModel):
+    """Bounded direct-SMILES conversion for canonical and 3D structure output."""
+
+    smiles: list[str] = Field(min_length=1, max_length=30)
+    names: list[str] | None = Field(default=None, max_length=30)
+    output: Literal["smiles", "tautomer", "sdf3d"] = "smiles"
+    num_confs: StrictInt = Field(default=3, ge=1, le=20)
+    canonicalize: bool = True
+    seed: StrictInt = Field(default=0xF00D, ge=1, le=2_147_483_647)
+
+    @field_validator("smiles")
+    @classmethod
+    def _validate_structure_smiles(cls, values: list[str]) -> list[str]:
+        if any(not value.strip() for value in values):
+            raise ValueError("Every SMILES entry must be non-empty.")
+        if any(len(value) > 4096 for value in values):
+            raise ValueError("Each SMILES entry is limited to 4096 characters.")
+        return values
+
+    @field_validator("names")
+    @classmethod
+    def _validate_structure_names(
+        cls, values: list[str] | None
+    ) -> list[str] | None:
+        if values is not None and any(len(value) > 128 for value in values):
+            raise ValueError("Molecule names are limited to 128 characters.")
+        return values
+
+
 class FramesRegisterRequest(BaseModel):
     """DS-3 -- the Descriptor/Fingerprint stage's missing verb.
 
@@ -1108,6 +1137,92 @@ class StructureSvgRequest(BaseModel):
         if isinstance(v, bool):
             raise TypeError("Booleans are not valid size knobs.")
         return v
+
+
+@router.post("/structures/convert")
+def structures_convert(req: StructureConvertRequest, request: Request) -> dict:
+    """Convert up to 30 pasted SMILES using the maintained RDKit structure engine.
+
+    When at least one row converts, the generated file is a normal session
+    artifact and is downloaded through the same SHA-256-verified Tauri Save As
+    path as other workflow outputs. All-invalid batches return their row errors
+    without registering an empty file. No user-supplied path is accepted.
+    """
+    from pharmaml.chem.structures import convert_structures
+
+    if req.names is not None and len(req.names) != len(req.smiles):
+        raise HTTPException(
+            status_code=422,
+            detail="names must contain exactly one value per SMILES row.",
+        )
+    try:
+        report = convert_structures(
+            req.smiles,
+            names=req.names,
+            output=req.output,
+            num_confs=req.num_confs,
+            canonicalize=req.canonicalize,
+            seed=req.seed,
+        )
+    except (DataValidationError, DependencyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    is_sdf = report.output == "sdf3d"
+    filename = "structures.sdf" if is_sdf else "structures.smi"
+    content_type = (
+        "chemical/x-mdl-sdfile; charset=utf-8"
+        if is_sdf
+        else "chemical/x-daylight-smiles; charset=utf-8"
+    )
+    data = report.output_text.encode("utf-8")
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(
+            status_code=422,
+            detail="The generated structure file exceeds the 8 MiB artifact limit.",
+        )
+    artifact = None
+    if data:
+        artifact = request.app.state.artifact_store.register(
+            kind="table",
+            filename=filename,
+            content_type=content_type,
+            data=data,
+            meta={
+                "format": "sdf" if is_sdf else "smi",
+                "output": report.output,
+                "molecule_count": report.n_valid,
+                "input_count": report.n_input,
+                "model_count": report.n_models,
+                "seed": req.seed,
+                "num_conformers_per_molecule": req.num_confs if is_sdf else None,
+                "canonicalize_tautomer": req.canonicalize if is_sdf else None,
+                "rdkit_version": report.rdkit_version,
+            },
+            provenance={
+                "workflow": "datasets",
+                "source": "structure-converter",
+            },
+        )
+    return {
+        "output": report.output,
+        "rows": report.rows,
+        "nInput": report.n_input,
+        "nValid": report.n_valid,
+        "nModels": report.n_models,
+        "notes": report.notes,
+        "rdkitVersion": report.rdkit_version,
+        "seed": req.seed,
+        "artifact": artifact.view() if artifact is not None else None,
+        "scientific_note": (
+            "ETKDGv3 conformers are generated reproducibly from the supplied seed. "
+            "MMFF is preferred and UFF is attempted as a fallback; force-field "
+            "convergence is not evidence of experimental bioactivity or a stable "
+            "solution-phase conformation. Invalid rows remain visible."
+            if is_sdf
+            else "Canonical SMILES and canonical tautomers are RDKit-normalized "
+            "representations; they do not assert experimental tautomer populations."
+        ),
+    }
 
 
 @router.post("/structure/svg")

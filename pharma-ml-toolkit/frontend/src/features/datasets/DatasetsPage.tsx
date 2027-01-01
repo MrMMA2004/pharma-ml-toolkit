@@ -28,6 +28,7 @@ import { HeatmapMatrixExplorer } from "@/features/visualization/HeatmapMatrixExp
 import { DatasetTableToolsPanel } from "./DatasetTableToolsPanel";
 import { LegacyDatasetUtilitiesPanel } from "./LegacyDatasetUtilitiesPanel";
 import { TableToolsPanel } from "./TableToolsPanel";
+import { StructureConverterPanel } from "./StructureConverterPanel";
 import { DemoDataSection } from "@/components/demo/DemoDataSection";
 import {
   WorkflowShell,
@@ -3021,6 +3022,7 @@ export function DatasetsPage({
         <Card>
           <CardContent>
             <TableToolsPanel />
+            <StructureConverterPanel />
           </CardContent>
         </Card>
         </>

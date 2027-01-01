@@ -105,6 +105,282 @@ function Metric({
   );
 }
 
+function CreatinineClearanceCalculator({
+  onRows,
+}: {
+  readonly onRows: (rows: PKPDQuickCalculatorRow[]) => void;
+}) {
+  const [ageText, setAgeText] = useState("");
+  const [weightText, setWeightText] = useState("");
+  const [scrText, setScrText] = useState("");
+  const [correction, setCorrection] = useState<"standard" | "female">("standard");
+  const age = readNumber(ageText);
+  const weight = readNumber(weightText);
+  const scr = readNumber(scrText);
+  const ageValid = age !== null && Number.isInteger(age) && age >= 18 && age <= 120;
+  const factor = correction === "female" ? 0.85 : 1;
+  const crcl =
+    ageValid && weight !== null && scr !== null
+      ? ((140 - age) * weight * factor) / (72 * scr)
+      : null;
+
+  useEffect(() => {
+    onRows(
+      crcl === null
+        ? []
+        : [{
+            tool: "Creatinine clearance",
+            metric: "cockcroft_gault_crcl",
+            value: crcl,
+            unit: "mL/min",
+            formula: "(140 − age) × weight / (72 × SCr) × correction",
+            note: `Adult Cockcroft–Gault estimate; correction factor ${factor}. Not eGFR. Weight selection is user-supplied.`,
+          }],
+    );
+  }, [crcl, factor, onRows]);
+
+  return (
+    <Card data-testid="pkpd-crcl-calculator">
+      <CardHeader>
+        <CardTitle className="text-base">Creatinine clearance</CardTitle>
+        <CardDescription>
+          Adult Cockcroft–Gault estimate. Enter serum creatinine in mg/dL and the body weight selected for the calculation.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <NumberInput id="pkpd-crcl-age" label="Age" unit="years (adult)" value={ageText} onChange={setAgeText} min="18" />
+          <NumberInput id="pkpd-crcl-weight" label="Calculation weight" unit="kg" value={weightText} onChange={setWeightText} min="0.000001" />
+          <NumberInput id="pkpd-crcl-scr" label="Serum creatinine" unit="mg/dL" value={scrText} onChange={setScrText} min="0.000001" />
+          <label className="flex min-w-0 flex-col gap-1 text-xs">
+            Cockcroft–Gault correction
+            <select
+              aria-label="Cockcroft–Gault correction"
+              value={correction}
+              onChange={(event) => setCorrection(event.target.value === "female" ? "female" : "standard")}
+              className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-2 text-sm"
+            >
+              <option value="standard">Standard (× 1.00)</option>
+              <option value="female">Female factor (× 0.85)</option>
+            </select>
+          </label>
+        </div>
+        {crcl !== null ? (
+          <Metric
+            label="Estimated creatinine clearance"
+            value={crcl}
+            unit="mL/min"
+            formula="CrCl = (140 − age) × weight / (72 × SCr) × correction"
+            status="Estimate only; not eGFR or a drug-specific dosing instruction."
+          />
+        ) : (
+          <p role="alert" className="text-xs text-[var(--color-destructive)]">
+            Enter an integer age from 18–120 years, positive weight and positive serum creatinine in mg/dL.
+          </p>
+        )}
+        <p className="text-[11px] text-[var(--color-muted-foreground)]">
+          The equation does not select ideal/adjusted body weight and does not account for non-steady-state serum creatinine. Confirm the appropriate weight convention and clinical interpretation separately.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function BodySurfaceAreaCalculator({
+  onRows,
+}: {
+  readonly onRows: (rows: PKPDQuickCalculatorRow[]) => void;
+}) {
+  const [weightText, setWeightText] = useState("");
+  const [heightText, setHeightText] = useState("");
+  const weight = readNumber(weightText);
+  const height = readNumber(heightText);
+  const bsa =
+    weight !== null && height !== null
+      ? Math.sqrt((weight * height) / 3600)
+      : null;
+
+  useEffect(() => {
+    onRows(
+      bsa === null
+        ? []
+        : [{
+            tool: "Body surface area",
+            metric: "mosteller_bsa",
+            value: bsa,
+            unit: "m²",
+            formula: "sqrt(height_cm × weight_kg / 3600)",
+          }],
+    );
+  }, [bsa, onRows]);
+
+  return (
+    <Card data-testid="pkpd-bsa-calculator">
+      <CardHeader>
+        <CardTitle className="text-base">Body surface area</CardTitle>
+        <CardDescription>Mosteller formula using user-supplied height and weight.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <NumberInput id="pkpd-bsa-weight" label="Weight" unit="kg" value={weightText} onChange={setWeightText} min="0.000001" />
+          <NumberInput id="pkpd-bsa-height" label="Height" unit="cm" value={heightText} onChange={setHeightText} min="0.000001" />
+        </div>
+        {bsa === null ? (
+          <p role="alert" className="text-xs text-[var(--color-destructive)]">Enter positive finite weight and height values.</p>
+        ) : (
+          <Metric label="Body surface area" value={bsa} unit="m²" formula="BSA = sqrt(height(cm) × weight(kg) / 3600)" />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function LoadingMaintenanceCalculator({
+  onRows,
+}: {
+  readonly onRows: (rows: PKPDQuickCalculatorRow[]) => void;
+}) {
+  const [targetConcentrationText, setTargetConcentrationText] = useState("");
+  const [vdText, setVdText] = useState("");
+  const [clearanceText, setClearanceText] = useState("");
+  const [targetCssText, setTargetCssText] = useState("");
+  const [intervalText, setIntervalText] = useState("");
+  const [bioavailabilityText, setBioavailabilityText] = useState("1");
+  const targetConcentration = readNumber(targetConcentrationText);
+  const vd = readNumber(vdText);
+  const clearance = readNumber(clearanceText);
+  const targetCss = readNumber(targetCssText);
+  const interval = readNumber(intervalText);
+  const bioavailability = readNumber(bioavailabilityText);
+  const loadingDose =
+    targetConcentration !== null && vd !== null
+      ? targetConcentration * vd
+      : null;
+  const maintenanceDose =
+    clearance !== null &&
+    targetCss !== null &&
+    interval !== null &&
+    bioavailability !== null &&
+    bioavailability <= 1
+      ? (clearance * targetCss * interval) / bioavailability
+      : null;
+
+  useEffect(() => {
+    const rows: PKPDQuickCalculatorRow[] = [];
+    if (loadingDose !== null) {
+      rows.push({
+        tool: "Loading and maintenance dose",
+        metric: "loading_dose_iv_assumption",
+        value: loadingDose,
+        unit: "mg",
+        formula: "LD = target_concentration × Vd (IV assumption, F = 1)",
+        note: "Loading-dose result assumes intravenous administration and immediate target distribution.",
+      });
+    }
+    if (maintenanceDose !== null) {
+      rows.push({
+        tool: "Loading and maintenance dose",
+        metric: "maintenance_dose_per_interval",
+        value: maintenanceDose,
+        unit: "mg per interval",
+        formula: "MD = CL × target_Css × tau / F",
+        note: "Linear one-compartment maintenance-dose arithmetic; F applies to the maintenance dose.",
+      });
+    }
+    onRows(rows);
+  }, [loadingDose, maintenanceDose, onRows]);
+
+  const invalidF =
+    bioavailabilityText.trim() !== "" &&
+    (bioavailability === null || bioavailability > 1);
+
+  return (
+    <Card data-testid="pkpd-loading-maintenance-calculator">
+      <CardHeader>
+        <CardTitle className="text-base">Loading &amp; maintenance dose</CardTitle>
+        <CardDescription>
+          Transparent one-compartment arithmetic. The loading-dose output assumes IV administration (F = 1); F is applied to the maintenance dose.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <NumberInput id="pkpd-dose-target-conc" label="Target concentration" unit="mg/L" value={targetConcentrationText} onChange={setTargetConcentrationText} min="0.000001" />
+          <NumberInput id="pkpd-dose-vd" label="Volume of distribution" unit="L" value={vdText} onChange={setVdText} min="0.000001" />
+          <NumberInput id="pkpd-dose-clearance" label="Clearance CL" unit="L/h" value={clearanceText} onChange={setClearanceText} min="0.000001" />
+          <NumberInput id="pkpd-dose-target-css" label="Target Css" unit="mg/L" value={targetCssText} onChange={setTargetCssText} min="0.000001" />
+          <NumberInput id="pkpd-dose-interval" label="Dosing interval tau" unit="h" value={intervalText} onChange={setIntervalText} min="0.000001" />
+          <NumberInput id="pkpd-dose-bioavailability" label="Bioavailability F" unit="0–1" value={bioavailabilityText} onChange={setBioavailabilityText} min="0.000001" />
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Metric label="Loading dose (IV, F = 1)" value={loadingDose} unit="mg" formula="LD = target concentration × Vd" />
+          <Metric label="Maintenance dose per interval" value={maintenanceDose} unit="mg" formula="MD = CL × target Css × tau / F" />
+        </div>
+        {invalidF ? (
+          <p role="alert" className="text-xs text-[var(--color-destructive)]">Bioavailability F must be greater than zero and no greater than one.</p>
+        ) : null}
+        <p className="text-[11px] text-[var(--color-muted-foreground)]">
+          Assumes linear, one-compartment pharmacokinetics and consistent concentration/volume/time units. This calculator does not account for salt form, infusion duration, distribution phase, drug-specific limits or a patient's clinical context.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function HalfLifeConverter({
+  onRows,
+}: {
+  readonly onRows: (rows: PKPDQuickCalculatorRow[]) => void;
+}) {
+  const [halfLifeText, setHalfLifeText] = useState("");
+  const [keText, setKeText] = useState("");
+  const halfLife = readNumber(halfLifeText);
+  const ke = readNumber(keText);
+  const keFromHalfLife = halfLife === null ? null : Math.LN2 / halfLife;
+  const halfLifeFromKe = ke === null ? null : Math.LN2 / ke;
+
+  useEffect(() => {
+    const rows: PKPDQuickCalculatorRow[] = [];
+    if (keFromHalfLife !== null) {
+      rows.push({
+        tool: "Half-life and elimination-rate converter",
+        metric: "elimination_rate_from_half_life",
+        value: keFromHalfLife,
+        unit: "h⁻¹",
+        formula: "ke = ln(2) / t½",
+      });
+    }
+    if (halfLifeFromKe !== null) {
+      rows.push({
+        tool: "Half-life and elimination-rate converter",
+        metric: "half_life_from_elimination_rate",
+        value: halfLifeFromKe,
+        unit: "h",
+        formula: "t½ = ln(2) / ke",
+      });
+    }
+    onRows(rows);
+  }, [keFromHalfLife, halfLifeFromKe, onRows]);
+
+  return (
+    <Card data-testid="pkpd-half-life-converter">
+      <CardHeader>
+        <CardTitle className="text-base">Half-life ↔ elimination rate</CardTitle>
+        <CardDescription>Two-way first-order elimination conversion; either input can be used independently.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <NumberInput id="pkpd-half-life" label="Half-life t½" unit="h" value={halfLifeText} onChange={setHalfLifeText} min="0.000001" />
+          <NumberInput id="pkpd-ke" label="Elimination rate ke" unit="h⁻¹" value={keText} onChange={setKeText} min="0.000001" />
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Metric label="ke from half-life" value={keFromHalfLife} unit="h⁻¹" formula="ke = ln(2) / t½" />
+          <Metric label="Half-life from ke" value={halfLifeFromKe} unit="h" formula="t½ = ln(2) / ke" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function RenalDoseCalculator({ onRows }: { readonly onRows: (rows: PKPDQuickCalculatorRow[]) => void }) {
   const [normalDose, setNormalDose] = useState("500");
   const [currentCrcl, setCurrentCrcl] = useState("40");
@@ -364,13 +640,17 @@ function UnitConverterCard({ onRows }: { readonly onRows: (rows: PKPDQuickCalcul
 }
 
 export function PKPDQuickCalculators({ onResultsChange }: Props) {
+  const [crclRows, setCrclRows] = useState<PKPDQuickCalculatorRow[]>([]);
+  const [bsaRows, setBsaRows] = useState<PKPDQuickCalculatorRow[]>([]);
+  const [loadingMaintenanceRows, setLoadingMaintenanceRows] = useState<PKPDQuickCalculatorRow[]>([]);
+  const [halfLifeRows, setHalfLifeRows] = useState<PKPDQuickCalculatorRow[]>([]);
   const [renalRows, setRenalRows] = useState<PKPDQuickCalculatorRow[]>([]);
   const [infusionRows, setInfusionRows] = useState<PKPDQuickCalculatorRow[]>([]);
   const [tdmRows, setTdmRows] = useState<PKPDQuickCalculatorRow[]>([]);
   const [unitRows, setUnitRows] = useState<PKPDQuickCalculatorRow[]>([]);
   const rows = useMemo(
-    () => [...renalRows, ...infusionRows, ...tdmRows, ...unitRows],
-    [renalRows, infusionRows, tdmRows, unitRows],
+    () => [...crclRows, ...bsaRows, ...loadingMaintenanceRows, ...halfLifeRows, ...renalRows, ...infusionRows, ...tdmRows, ...unitRows],
+    [crclRows, bsaRows, loadingMaintenanceRows, halfLifeRows, renalRows, infusionRows, tdmRows, unitRows],
   );
 
   useEffect(() => {
@@ -386,6 +666,10 @@ export function PKPDQuickCalculators({ onResultsChange }: Props) {
         </p>
       </div>
       <div className="grid gap-3 xl:grid-cols-2">
+        <CreatinineClearanceCalculator onRows={setCrclRows} />
+        <BodySurfaceAreaCalculator onRows={setBsaRows} />
+        <LoadingMaintenanceCalculator onRows={setLoadingMaintenanceRows} />
+        <HalfLifeConverter onRows={setHalfLifeRows} />
         <RenalDoseCalculator onRows={setRenalRows} />
         <InfusionCalculator onRows={setInfusionRows} />
         <TdmCalculator onRows={setTdmRows} />

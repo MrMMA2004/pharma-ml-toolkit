@@ -623,6 +623,7 @@ def test_chemistry_rest_surface_covered() -> None:
         # part27 Phase 10 (r631): the RDKit MolDraw2DSVG depiction
         # lane — the point-detail inspector's structure source.
         "/api/v1/chemistry/structure/svg": {"POST"},
+        "/api/v1/chemistry/structures/convert": {"POST"},
         # part35 Phase 4: the SAR analytics contract over pharmaml.ml.sar.
         "/api/v1/chemistry/sar/mmp": {"POST"},
         "/api/v1/chemistry/sar/rgroups": {"POST"},
@@ -654,6 +655,7 @@ def test_chemistry_requests_use_the_generated_contract_types() -> None:
     assert "DescriptorsRequest" in client and "FingerprintsRequest" in client
     assert "StandardizeRequest" in client
     assert "FramesRegisterRequest" in client
+    assert 'components["schemas"]["StructureConvertRequest"]' in client
     assert "interface DescriptorsRequest" not in client
     assert "interface FingerprintsRequest" not in client
     assert "interface StandardizeRequest" not in client

@@ -160,6 +160,8 @@ def test_generative_rest_surface_covered() -> None:
         "/api/v1/generative/rnn/sample",
         "/api/v1/generative/optimize",
         "/api/v1/generative/scoring/preview",
+        # Standalone batch SELFIES codec + RDKit canonical round-trip audit.
+        "/api/v1/generative/selfies/roundtrip",
         # GEN-2 (r378, the roadmap's row 5): the MOSES metrics lane
         "/api/v1/generative/metrics",
         "/api/v1/artifacts/figure",
@@ -569,6 +571,24 @@ def test_stage_order_matches_the_spec_chain() -> None:
         "SELFIES robustness — validity under corruption",
         "Feature-space GAN & diffusion — the generative model lanes",
     ], f"the §11.4 stage labels drifted (got {labels})"
+
+
+def test_standalone_selfies_codec_is_mounted_in_its_workflow_stage() -> None:
+    """The standalone codec audit belongs beside the SELFIES generation lanes."""
+    page = _read(FEATURES / "generative" / "GenerativePage.tsx")
+    panel = _read(FEATURES / "generative" / "SelfiesCodecPanel.tsx")
+    client = _read(SERVICES / "generative" / "client.ts")
+    assert 'import { SelfiesCodecPanel } from "@/features/generative/SelfiesCodecPanel";' in page
+    stage = page.index('{stage === "selfies-robustness"')
+    next_stage = page.index('{stage === "feature-generative"', stage)
+    assert "<SelfiesCodecPanel />" in page[stage:next_stage], (
+        "the standalone codec audit moved outside the SELFIES workflow stage"
+    )
+    assert "generativeApi.selfiesRoundtrip({ smiles })" in panel
+    assert '"/api/v1/generative/selfies/roundtrip"' in client
+    assert "saveArtifact(" in panel and "sha256:" in panel, (
+        "the SELFIES CSV must use the digest-verified artifact broker"
+    )
 
 
 def test_honesty_blocks_present() -> None:

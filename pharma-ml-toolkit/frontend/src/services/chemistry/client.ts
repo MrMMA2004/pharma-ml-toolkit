@@ -39,6 +39,7 @@
  */
 
 import { api } from "@/services/api/client";
+import { parseArtifactView, type ArtifactView } from "@/services/artifacts/client";
 import type { components } from "@/types/api.d";
 import { type JobView, parseJobView } from "@/services/jobs/types";
 
@@ -55,6 +56,7 @@ type FeatureFrameRegisterRequestDto =
 type FeatureFrameEstimateRequestDto =
   components["schemas"]["FeatureFrameEstimateRequest"];
 type StructureSvgRequestDto = components["schemas"]["StructureSvgRequest"];
+type StructureConvertRequestDto = components["schemas"]["StructureConvertRequest"];
 type SAScoreRequestDto = components["schemas"]["SAScoreRequest"];
 type SarMmpRequestDto = components["schemas"]["SarMmpRequest"];
 type SarRgroupsRequestDto = components["schemas"]["SarRgroupsRequest"];
@@ -223,6 +225,39 @@ export interface FeatureFrameEstimate {
   readonly itemsizeBytes: number;
   readonly estimatedBytes: number;
   readonly note: string;
+}
+
+export interface StructureConvertOptions {
+  readonly smiles: readonly string[];
+  readonly names?: readonly string[];
+  readonly output: "smiles" | "tautomer" | "sdf3d";
+  readonly numConfs?: number;
+  readonly canonicalize?: boolean;
+  readonly seed?: number;
+}
+
+export interface StructureConvertRow {
+  readonly index: number;
+  readonly name: string;
+  readonly input: string;
+  readonly output: string | null;
+  readonly ok: boolean;
+  readonly error: string | null;
+  readonly conformers: number;
+  readonly atoms: number;
+}
+
+export interface StructureConvertResult {
+  readonly output: "smiles" | "tautomer" | "sdf3d";
+  readonly rows: readonly StructureConvertRow[];
+  readonly nInput: number;
+  readonly nValid: number;
+  readonly nModels: number;
+  readonly notes: readonly string[];
+  readonly rdkitVersion: string;
+  readonly seed: number;
+  readonly artifact: ArtifactView | null;
+  readonly scientificNote: string;
 }
 
 /** `POST /api/v1/chemistry/structure/svg`'s answer (part27 Phase 10). */
@@ -545,6 +580,28 @@ export const chemistryApi = {
       request,
     )) as Record<string, unknown>;
     return parseStructureSvg(raw);
+  },
+
+  /**
+   * `POST /api/v1/chemistry/structures/convert` — bounded canonical,
+   * canonical-tautomer or deterministic ETKDGv3 multi-conformer output.
+   */
+  async convertStructures(
+    options: StructureConvertOptions,
+  ): Promise<StructureConvertResult> {
+    const request: StructureConvertRequestDto = {
+      smiles: [...options.smiles],
+      ...(options.names ? { names: [...options.names] } : {}),
+      output: options.output,
+      num_confs: options.numConfs ?? 3,
+      canonicalize: options.canonicalize ?? true,
+      seed: options.seed ?? 0xF00D,
+    };
+    const raw = await api.post<unknown>(
+      "/api/v1/chemistry/structures/convert",
+      request,
+    );
+    return parseStructureConvertResult(raw);
   },
 
   /**
@@ -1707,6 +1764,101 @@ export function parseSimilarityScanResult(
 /** Parse the structure-svg answer (part27 Phase 10) — the §8.1
  *  untrusted-answer discipline: the SVG must be a string and the
  *  canvas a pair of numbers, anything else is the typed refusal. */
+export function parseStructureConvertResult(
+  raw: unknown,
+): StructureConvertResult {
+  const what = "chemistry/structures/convert";
+  const r = expectObject(raw, what);
+  const output = r["output"];
+  if (output !== "smiles" && output !== "tautomer" && output !== "sdf3d") {
+    throw new Error(`${what}: unsupported output format`);
+  }
+  const rowsRaw = r["rows"];
+  if (!Array.isArray(rowsRaw) || rowsRaw.length < 1 || rowsRaw.length > 30) {
+    throw new Error(`${what}: rows must contain 1…30 molecules`);
+  }
+  const rows = rowsRaw.map((entry, index): StructureConvertRow => {
+    const row = expectObject(entry, `${what}: row ${index + 1}`);
+    const rowIndex = row["index"];
+    const name = row["name"];
+    const input = row["input"];
+    const converted = row["output"];
+    const ok = row["ok"];
+    const error = row["error"];
+    const conformers = row["conformers"];
+    const atoms = row["atoms"];
+    if (
+      typeof rowIndex !== "number" ||
+      !Number.isInteger(rowIndex) ||
+      typeof name !== "string" ||
+      typeof input !== "string" ||
+      (converted !== null && typeof converted !== "string") ||
+      typeof ok !== "boolean" ||
+      (error !== null && typeof error !== "string") ||
+      typeof conformers !== "number" ||
+      !Number.isInteger(conformers) ||
+      conformers < 0 ||
+      typeof atoms !== "number" ||
+      !Number.isInteger(atoms) ||
+      atoms < 0 ||
+      (ok && error !== null)
+    ) {
+      throw new Error(`${what}: row ${index + 1} is malformed`);
+    }
+    return {
+      index: rowIndex,
+      name,
+      input,
+      output: converted,
+      ok,
+      error,
+      conformers,
+      atoms,
+    };
+  });
+  const nInput = r["nInput"];
+  const nValid = r["nValid"];
+  const nModels = r["nModels"];
+  const seed = r["seed"];
+  const rdkitVersion = r["rdkitVersion"];
+  const notes = r["notes"];
+  const scientificNote = r["scientific_note"];
+  if (
+    nInput !== rows.length ||
+    typeof nValid !== "number" ||
+    !Number.isInteger(nValid) ||
+    nValid < 0 ||
+    nValid > nInput ||
+    typeof nModels !== "number" ||
+    !Number.isInteger(nModels) ||
+    nModels < 0 ||
+    nModels > 30 ||
+    typeof seed !== "number" ||
+    !Number.isInteger(seed) ||
+    typeof rdkitVersion !== "string" ||
+    !Array.isArray(notes) ||
+    !notes.every((note) => typeof note === "string") ||
+    typeof scientificNote !== "string"
+  ) {
+    throw new Error(`${what}: invalid conversion summary`);
+  }
+  return {
+    output,
+    rows,
+    nInput,
+    nValid,
+    nModels,
+    seed,
+    rdkitVersion,
+    notes,
+    artifact:
+      r["artifact"] === null
+        ? null
+        : parseArtifactView(r["artifact"], `${what} artifact`),
+    scientificNote,
+  };
+}
+
 export function parseStructureSvg(raw: unknown): StructureSvgAnswer {
   const what = "structure/svg";
   const r = expectObject(raw, what);

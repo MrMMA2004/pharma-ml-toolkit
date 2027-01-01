@@ -13206,6 +13206,25 @@
         "title": "ScoreTransformPreviewRequest",
         "type": "object"
       },
+      "SelfiesRoundtripRequest": {
+        "description": "Audit a bounded SMILES batch through the production SELFIES codec.",
+        "properties": {
+          "smiles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Smiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "smiles"
+        ],
+        "title": "SelfiesRoundtripRequest",
+        "type": "object"
+      },
       "SemiSupervisedEvaluateRequest": {
         "properties": {
           "dataset_id": {
@@ -14094,6 +14113,69 @@
           "tau"
         ],
         "title": "SteadyStateRequest",
+        "type": "object"
+      },
+      "StructureConvertRequest": {
+        "description": "Bounded direct-SMILES conversion for canonical and 3D structure output.",
+        "properties": {
+          "canonicalize": {
+            "default": true,
+            "title": "Canonicalize",
+            "type": "boolean"
+          },
+          "names": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Names"
+          },
+          "num_confs": {
+            "default": 3,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Num Confs",
+            "type": "integer"
+          },
+          "output": {
+            "default": "smiles",
+            "enum": [
+              "smiles",
+              "tautomer",
+              "sdf3d"
+            ],
+            "title": "Output",
+            "type": "string"
+          },
+          "seed": {
+            "default": 61453,
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "smiles": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Smiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "smiles"
+        ],
+        "title": "StructureConvertRequest",
         "type": "object"
       },
       "StructureSvgRequest": {
@@ -19006,6 +19088,50 @@
         ]
       }
     },
+    "/api/v1/chemistry/structures/convert": {
+      "post": {
+        "description": "Convert up to 30 pasted SMILES using the maintained RDKit structure engine.\n\nWhen at least one row converts, the generated file is a normal session\nartifact and is downloaded through the same SHA-256-verified Tauri Save As\npath as other workflow outputs. All-invalid batches return their row errors\nwithout registering an empty file. No user-supplied path is accepted.",
+        "operationId": "structures_convert_api_v1_chemistry_structures_convert_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureConvertRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Structures Convert Api V1 Chemistry Structures Convert Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Structures Convert",
+        "tags": [
+          "chemistry"
+        ]
+      }
+    },
     "/api/v1/cleaning": {
       "get": {
         "description": "The nine operation kinds with their rules and contracts.",
@@ -23116,6 +23242,50 @@
           }
         },
         "summary": "Generative Score Transform Preview",
+        "tags": [
+          "generative"
+        ]
+      }
+    },
+    "/api/v1/generative/selfies/roundtrip": {
+      "post": {
+        "description": "Encode and decode up to 50 SMILES and audit canonical round-trip fidelity.\n\nThe route exposes the same SELFIES codec used by the Generative AI\nprior/evolution engines. Every input row is retained in the response\nand CSV artifact, including rows rejected by RDKit or the encoder.",
+        "operationId": "generative_selfies_roundtrip_api_v1_generative_selfies_roundtrip_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfiesRoundtripRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Generative Selfies Roundtrip Api V1 Generative Selfies Roundtrip Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generative Selfies Roundtrip",
         "tags": [
           "generative"
         ]

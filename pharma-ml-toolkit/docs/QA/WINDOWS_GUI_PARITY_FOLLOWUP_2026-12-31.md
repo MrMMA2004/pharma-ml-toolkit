@@ -288,3 +288,226 @@ The legacy Image Lab performance tab used seeded binary fingerprint matrices wit
 The backend queues the work through JobManager/ComputeScheduler and reserves five output-matrix equivalents plus the bit matrix and bounded random-generation scratch space. At 4096 molecules the matrix alone is 128 MiB (float64); the response never serializes it. The result carries molecule count, bit length, density, seed, pair count, elapsed seconds, pairs/sec, million pairs/sec, matrix shape/dtype, diagonal check, off-diagonal mean and engine id. The results are passed to the Datasets Visualize StageVisualizationDownload table.
 
 Cancellation is cooperative: it is checked during seeded matrix generation and at the boundary after the NumPy matrix product; a running native matrix product is not forcibly interrupted. The benchmark uses synthetic seeded fingerprints and is not a throughput claim about a user's chemical library. API tests verify the managed job, real matrix-engine call boundary, result metrics, auth and input bounds; the frontend test verifies result relay and cancellation.
+
+
+## Additional Generative AI parity — standalone SELFIES codec audit
+
+The old Web Console Chemistry Lab includes a standalone **SELFIES codec &
+round-trip audit** card. It encodes a batch of SMILES, decodes each successful
+SELFIES result, compares RDKit canonical SMILES, retains row-level failures,
+and reports the input/parse/encode/decode/canonical-match funnel.
+
+The installable Studio already supported SELFIES as a molecular representation
+for the RNN prior and genetic optimizer, including the sample decoder accounting
+and a separate SELFIES-versus-SMILES corruption robustness experiment. Those
+features are related but are not a replacement for a user-invoked codec audit
+over an arbitrary pasted SMILES batch. This was a concrete Web-to-Windows GUI
+gap; no extra workflow or duplicate Visualization page was warranted.
+
+### Windows Studio implementation
+
+The standalone audit is now available in **Generative AI → SELFIES robustness**,
+alongside (and separate from) the existing corruption experiment:
+
+- The user pastes up to 50 SMILES, one per line; blank lines and comment lines
+  are ignored. Each submitted value is bounded to 4,096 characters.
+- The local FastAPI endpoint
+  `POST /api/v1/generative/selfies/roundtrip` calls the existing
+  `batch_smiles_to_selfies`, `selfies_to_smiles`, and
+  `selfies_roundtrip_report` functions. No JavaScript chemistry reimplementation
+  or parallel codec was introduced.
+- The table retains one output row per submitted molecule, with its input
+  SMILES, SELFIES, decoded SMILES, canonical-match status and row-local error.
+  The summary exposes parsed, encoded, decoded and canonical-equal counts,
+  round-trip fidelity, alphabet size, and SELFIES length statistics.
+- The CSV is registered as a Generative AI artifact with operation provenance.
+  Download reuses the Studio artifact broker: registry/download digest
+  comparison, format validation, native Save As in Tauri, and the existing
+  read-back verification where the native channel supports it.
+- Missing RDKit or SELFIES dependencies are reported as typed HTTP 422 errors;
+  malformed molecules remain visible rather than aborting the entire batch.
+
+The route, generated OpenAPI contract, generated TypeScript schema, runtime-
+narrowed service client, workflow panel and regression tests were added together.
+The endpoint is bounded and synchronous; it does not enqueue a JobManager task
+for a maximum of 50 short molecule strings.
+
+### Regression and release evidence
+
+Added API tests cover valid and invalid molecules, row retention, canonical
+fidelity, CSV artifact download and SHA-256, input bounds, and typed missing-
+dependency errors. Frontend tests cover the request payload, result display,
+the 50-row guard, and verified artifact-save interaction.
+
+**Verification boundary:** source changes are committed on
+`feat/windows-selfies-codec-parity-2027-01-01`. Passing status is not claimed
+until the PR's API/OpenAPI, frontend component, typecheck, production-build,
+and Windows candidate MSI jobs have completed. A hosted Windows Server runner
+still does not replace separate Windows 10/11 consumer-device acceptance.
+
+
+## PK/PD quick-calculator parity — restore four missing arithmetic tools
+
+The legacy Web Playground `PharmaCalcs` module exposes eleven quick calculators.
+The installable Studio's `PKPDQuickCalculators` initially exposed four: renal
+dose scaling, IV infusion/distribution, TDM trough adjustment, and a
+dimension-aware unit converter. A source-level comparison identified four
+additional tools that did not have an equivalent quick-calculator surface.
+
+The existing PK/PD workflow already covers the Web quick-calculator AUC and
+Emax/Hill topics through its stronger model/data path: NCA runs against the
+user's actual concentration-time series and returns linear/log trapezoid AUC
+plus terminal-phase diagnostics; the PD model calls the backend `/pkpd/pd`
+route with the concentration grid, E0, Emax, EC50 and Hill coefficient.
+Those capabilities were not duplicated as a second browser-side calculation.
+
+### Restored in the installable Studio
+
+- **Creatinine clearance (Cockcroft–Gault):** adult-only age input (18–120,
+  integer), user-selected calculation weight, serum creatinine in mg/dL, and
+  the standard or 0.85 correction factor. The card explicitly says this is
+  not eGFR, does not select ideal/adjusted body weight, and is not a
+  drug-specific dosing instruction.
+- **Body surface area (Mosteller):** positive finite height in cm and weight
+  in kg; output is m².
+- **Loading and maintenance dose:** the loading-dose result explicitly
+  assumes IV administration (F = 1); maintenance dose uses the selected
+  bioavailability constrained to (0, 1]. The card states the one-compartment,
+  linear-PK and unit-consistency assumptions.
+- **Half-life ↔ elimination rate:** independent two-way conversion between
+  t½ and ke using ln(2), with positive finite input validation.
+
+The calculations remain in the existing PK/PD quick-calculator component and
+publish their result rows through its existing `onResultsChange` contract,
+so the workflow's current result/export path remains the owner. No duplicate
+backend engine or separate persistence path was added.
+
+### Deliberate clinical boundary
+
+The legacy **Pediatric dose** calculator was not copied. A generic mg/kg
+formula with a selectable adult cap and frequency is not a validated,
+drug-specific pediatric dosing system: safe use requires the intended drug,
+indication, age/weight context, maximum single/daily limits, frequency and a
+traceable dosing reference. It remains deferred until those inputs and
+source-of-truth safeguards can be designed and reviewed. The arithmetic-only
+cards added here are not patient-specific treatment recommendations.
+
+### Regression coverage
+
+The PKPDQuickCalculators component suite now exercises Cockcroft–Gault
+(including the 0.85 factor and refusal of under-18 input), Mosteller BSA,
+loading/maintenance arithmetic with explicit IV/F assumptions, and both
+half-life conversion directions, alongside the existing four calculator
+tests. CI typecheck, Vitest, workflow result relay, and Windows installer
+verification remain required before release acceptance.
+
+
+## Datasets chemistry parity — bounded structure converter and 3D SDF writer
+
+The legacy Web Chemistry Lab Structure Converter exposes three outputs:
+canonical SMILES, canonical tautomer SMILES, and ETKDGv3 multi-conformer
+SDF. The installed Datasets workflow already had REINVENT standardization,
+canonical-tautomer passes and ligand preparation, but no dedicated user-facing
+batch structure-output card with selectable conformer count and a reusable
+registered SDF artifact.
+
+### Windows Studio implementation
+
+The new **Datasets → Clean → Molecular structure converter** card now offers:
+
+- Canonical SMILES (.smi).
+- Canonical tautomer SMILES (.smi).
+- Deterministic ETKDGv3 3D multi-conformer SDF (.sdf) with a selectable
+  conformer count (1–20), seed and canonical-tautomer toggle.
+- One SMILES per line with an optional name; invalid input rows remain in the
+  result table with row-specific errors.
+- Explicit bounds: at most 30 molecules, 4,096 characters per SMILES,
+  128 characters per name, 500 heavy atoms per generated molecule, 30 SDF
+  models total and an 8 MiB registered artifact.
+- MMFF optimization is preferred; UFF is attempted when MMFF does not converge.
+  The response records non-convergence rather than presenting an unoptimized
+  embedded conformer as an optimized structure.
+- The output is registered with dataset-workflow provenance and SHA-256, then
+  downloaded using the common artifact broker/native Tauri Save As path. No
+  arbitrary output path or temporary Web bridge file is used.
+
+The engine is implemented in pharmaml.chem.structures, with a bounded
+FastAPI route, generated OpenAPI request DTO, runtime-narrowed chemistry
+client, workflow panel and tests. Canonicalization is RDKit-based; the browser
+does not duplicate any chemistry calculations.
+
+### Parity boundary
+
+The converter currently accepts a pasted SMILES list (with optional names).
+The legacy Web Lab also parsed table/CSV and SDF text directly. The installed
+Datasets workflow already imports CSV/SDF/MOL files through its general dataset
+ingestion path, but direct drag/drop of a CSV/SDF file into this conversion
+card is not claimed as complete parity in this pass. The conversion card is
+not a replacement for REINVENT standardization, docking ligand preparation,
+or a force-field/solvent-aware conformational sampling workflow.
+
+### Regression coverage
+
+Added API coverage for canonical SMILES, keto/enol tautomer normalization,
+multi-conformer SDF record count, registered artifact digest, row errors,
+input limits, session authentication and typed missing-RDKit errors. Frontend
+coverage pins the Clean-stage mount, request options, maximum-row guard and
+verified native save path. The chemistry route-inventory test and generated
+OpenAPI contract were updated. CI and the Windows candidate MSI still provide
+the required final evidence; no consumer-device acceptance is inferred from
+source-level tests alone.
+
+
+## Generative AI RL parity — restore editable corpus and optimizer controls
+
+A further parameter-level comparison of the legacy Web `RLCard` and Windows
+`GenerativePage` found that the Windows route client and Python API already
+supported the full REINVENT-style request schema, but the UI exposed only
+iterations, batch size, seed, Top-N and the prior selector. The UI sent
+`smiles: null` and hard-coded the other optimizer parameters.
+
+The Windows Generate → RL lane now:
+
+- Reuses the existing **Define Starting Molecules** inline SMILES corpus when
+  no session prior is selected and the corpus meets the workflow's five-row
+  arming rule. It sends no inline corpus when a session prior is selected.
+- Displays the active corpus source (selected session prior, inline corpus,
+  built-in default corpus, or a dataset requiring prior training first).
+- Adds a collapsed **Advanced RL parameters** section for prior epochs,
+  sampling temperature, policy learning rate, prior-anchor weight, entropy
+  bonus, replay buffer size, early-stopping patience, and maximum SMILES
+  length.
+- Uses schema-aligned bounds: 1–200 prior epochs, temperature >0.05–3,
+  learning rate >0–1, anchor weight 0–10, entropy bonus 0–1, replay size
+  1–1,024, patience 1–100, and maximum sequence length 10–256.
+- Preserves the existing objective catalog, JobManager execution, progress
+  reporting, leaderboard, and per-iteration curve. No new RL algorithm or
+  backend request schema was introduced.
+
+Defaults for the legacy Web optimizer knobs are retained where applicable:
+2 prior epochs, temperature 0.9, learning rate 0.003, anchor weight 0.1,
+entropy bonus 0.02, replay size 64, patience 5 and maximum SMILES length 120.
+A selected registered prior takes precedence over the inline corpus; the UI
+explicitly communicates that precedence.
+
+Regression coverage extends the real-page RL lane test to assert the default
+inline corpus is passed to the engine, selecting a session prior suppresses
+the inline corpus, and all eight advanced controls render with the lane.
+
+
+## Artifact integrity parity — validate molecular formats before native Save As
+
+The new structure converter produces `.smi` and `.sdf` files, so the common
+artifact broker now validates these formats before opening the native save
+dialog:
+
+- `.smi` / `.smiles`: fatal UTF-8 decoding and non-empty text.
+- `.sdf`: fatal UTF-8 decoding, at least one completed record, an MDL
+  `M  END` terminator for each record, and the four-character `$$$$` record
+  separator.
+- `.mol`: fatal UTF-8 decoding and the MDL `M  END` terminator.
+
+The checks are lightweight format-integrity guards, not a second chemistry
+parser. Actual structures are generated by RDKit in the Python backend.
+Regression tests cover accepted valid SMI/SDF payloads and reject binary data,
+missing SDF separators and missing MDL terminators before invoking Tauri.

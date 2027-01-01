@@ -1310,6 +1310,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/structures/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Structures Convert
+         * @description Convert up to 30 pasted SMILES using the maintained RDKit structure engine.
+         *
+         *     When at least one row converts, the generated file is a normal session
+         *     artifact and is downloaded through the same SHA-256-verified Tauri Save As
+         *     path as other workflow outputs. All-invalid batches return their row errors
+         *     without registering an empty file. No user-supplied path is accepted.
+         */
+        post: operations["structures_convert_api_v1_chemistry_structures_convert_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cleaning": {
         parameters: {
             query?: never;
@@ -3227,6 +3252,30 @@ export interface paths {
          *     to the same production library used by the genetic/RL/MCTS objectives.
          */
         post: operations["generative_score_transform_preview_api_v1_generative_scoring_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/generative/selfies/roundtrip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generative Selfies Roundtrip
+         * @description Encode and decode up to 50 SMILES and audit canonical round-trip fidelity.
+         *
+         *     The route exposes the same SELFIES codec used by the Generative AI
+         *     prior/evolution engines. Every input row is retained in the response
+         *     and CSV artifact, including rows rejected by RDKit or the encoder.
+         */
+        post: operations["generative_selfies_roundtrip_api_v1_generative_selfies_roundtrip_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12586,6 +12635,14 @@ export interface components {
              */
             transform: string;
         };
+        /**
+         * SelfiesRoundtripRequest
+         * @description Audit a bounded SMILES batch through the production SELFIES codec.
+         */
+        SelfiesRoundtripRequest: {
+            /** Smiles */
+            smiles: string[];
+        };
         /** SemiSupervisedEvaluateRequest */
         SemiSupervisedEvaluateRequest: {
             /** Dataset Id */
@@ -13048,6 +13105,37 @@ export interface components {
             tau: number;
             /** Times */
             times: number[];
+        };
+        /**
+         * StructureConvertRequest
+         * @description Bounded direct-SMILES conversion for canonical and 3D structure output.
+         */
+        StructureConvertRequest: {
+            /**
+             * Canonicalize
+             * @default true
+             */
+            canonicalize: boolean;
+            /** Names */
+            names?: string[] | null;
+            /**
+             * Num Confs
+             * @default 3
+             */
+            num_confs: number;
+            /**
+             * Output
+             * @default smiles
+             * @enum {string}
+             */
+            output: "smiles" | "tautomer" | "sdf3d";
+            /**
+             * Seed
+             * @default 61453
+             */
+            seed: number;
+            /** Smiles */
+            smiles: string[];
         };
         /**
          * StructureSvgRequest
@@ -16027,6 +16115,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["StructureSvgRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    structures_convert_api_v1_chemistry_structures_convert_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureConvertRequest"];
             };
         };
         responses: {
@@ -19249,6 +19372,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ScoreTransformPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generative_selfies_roundtrip_api_v1_generative_selfies_roundtrip_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelfiesRoundtripRequest"];
             };
         };
         responses: {
