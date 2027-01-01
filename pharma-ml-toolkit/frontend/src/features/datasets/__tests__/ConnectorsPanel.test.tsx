@@ -175,4 +175,17 @@ describe("ConnectorsPanel (part35 Phase 4 item 8)", () => {
     }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
   });
+  it("clears a previous import result when a new file is chosen", async () => {
+    vi.mocked(api.postForm).mockResolvedValue(ANSWER);
+    render(<ConnectorsPanel />);
+    pickFile();
+    fireEvent.click(
+      screen.getByRole("button", { name: en.datasetsConnectors.importButton }),
+    );
+    const summary = fmtN(en.datasetsConnectors.summaryTemplate, ["4", "3", "1"]);
+    await screen.findByText(summary);
+    pickFile();
+    expect(screen.queryByText(summary)).toBeNull();
+  });
+
 });

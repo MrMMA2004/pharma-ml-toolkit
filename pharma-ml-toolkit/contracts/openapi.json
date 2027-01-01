@@ -972,6 +972,67 @@
         "title": "Body_import_artifact_bundle_api_v1_artifacts_import_bundle_post",
         "type": "object"
       },
+      "Body_import_chembl_csv_api_v1_connectors_chembl_import_post": {
+        "properties": {
+          "chembl_id_column": {
+            "default": "molecule_chembl_id",
+            "title": "Chembl Id Column",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Local ChEMBL molecule CSV export",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "inchi_column": {
+            "default": "inchi",
+            "title": "Inchi Column",
+            "type": "string"
+          },
+          "inchi_key_column": {
+            "default": "inchi_key",
+            "title": "Inchi Key Column",
+            "type": "string"
+          },
+          "molecular_formula_column": {
+            "default": "molecular_formula",
+            "title": "Molecular Formula Column",
+            "type": "string"
+          },
+          "molecular_weight_column": {
+            "default": "molecular_weight",
+            "title": "Molecular Weight Column",
+            "type": "string"
+          },
+          "name_column": {
+            "default": "pref_name",
+            "title": "Name Column",
+            "type": "string"
+          },
+          "smiles_column": {
+            "default": "canonical_smiles",
+            "title": "Smiles Column",
+            "type": "string"
+          },
+          "target": {
+            "default": "",
+            "title": "Target",
+            "type": "string"
+          },
+          "task": {
+            "default": "",
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_chembl_csv_api_v1_connectors_chembl_import_post",
+        "type": "object"
+      },
       "Body_import_model_bundle_api_v1_ml_import_post": {
         "properties": {
           "file": {
@@ -16571,6 +16632,50 @@
         "summary": "Undo",
         "tags": [
           "cleaning"
+        ]
+      }
+    },
+    "/api/v1/connectors/chembl/import": {
+      "post": {
+        "description": "Map a local ChEMBL molecule CSV dump through :mod:`pharmaml.connectors`.\n\nSame contract as the PubChem import: cache-only without ``target``,\ndataset registration with an explicit mapped ``target`` column.",
+        "operationId": "import_chembl_csv_api_v1_connectors_chembl_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_chembl_csv_api_v1_connectors_chembl_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Import Chembl Csv Api V1 Connectors Chembl Import Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Chembl Csv",
+        "tags": [
+          "connectors"
         ]
       }
     },

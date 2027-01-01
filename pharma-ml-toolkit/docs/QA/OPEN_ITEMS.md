@@ -7,7 +7,7 @@ Short register of what is still open. Historical rounds live in
 
 Browser verification run 2026-12-31 in the Linux cloud browser against the
 Vite dev server + real FastAPI backend (dev-same-origin, no Tauri/Windows
-run; no automated Playwright spec added). Verified:
+run). Verified:
 
 - Card format selectors on Dataset Inspect and Model Registry (Markdown /
   HTML / JSON / PDF). Dataset card PDF exported (artifact
@@ -30,46 +30,68 @@ run; no automated Playwright spec added). Verified:
   1 dropped), cached artifact, target-backed dataset registration, and
   Select dataset.
 
-Still not verified: Tauri/Windows packaged app; a screenshot/DOM capture
-for every individual state; no dedicated automated browser spec for these
-controls.
+Automated browser smoke: `frontend/e2e/fullstack-followup-controls.spec.ts`
+now covers the connector panel import end to end in the full-stack
+Playwright lane (listed by `playwright test --list`). It could not be
+executed in this Linux sandbox (local Chromium lacks `libglib`); CI runs it
+on a runner with Chromium installed through `playwright install --with-deps`.
+
+Still not verified: Tauri/Windows packaged app; DOM screenshots for every
+state.
+
+## CI guards
+
+The capability-matrix drift guard and the backend/frontend connection
+audit now run in CI (`.github/workflows/ci.yml`, job `studio-guards`),
+together with the guard and contract pins. The job is pinned by
+`tests/test_ci_guards_workflow.py`.
 
 ## Features still partial or missing
 
 - Cross-workflow comparison export: implemented as the G-7
   `POST /api/v1/runs/compare` lane plus a Download JSON button in
   `RunLineage.tsx` (matrix §4.9, V).
-- Transporter prediction (data-blocked; policy in
-  TRANSPORTER_ENDPOINT_POLICY.md).
-- External connectors: the offline PubChem CSV import is delivered
-  (`POST /api/v1/connectors/pubchem/import` + `ConnectorsPanel.tsx`; cached
-  CSV artifact + optional dataset registration, no fabricated target);
-  live online ChEMBL/PubChem/DepMap/GDSC clients stay absent
-  (offline-first).
-- Persisted workflow runs do not serve raw frames or fitted models.
-- Uploaded workflow assets now default to a durable folder under the
-  user's home directory; `PHARMAML_STUDIO_DATA` still overrides it.
+- Transporter prediction: **not planned** until a licensed endpoint
+  dataset is approved (decision 2027-01-01; matrix §4.4 stays M, blocked
+  on data; policy in `TRANSPORTER_ENDPOINT_POLICY.md`).
+- External connectors: offline PubChem CSV and ChEMBL molecule CSV imports
+  are delivered (`POST /api/v1/connectors/pubchem/import`,
+  `POST /api/v1/connectors/chembl/import`; cached CSV artifact + optional
+  dataset registration, no fabricated target). The ChEMBL route has no UI
+  caller yet (recorded as an honest backend-only lane in the connection
+  audit). Live online fetch is decided **not planned** for now; see
+  `docs/CONNECTORS_POLICY.md`.
+- Persisted workflow runs still serve summaries, artifact digests and
+  params only — not the raw node frames or fitted models. Serving those
+  needs the engine to persist node output bytes; it stays open.
+- Uploaded workflow assets default to a durable folder under the user's
+  home directory; `PHARMAML_STUDIO_DATA` still overrides it.
 - Active-learning run store is durable when persistence is on (migration 6
   write-through + restart recovery, verified by
   `tests/api/test_active_learning_persistence.py`); an ephemeral app
   (`create_app()` without `data_dir`) stays in-memory by design.
+- Connector upload cap: `MAX_UPLOAD_BYTES` is 64 MiB. An over-cap upload
+  returns a typed 413 that names the cap and asks the user to split the
+  file (pinned in `tests/api/test_connectors_api.py`). Synthetic benchmark
+  in this Linux sandbox (`tools/benchmark_connector_import.py --rows 100000`):
+  100,000 rows / 3.36 MB in 0.117 s (27.46 MiB/s) parse+map; not a
+  target-hardware measurement.
 
 ## Platform and measurement — DEFERRED (hardware/runner-bound)
 
 Not attempted in this Linux sandbox. Each item needs a real host or a
-runner and stays open by decision:
+runner and stays open by decision. Commands and recording steps are in
+`docs/QA/HARDWARE_VERIFICATION_RUNBOOK.md`:
 
 - Windows native memory provider (needs a real Windows host).
 - GPU memory probe for the admission lane (needs a GPU device).
 - Browser runtime performance (time-to-first-usable-UI, render latency;
   needs a hardware-bound runner; no measurement is claimed).
-- CSV/Excel large-file limits (documented only; no change without the
-  benchmark runner).
+- Large-file behaviour beyond the 64 MiB cap (needs a target-hardware
+  benchmark before any cap or streaming change).
 
 ## Docs
 
 - Capability matrix drift guard: delivered (`tools/capability_matrix_guard.py`
-  + pins in `tests/test_part35_capability_matrix.py`; checks cited paths,
-  cited routes against `contracts/openapi.json`, Class cells, and P/M rows
-  that cite an existing UI file and route).
+  + pins in `tests/test_part35_capability_matrix.py`; also run by CI).
 - Compact this register; archive older rounds.

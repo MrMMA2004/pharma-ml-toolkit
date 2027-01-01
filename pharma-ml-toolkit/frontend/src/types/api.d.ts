@@ -1358,6 +1358,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connectors/chembl/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Chembl Csv
+         * @description Map a local ChEMBL molecule CSV dump through :mod:`pharmaml.connectors`.
+         *
+         *     Same contract as the PubChem import: cache-only without ``target``,
+         *     dataset registration with an explicit mapped ``target`` column.
+         */
+        post: operations["import_chembl_csv_api_v1_connectors_chembl_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connectors/pubchem/import": {
         parameters: {
             query?: never;
@@ -6123,6 +6146,60 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Body_import_chembl_csv_api_v1_connectors_chembl_import_post */
+        Body_import_chembl_csv_api_v1_connectors_chembl_import_post: {
+            /**
+             * Chembl Id Column
+             * @default molecule_chembl_id
+             */
+            chembl_id_column: string;
+            /**
+             * File
+             * Format: binary
+             * @description Local ChEMBL molecule CSV export
+             */
+            file: string;
+            /**
+             * Inchi Column
+             * @default inchi
+             */
+            inchi_column: string;
+            /**
+             * Inchi Key Column
+             * @default inchi_key
+             */
+            inchi_key_column: string;
+            /**
+             * Molecular Formula Column
+             * @default molecular_formula
+             */
+            molecular_formula_column: string;
+            /**
+             * Molecular Weight Column
+             * @default molecular_weight
+             */
+            molecular_weight_column: string;
+            /**
+             * Name Column
+             * @default pref_name
+             */
+            name_column: string;
+            /**
+             * Smiles Column
+             * @default canonical_smiles
+             */
+            smiles_column: string;
+            /**
+             * Target
+             * @default
+             */
+            target: string;
+            /**
+             * Task
+             * @default
+             */
+            task: string;
         };
         /** Body_import_model_bundle_api_v1_ml_import_post */
         Body_import_model_bundle_api_v1_ml_import_post: {
@@ -14188,6 +14265,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CleaningUndoRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_chembl_csv_api_v1_connectors_chembl_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_chembl_csv_api_v1_connectors_chembl_import_post"];
             };
         };
         responses: {

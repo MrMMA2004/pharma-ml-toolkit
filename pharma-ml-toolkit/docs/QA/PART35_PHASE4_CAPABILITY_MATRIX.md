@@ -45,7 +45,7 @@ frontend feature files, tests, and demo data. Classifications:
 
 | Capability | Evidence | Class |
 | --- | --- | --- |
-| Transporter prediction (substrate / inhibitor) | no transporter endpoint in `api/routes/admet.py` (`/endpoints`, `/score` only); no transporter model in `ml/admet.py` | M |
+| Transporter prediction (substrate / inhibitor) | no transporter endpoint in `api/routes/admet.py` (`/endpoints`, `/score` only); no transporter model in `ml/admet.py`; decision 2027-01-01: not planned until a licensed endpoint dataset is approved | M (blocked on data decision) |
 | Drug–transporter interaction analysis | no table / route / UI found | M |
 | Cell-line drug response | `ml/drugresponse.py`, `api/routes/drugresponse.py`, `DrugResponseLane.tsx` | V |
 | Pharmacogenomics | `ml/pharmacogenomics.py`, `api/routes/pharmacogenomics.py`, `PharmacogenomicsLane.tsx` | V |
@@ -97,7 +97,7 @@ frontend feature files, tests, and demo data. Classifications:
 
 | Source | Evidence | Class |
 | --- | --- | --- |
-| ChEMBL / PubChem / DepMap / GDSC connectors | `pharmaml.connectors.map_pubchem_compounds` (offline PubChem CSV mapper); `POST /api/v1/connectors/pubchem/import` (cache mapped CSV artifact + optional dataset registration); `ConnectorsPanel.tsx` in Datasets Import stage (`connectorsApi.importPubchemCsv`); `tests/test_pubchem_connector.py`, `tests/api/test_connectors_api.py`, `tests/test_frontend_connectors.py`, `ConnectorsPanel.test.tsx`; live online connectors still absent (offline-first, no remote calls) | V (offline cached import only; live connectors remain absent by design) |
+| ChEMBL / PubChem / DepMap / GDSC connectors | `pharmaml.connectors.map_pubchem_compounds` and `pharmaml.connectors.map_chembl_compounds` (offline PubChem and ChEMBL CSV mappers); `POST /api/v1/connectors/pubchem/import` and `POST /api/v1/connectors/chembl/import` (cache mapped CSV artifact + optional dataset registration); `ConnectorsPanel.tsx` in Datasets Import stage (`connectorsApi.importPubchemCsv`); `tests/test_pubchem_connector.py`, `tests/api/test_connectors_api.py`, `tests/test_frontend_connectors.py`, `ConnectorsPanel.test.tsx`; live online connectors still absent (offline-first, no remote calls) | V (offline cached import only; live connectors remain absent by design) |
 
 ## Implementation queue (vertical slices)
 
@@ -176,7 +176,8 @@ existing engines.
    contract/services/ML workspace tests, and `tools/connection_audit.py --check`.
 5. **Transporter endpoints** — missing; requires a defensible endpoint
    definition and labelled data policy before any model is added. Do not
-   fabricate a transporter predictor.
+   fabricate a transporter predictor. Decision 2027-01-01: not planned
+   until a licensed endpoint dataset is approved.
 6. **Multi-task learning** — DELIVERED (2026-12-27, engine module; API route
    and typed client added later; UI panel added in the Part 35 follow-ups):
    `ml/multitask.py` carries the missing-label mask contract
@@ -189,7 +190,7 @@ existing engines.
    one feature space (support/query splits), with one held-out task
    scored zero-shot / K-shot / from-scratch. Client, `TransferPanel.tsx`,
    contract/types, and tests ship with it. Engine remains pure NumPy.
-8. **External connectors** — DELIVERED (2026-12-31, offline cached import only).
+8. **External connectors** — DELIVERED (2026-12-31, offline cached import only; second offline family — ChEMBL molecule CSV — added 2027-01-01).
    `POST /api/v1/connectors/pubchem/import` wraps
    `pharmaml.connectors.map_pubchem_compounds`: a local PubChem CSV
    dump is mapped to canonical columns and cached as a downloadable CSV

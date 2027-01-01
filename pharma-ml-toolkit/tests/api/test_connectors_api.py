@@ -182,3 +182,69 @@ class TestPubchemConnectorImport:
         body = r.json()
         assert body["rows_out"] == 1
         assert body["columns"] == ["smiles", "pubchem_cid", "name"]
+
+
+class TestChemblConnectorImport:
+    def _csv(self) -> bytes:
+        frame = pd.DataFrame(
+            {
+                "canonical_smiles": ["CCO", None, "c1ccccc1"],
+                "molecule_chembl_id": ["CHEMBL545", "CHEMBL1", "CHEMBL1622"],
+                "pref_name": ["ethanol", "missing", "benzene"],
+                "molecular_weight": [46.07, 16.04, 78.11],
+            }
+        )
+        return frame.to_csv(index=False).encode("utf-8")
+
+    def _post(self, client: TestClient, data: dict | None = None):
+        return client.post(
+            "/api/v1/connectors/chembl/import",
+            headers=auth_headers(),
+            files={"file": ("chembl.csv", self._csv(), "text/csv")},
+            data=data or {},
+        )
+
+    def test_maps_chembl_csv_and_registers_with_an_explicit_target(self, client) -> None:
+        r = self._post(client, {"target": "molecular_weight"})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["connector"] == "chembl-csv"
+        assert body["rows_in"] == 3
+        assert body["rows_out"] == 2
+        assert body["columns"] == ["smiles", "chembl_id", "name", "molecular_weight"]
+        assert body["mapping"] == {
+            "smiles": "canonical_smiles",
+            "chembl_id": "molecule_chembl_id",
+            "name": "pref_name",
+            "molecular_weight": "molecular_weight",
+        }
+        assert body["artifact"]["kind"] == "connector-chembl-csv"
+        assert body["artifact"]["filename"].endswith("-chembl-mapped.csv")
+        assert body["dataset"]["name"] == "chembl (chembl)"
+        assert body["dataset"]["target"] == "molecular_weight"
+
+    def test_chembl_cache_only_without_a_target(self, client) -> None:
+        r = self._post(client)
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["dataset"] is None
+        assert "no dataset registered" in body["note"]
+
+    def test_chembl_unknown_target_is_a_typed_422(self, client) -> None:
+        r = self._post(client, {"target": "activity"})
+        assert r.status_code == 422
+        assert "not in the mapped table" in r.json()["detail"]
+
+
+class TestConnectorUploadCap:
+    def test_upload_over_the_cap_names_the_limit_and_the_split_hint(
+        self, client, monkeypatch
+    ) -> None:
+        from pharmaml.api.routes import connectors as connectors_route
+
+        monkeypatch.setattr(connectors_route, "MAX_UPLOAD_BYTES", 32)
+        r = _post(client, payload=b"SMILES,CID\n" + b"CCO,702\n" * 20)
+        assert r.status_code == 413
+        detail = r.json()["detail"]
+        assert "32-byte session cap" in detail
+        assert "Split the file" in detail

@@ -44,8 +44,14 @@ class TestConnectorRoutePins:
         src = _read(ROUTES)
         assert 'router = APIRouter(prefix="/connectors", tags=["connectors"])' in src
         assert '@router.post("/pubchem/import")' in src
+        assert '@router.post("/chembl/import")' in src
         api_tests = _read(REPO / "tests" / "api" / "test_connectors_api.py")
         assert "/api/v1/connectors/pubchem/import" in api_tests
+        assert "/api/v1/connectors/chembl/import" in api_tests
+        assert (
+            "import_chembl_csv_api_v1_connectors_chembl_import_post"
+            in _read(TYPES)
+        )
         types = _read(TYPES)
         assert (
             "import_pubchem_csv_api_v1_connectors_pubchem_import_post" in types
@@ -57,10 +63,18 @@ class TestConnectorRoutePins:
 
     def test_route_is_thin_over_the_offline_connector_mapper(self) -> None:
         src = _read(ROUTES)
-        assert "from pharmaml.connectors import PubChemColumnMapping, map_pubchem_compounds" in src
-        assert "mapped = map_pubchem_compounds(source, mapping)" in src
-        # no re-implementation of the mapper in the route module
+        for name in (
+            "PubChemColumnMapping",
+            "map_pubchem_compounds",
+            "ChemblColumnMapping",
+            "map_chembl_compounds",
+        ):
+            assert name in src, name
+        assert "mapped = _mapped(source, map_pubchem_compounds, mapping)" in src
+        assert "mapped = _mapped(source, map_chembl_compounds, mapping)" in src
+        # no re-implementation of the mappers in the route module
         assert "def map_pubchem_compounds(" not in src
+        assert "def map_chembl_compounds(" not in src
         assert '"engine": "pharmaml.connectors"' in src
         # offline-first: no network client import in the route or the mapper
         assert "import requests" not in src
@@ -69,7 +83,9 @@ class TestConnectorRoutePins:
 
     def test_route_caches_artifact_and_never_fabricates_a_target(self) -> None:
         src = _read(ROUTES)
-        assert 'kind="connector-pubchem-csv"' in src
+        assert 'kind=f"connector-{connector}"' in src
+        assert 'connector="pubchem-csv"' in src
+        assert 'connector="chembl-csv"' in src
         assert "if target_column:" in src
         assert '"target": target_column or None' in src
         assert "except ValueError as exc:" in src

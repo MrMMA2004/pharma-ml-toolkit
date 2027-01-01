@@ -155,7 +155,14 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
           <input
             type="file"
             accept=".csv,.tsv,.txt"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            onChange={(event) => {
+              setFile(event.target.files?.[0] ?? null);
+              // A new file makes any previous result stale; clear it so an
+              // old preview can never sit beside a new file name.
+              setResult(null);
+              setError(null);
+              setSaveError(null);
+            }}
             className={`${FIELD_CLASS} file:mr-3 file:rounded-md file:border-0 file:bg-[var(--color-primary)] file:px-2 file:py-1 file:text-xs file:font-medium file:text-[var(--color-primary-foreground)]`}
           />
         </label>
