@@ -1524,8 +1524,8 @@
     "application": {
       "application": 10,
       "domain": 31,
-      "runtime": 6,
-      "cross-cutting": 6
+      "cross-cutting": 6,
+      "runtime": 6
     },
     "cross-cutting": {
       "cross-cutting": 77,
