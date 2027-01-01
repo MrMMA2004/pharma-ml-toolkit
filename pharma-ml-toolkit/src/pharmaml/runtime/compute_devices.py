@@ -80,7 +80,7 @@ def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
             "computeCapability": compute_capability,
             "vramBytes": total_memory,
             "freeVramBytes": free_memory,
-            "supportedPrecisions": [],
+            "testedPrecisions": [],
             "propertiesError": properties_error,
         }
     finally:
@@ -120,6 +120,6 @@ def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
         "computeCapability": compute_capability,
         "vramBytes": total_memory,
         "freeVramBytes": free_memory,
-        "supportedPrecisions": precisions,
+        "testedPrecisions": precisions,
         "propertiesError": properties_error,
     }
