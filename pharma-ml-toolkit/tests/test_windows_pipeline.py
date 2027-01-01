@@ -583,6 +583,10 @@ def test_pr_ci_runs_the_installed_webview2_gui_and_resource_soak() -> None:
         "webview2-runtime",
         "resourceSamples",
         "systemResourceSummary",
+        "function summarizeResourceHandleProfiles(report)",
+        "summarizeResourceHandleProfiles(report);",
+        "capturedDuringFailure: report.verdict === \"fail\"",
+        "netHandleDelta",
         "soakCompleted",
     ):
         assert token in source, f"installed GUI acceptance runner is missing {token!r}"
