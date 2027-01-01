@@ -857,7 +857,7 @@ async function runInstalledNestedValidationRecovery(page, datasetName, restartOp
         JSON.stringify({ runId, ...lastCheckpointObservation }),
       );
     }
-    if (completedFolds >= totalFolds || /COMPLETED/.test(stateText)) {
+    if ((totalFolds > 0 && completedFolds >= totalFolds) || /COMPLETED/.test(stateText)) {
       throw new Error(
         "Nested validation completed before a resumable partial checkpoint existed: " +
         JSON.stringify({ runId, ...lastCheckpointObservation }),
