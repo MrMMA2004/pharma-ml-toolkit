@@ -59,7 +59,7 @@ function stageResultFor(answer: SimilarityMatrixResult): StageResultPayload {
   const axisLabels = answer.sourceRowIndices.map((index) => "Row " + (index + 1));
   const customdata = answer.smiles.map((smilesA, row) =>
     answer.smiles.map((smilesB, column) =>
-      axisLabels[row] + ": " + smilesA + " → " + axisLabels[column] + ": " + smilesB,
+      (axisLabels[row] ?? "Unknown row") + ": " + smilesA + " → " + (axisLabels[column] ?? "Unknown row") + ": " + smilesB,
     ),
   );
   const figure: StageFigureItem = {
