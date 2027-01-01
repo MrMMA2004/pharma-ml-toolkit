@@ -18,7 +18,8 @@ from __future__ import annotations
 import io
 import tempfile
 from pathlib import Path
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import pandas as pd
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -83,7 +84,7 @@ def _read_source_frame(data: bytes, suffix: str, filename: str) -> pd.DataFrame:
             sep=separator,
             engine="python" if separator is None else "c",
         )
-    except Exception as exc:  # noqa: BLE001 - pandas raises several shapes
+    except Exception as exc:
         raise HTTPException(
             status_code=422,
             detail=f"Could not parse connector file {filename!r}: {exc}",
@@ -129,8 +130,8 @@ def _finish_import(
     stem = safe_filename(Path(filename).stem) or "dump"
     family = connector.removesuffix("-csv")
     columns = [str(c) for c in mapped.columns]
-    rows_in = int(len(source))
-    rows_out = int(len(mapped))
+    rows_in = len(source)
+    rows_out = len(mapped)
 
     # Validate every request-level input before any side effect, so a 422
     # never leaves a cached artifact (or a half-registered dataset) behind.
