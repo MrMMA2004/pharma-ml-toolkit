@@ -47,7 +47,7 @@ def ad4_atom(
     return (
         f"ATOM  {serial:5d} {atom_name} TOY A   1    "
         f"{x:8.3f}{y:8.3f}{z:8.3f}"
-        f"{1.0:6.2f}{0.0:6.2f}    {charge:6.3f} {atom_type}\\n"
+        f"{1.0:6.2f}{0.0:6.2f}    {charge:6.3f} {atom_type}\n"
     )
 
 
@@ -65,13 +65,13 @@ def run_autodock4_smoke(engines: Path, root: Path) -> None:
             )
         )
         + ad4_atom(7, 0, 0, 1.5, atom_type="OA", charge=-0.3)
-        + "TER\\nEND\\n",
+        + "TER\nEND\n",
         encoding="ascii",
     )
     ligand.write_text(
-        "ROOT\\n"
+        "ROOT\n"
         + ad4_atom(1, 0, 0, 0, atom_type="C")
-        + "ENDROOT\\nTORSDOF 0\\n",
+        + "ENDROOT\nTORSDOF 0\n",
         encoding="ascii",
     )
     box = GridBox(0.0, 0.0, 0.0, npts=(20, 20, 20), spacing=0.375)
@@ -105,8 +105,17 @@ def run_autodock4_smoke(engines: Path, root: Path) -> None:
         valid / "r.d.map",
         valid / "r.dlg",
     ]
-    missing = [path.name for path in required_outputs if not path.is_file() or path.stat().st_size == 0]
-    dlg_text = (valid / "r.dlg").read_text(encoding="utf-8", errors="replace") if (valid / "r.dlg").is_file() else ""
+    missing = [
+        path.name
+        for path in required_outputs
+        if not path.is_file() or path.stat().st_size == 0
+    ]
+    dlg_path = valid / "r.dlg"
+    dlg_text = (
+        dlg_path.read_text(encoding="utf-8", errors="replace")
+        if dlg_path.is_file()
+        else ""
+    )
     if not result.ok or missing or "Successful Completion" not in dlg_text:
         raise SystemExit(
             "AutoGrid4/AutoDock4 synthetic workflow failed: "
@@ -140,11 +149,11 @@ def run_autodock4_smoke(engines: Path, root: Path) -> None:
     invalid_receptor = invalid / "r.pdbqt"
     invalid_ligand = invalid / "l.pdbqt"
     invalid_receptor.write_text(
-        ad4_atom(1, 0, 0, 0, atom_type="O", charge=-0.3) + "TER\\nEND\\n",
+        ad4_atom(1, 0, 0, 0, atom_type="O", charge=-0.3) + "TER\nEND\n",
         encoding="ascii",
     )
     invalid_ligand.write_text(
-        "ROOT\\n" + ad4_atom(1, 0, 0, 0) + "ENDROOT\\nTORSDOF 0\\n",
+        "ROOT\n" + ad4_atom(1, 0, 0, 0) + "ENDROOT\nTORSDOF 0\n",
         encoding="ascii",
     )
     write_gpf(
@@ -187,6 +196,7 @@ def run_autodock4_smoke(engines: Path, root: Path) -> None:
         ),
         flush=True,
     )
+
 
 def main() -> int:
     if os.name != "nt":
