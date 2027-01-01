@@ -1040,7 +1040,8 @@ export interface paths {
          * @description R433 — ``POST /api/v1/chemistry/feature-frames/register``.
          *
          *     The playground-parity lane: the exact-family feature frame over
-         *     one dataset SMILES column through the 20-family engine, registered
+         *     one dataset SMILES column through the 21-family engine (20 historical
+         *     defaults plus opt-in Mordred 3D), registered
          *     as a derived dataset (the DS-3 twin for the feature-frame
          *     vocabulary). Unknown families are typed 422s carrying the engine's
          *     own valid-family list.
@@ -9080,7 +9081,8 @@ export interface components {
         /**
          * FeatureFrameRegisterRequest
          * @description R433, part26 Phase 6 — the retired playground's Feature factory
-         *     over the dataset column, through the REAL 20-family engine
+         *     over the dataset column, through the REAL 21-family engine (20 historical
+         *     defaults plus opt-in Mordred 3D)
          *     (:func:`pharmaml.chem.features.compute_feature_frame`).
          *
          *     ``families`` names ENGINE families verbatim (the catalog's
@@ -9088,11 +9090,9 @@ export interface components {
          *     names are the engine's own typed refusal, surfaced as a 422 with
          *     the valid list.  The morgan knobs are the engine's global
          *     ``FeatureConfig`` settings scoped to the Morgan-style families
-         *     (its own docstring is the contract); the fixed-width families
-         *     (torsion/pattern/layered/path-counts/estate/erg/shape_3d/rism)
-         *     ignore them by the engine's design.  ``n_conformers`` bounds the
-         *     ETKDG embedding for ``shape_3d`` only; ``n_jobs`` bounds the
-         *     per-molecule batch loop (threads; RDKit releases the GIL).
+         *     (its own docstring is the contract). ``n_conformers`` bounds the
+         *     ETKDG embedding for ``shape_3d`` and ``mordred_3d``; ``n_jobs``
+         *     bounds the per-molecule batch loop (threads; RDKit releases the GIL).
          *
          *     The registered derived dataset carries every source column (the
          *     target included) plus the family-prefixed feature columns, with
