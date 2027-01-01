@@ -281,6 +281,56 @@ def test_the_release_lane_carries_the_honest_signing_lane() -> None:
     )
 
 
+def test_windows_install_smoke_waits_for_successful_release_asset_promotion() -> None:
+    """Do not race the Windows release publisher when the large assets attach.
+
+    The release-created event can precede EXE/MSI promotion. The automatic
+    clean-runner smoke must therefore consume the completed tag-push Windows
+    Release workflow, while retaining manual dispatch for recovery/testing.
+    """
+    smoke = _read(WORKFLOWS / "windows-install-smoke.yml")
+    triggers = smoke.split("permissions:", 1)[0]
+    assert 'workflows: ["Windows Release"]' in triggers
+    assert "workflow_run:" in triggers
+    assert "types: [completed]" in triggers
+    assert "  workflow_dispatch:" in triggers
+    assert "  release:" not in triggers
+
+    job = smoke.split("  install-smoke:", 1)[1].split("    steps:", 1)[0]
+    for token in (
+        "github.event.workflow_run.conclusion == 'success'",
+        "github.event.workflow_run.event == 'push'",
+        "startsWith(github.event.workflow_run.head_branch, 'v')",
+    ):
+        assert token in job, f"automatic install smoke must gate on {token!r}"
+
+    resolve = smoke.split(
+        'name: "0. Resolve the smoke targets',
+        1,
+    )[1].split('name: "1. Checkout the release tag', 1)[0]
+    assert "github.event.workflow_run.head_branch" in resolve
+
+    download = smoke.split(
+        'name: "2. Download the published release assets"',
+        1,
+    )[1].split('name: "3. Verify SHA256SUMS.txt', 1)[0]
+    for token in (
+        'releases/tags/$tag',
+        "$assetNames -notcontains $_",
+        "Start-Sleep -Seconds 15",
+        "$attempt -le 12",
+        "gh release download $tag",
+        "release $tag is still missing required installer assets",
+    ):
+        assert token in download, (
+            "install smoke must wait for promoted assets before downloading: "
+            f"{token!r}"
+        )
+    assert download.index("releases/tags/$tag") < download.index(
+        "gh release download $tag"
+    ), "asset inventory must be checked before downloading multi-gigabyte installers"
+
+
 def test_tauri_conf_ships_offline_webview2_and_the_loopback_csp() -> None:
     conf = json.loads(_read(SRC_TAURI / "tauri.conf.json"))
     assert conf["version"] == _read(ROOT / "VERSION").strip()
