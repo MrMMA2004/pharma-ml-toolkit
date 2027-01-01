@@ -182,8 +182,7 @@ import hashlib
 import json
 import os
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
-from dataclasses import field as dataclass_field
+from dataclasses import dataclass, field as dataclass_field
 from typing import Any
 
 import numpy as np
@@ -192,9 +191,9 @@ import pandas as pd
 from pharmaml.chem._feature_vocab import (
     _D3D_FAMILY_COLUMNS,
     _FAMILY_BITS,
-    DEFAULT_FEATURE_FAMILIES,
     ATOMPAIR_BITS,
     AVALON_BITS,
+    DEFAULT_FEATURE_FAMILIES,
     D3D_DESCRIPTOR_COUNT,
     ECFP3_BITS,
     ECFP3_RADIUS,
@@ -234,6 +233,7 @@ __all__ = [
     "ATOMPAIR_BITS",
     "AVALON_BITS",
     "D3D_DESCRIPTOR_COUNT",
+    "DEFAULT_FEATURE_FAMILIES",
     "ECFP3_BITS",
     "ECFP3_RADIUS",
     "ECFP_BITS",
@@ -242,7 +242,9 @@ __all__ = [
     "FAMILY_PREFIXES",
     "FCFP_BITS",
     "FEATURE_FAMILIES",
-    "DEFAULT_FEATURE_FAMILIES",
+    "FeatureConfig",
+    "FeatureReport",
+    "FeatureSelection",
     "LAYERED_BITS",
     "MACCS_BITS",
     "MORGAN_BITS",
@@ -251,16 +253,13 @@ __all__ = [
     "RDKIT_FP_BITS",
     "RISM_DESCRIPTOR_COUNT",
     "TOPOLOGICAL_BITS",
-    "FeatureConfig",
-    "FeatureReport",
-    "FeatureSelection",
     "VarianceFilterResult",
     "compute_feature_frame",
     "descriptor_catalog",
-    "mordred_3d_descriptor_names",
     "family_estimate",
     "family_of_column",
     "filter_low_variance",
+    "mordred_3d_descriptor_names",
     "rank_features",
     "select_top_features",
     "selection_metadata",
