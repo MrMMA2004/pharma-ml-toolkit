@@ -197,14 +197,39 @@ def test_model_artifact_imports_and_predicts_with_multiresponse_contract(client)
         assert got == pytest.approx(want, abs=1e-12)
 
 
-def test_multiresponse_models_survive_backend_restart(tmp_path: Path):
+def test_imported_multiresponse_model_survives_backend_restart(tmp_path: Path):
     data_dir = tmp_path / "durable-studio"
     with TestClient(
         create_app(token=TOKEN, data_dir=data_dir),
         base_url="http://127.0.0.1",
     ) as first:
         dataset_id = _upload(first, _csv_bytes())
-        model_id = _train(first, dataset_id)
+        trained_id = _train(first, dataset_id)
+        artifact_response = first.post(
+            "/api/v1/artifacts/model",
+            headers=HEADERS,
+            json={"model_id": trained_id, "filename": "durable-multiresponse"},
+        )
+        assert artifact_response.status_code == 200, artifact_response.text
+        artifact = artifact_response.json()["artifact"]
+        bundle = first.get(
+            f"/api/v1/artifacts/{artifact['artifact_id']}/download",
+            headers=HEADERS,
+        )
+        assert bundle.status_code == 200, bundle.text
+        imported = first.post(
+            "/api/v1/ml/import",
+            headers=HEADERS,
+            files={
+                "file": (
+                    "durable-multiresponse.joblib",
+                    bundle.content,
+                    "application/octet-stream",
+                )
+            },
+        )
+        assert imported.status_code == 200, imported.text
+        model_id = imported.json()["model"]["model_id"]
         before = first.post(
             PREDICT,
             headers=HEADERS,
@@ -220,6 +245,7 @@ def test_multiresponse_models_survive_backend_restart(tmp_path: Path):
         assert registry.status_code == 200
         model_ids = [item["model_id"] for item in registry.json()["models"]]
         assert model_id in model_ids
+        assert trained_id in model_ids
 
         after = reopened.post(
             PREDICT,
@@ -228,5 +254,6 @@ def test_multiresponse_models_survive_backend_restart(tmp_path: Path):
         )
         assert after.status_code == 200, after.text
         assert after.json()["target_names"] == before.json()["target_names"]
+        assert after.json()["target_units"] == before.json()["target_units"]
         for got, want in zip(after.json()["predictions"], before.json()["predictions"]):
             assert got == pytest.approx(want, abs=1e-12)
