@@ -1286,6 +1286,14 @@ async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirect
   await registry.waitFor({ state: "visible", timeout: 60_000 });
   const originalRow = registry.getByLabel("trained model " + originalModelId);
   await originalRow.waitFor({ state: "visible", timeout: 60_000 });
+  await originalRow.click({ timeout: 30_000 });
+  const configuration = registry.getByLabel(/configuration/i);
+  await configuration.waitFor({ state: "visible", timeout: 30_000 });
+  const featureText = (await configuration.locator("p").last().textContent()) ?? "";
+  const featureNames = featureText.split("·").map((name) => name.trim()).filter(Boolean);
+  if (featureNames.length < 3) {
+    throw new Error("The trained autoencoder registry detail did not expose its feature contract.");
+  }
 
   // Export through the native Windows Save dialog and verify the bytes read back.
   const bundlePath = path.join(outputDirectory, "pharmaml-autoencoder-reuse.joblib");
@@ -1310,30 +1318,41 @@ async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirect
     throw new Error("The autoencoder export digest differs from the installed registry's verified digest.");
   }
 
-  // Create a genuinely new dataset with the same feature names in reverse
-  // order. The imported autoencoder must realign by feature name, not position.
+  // Create a genuinely new dataset with the exact trained feature set in
+  // reverse order. Keep non-feature/target columns trailing so any importer
+  // target convention remains stable while the model must realign by name.
   const sourcePath = path.join(outputDirectory, trainingDatasetName);
   const sourceCsv = await readFile(sourcePath, "utf8");
   const sourceLines = sourceCsv.trim().split(/\r?\n/);
   const sourceHeaders = (sourceLines[0] ?? "").split(",");
   if (sourceHeaders.length < 3 || sourceLines.length !== 25) {
-    throw new Error("The autoencoder training fixture must contain eight columns and 24 data rows.");
+    throw new Error("The autoencoder training fixture must contain at least three columns and 24 data rows.");
   }
+  const sourceIndex = new Map(sourceHeaders.map((name, index) => [name, index]));
+  const missingFeatures = featureNames.filter((name) => !sourceIndex.has(name));
+  if (missingFeatures.length > 0) {
+    throw new Error("The trained autoencoder feature contract is not present in its source CSV: " + missingFeatures.join(", "));
+  }
+  const featureSet = new Set(featureNames);
+  const nonFeatureHeaders = sourceHeaders.filter((name) => !featureSet.has(name));
+  const newHeaders = featureNames.slice().reverse().concat(nonFeatureHeaders);
+  const columnOrder = newHeaders.map((name) => sourceIndex.get(name));
   const newDatasetName = "pharmaml-autoencoder-reordered.csv";
   const newDatasetPath = path.join(outputDirectory, newDatasetName);
-  const reorderedLines = [sourceHeaders.slice().reverse().join(",")];
+  const reorderedLines = [newHeaders.join(",")];
   for (let rowIndex = 1; rowIndex < sourceLines.length; rowIndex += 1) {
     const values = sourceLines[rowIndex].split(",");
     if (values.length !== sourceHeaders.length) {
       throw new Error("The autoencoder reuse fixture contains a ragged CSV row.");
     }
-    const shifted = values.map((value, columnIndex) => {
+    const shifted = columnOrder.map((sourceColumn, newColumn) => {
+      const value = values[sourceColumn];
       const number = Number(value);
       return Number.isFinite(number)
-        ? String(number + (rowIndex * (columnIndex + 1) * 0.001))
+        ? String(number + (rowIndex * (newColumn + 1) * 0.001))
         : value;
     });
-    reorderedLines.push(shifted.reverse().join(","));
+    reorderedLines.push(shifted.join(","));
   }
   await writeFile(newDatasetPath, reorderedLines.join("\n") + "\n", "utf8");
 
@@ -1401,6 +1420,8 @@ async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirect
     new_dataset_id: newDatasetId,
     new_dataset_file: newDatasetName,
     feature_order_reversed: true,
+    model_feature_count: featureNames.length,
+    model_features: featureNames,
     native_save_dialog: saveEvidence,
     artifact_path: bundlePath,
     artifact_size_bytes: bundleStats.size,
