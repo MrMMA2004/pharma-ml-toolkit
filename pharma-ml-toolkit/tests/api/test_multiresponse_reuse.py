@@ -116,7 +116,7 @@ def test_dataset_prediction_validates_source_and_uses_feature_contract(client):
         files={
             "file": (
                 "incompatible.csv",
-                b"a,b,y\\n0.1,0.2,0.3\\n0.4,0.5,0.6\\n",
+                b"a,b,y\n0.1,0.2,0.3\n0.4,0.5,0.6\n",
                 "text/csv",
             )
         },
