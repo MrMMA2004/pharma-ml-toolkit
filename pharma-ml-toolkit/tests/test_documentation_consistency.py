@@ -126,13 +126,17 @@ class TestDeliverableSet:
 
 class TestGeneratedEvidenceWorkflow:
     def test_architecture_metrics_are_regenerated_in_reviewable_format(self):
-        workflow = (
-            ROOT / ".github" / "workflows" / "refresh-derived-evidence.yml"
-        ).read_text(encoding="utf-8")
-        assert (
-            "python tools/architecture_metrics.py --pretty "
-            "docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json"
-        ) in workflow
+        workflow_paths = (
+            ROOT / ".github" / "workflows" / "ci.yml",
+            ROOT / ".github" / "workflows" / "refresh-derived-evidence.yml",
+            ROOT / ".github" / "workflows" / "windows-release.yml",
+        )
+        for workflow_path in workflow_paths:
+            workflow = workflow_path.read_text(encoding="utf-8")
+            assert (
+                "python tools/architecture_metrics.py --pretty "
+                "docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json"
+            ) in workflow, f"{workflow_path.name} must preserve readable architecture evidence"
 
 
 class TestLedgerAgreement:
