@@ -129,14 +129,21 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
     expect(onStageChange).toHaveBeenCalledWith("third");
   });
 
-  it("uses Mineral semantic status tokens and exposes each status to assistive technology", () => {
+  it("uses Mineral semantic status tokens and exposes each status as an accessible description", () => {
     renderShell({
       stageStatus: { first: "done", second: "in-progress", third: "todo" },
     });
 
-    const completed = screen.getByRole("button", { name: "1 · Import Data done" });
-    const running = screen.getByRole("button", { name: "2 · Inspect in progress" });
-    const pending = screen.getByRole("button", { name: "3 · Fit/Simulate not started" });
+    const completed = screen.getByRole("button", { name: "1 · Import Data" });
+    const running = screen.getByRole("button", { name: "2 · Inspect" });
+    const pending = screen.getByRole("button", { name: "3 · Fit/Simulate" });
+
+    expect(completed).toHaveAttribute("aria-describedby", "pkpd-first-nav-status");
+    expect(running).toHaveAttribute("aria-describedby", "pkpd-second-nav-status");
+    expect(pending).toHaveAttribute("aria-describedby", "pkpd-third-nav-status");
+    expect(document.getElementById("pkpd-first-nav-status")).toHaveTextContent("done");
+    expect(document.getElementById("pkpd-second-nav-status")).toHaveTextContent("in progress");
+    expect(document.getElementById("pkpd-third-nav-status")).toHaveTextContent("not started");
 
     expect(completed.querySelector('[data-stage-status="done"]')).toHaveClass(
       "text-[var(--color-status-success)]",
