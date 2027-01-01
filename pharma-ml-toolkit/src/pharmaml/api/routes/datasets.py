@@ -24,7 +24,7 @@ import json
 import tempfile
 from math import ceil
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import pandas as pd
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
