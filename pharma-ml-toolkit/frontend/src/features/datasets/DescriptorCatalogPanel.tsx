@@ -45,16 +45,16 @@ export interface DescriptorCatalogPanelProps {
   /** Apply selected exact RDKit descriptor IDs to the quick-compute lane. */
   readonly onApplyColumns: (ids: readonly string[]) => void;
   /** Apply fingerprint catalog entries through the existing registration routes. */
-  readonly onApplyCatalogFeatures: (entries: readonly SelectedCatalogEntry[]) => void;
+  readonly onApplyCatalogFeatures?: (entries: readonly SelectedCatalogEntry[]) => void;
   /** Fingerprint catalog Apply requires a registered dataset and a selected SMILES column. */
-  readonly catalogApplyReady: boolean;
+  readonly catalogApplyReady?: boolean;
 }
 
 export function DescriptorCatalogPanel({
   nRows,
   onApplyColumns,
-  onApplyCatalogFeatures,
-  catalogApplyReady,
+  onApplyCatalogFeatures = () => undefined,
+  catalogApplyReady = false,
 }: DescriptorCatalogPanelProps) {
   // (part27 Phase 6, r540) the delegated lane component binds the
   // stage's own ``datasetsDescriptorGeneration`` branch itself — the
