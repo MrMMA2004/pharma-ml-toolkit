@@ -59,7 +59,10 @@ nothing here reimplements an algorithm.
 
 from __future__ import annotations
 
+import hashlib
 import inspect
+import json
+import os
 import time
 import uuid
 from typing import Any
@@ -67,7 +70,8 @@ from typing import Any
 import numpy as np
 
 from pharmaml.application.descriptors import UseCaseCancelled
-from pharmaml.exceptions import DataValidationError
+from pharmaml.exceptions import DataValidationError, PersistenceError
+from pharmaml.logger import get_logger
 from pharmaml.ml.autoencoder import TabularAutoencoder
 from pharmaml.ml.cnn import (
     SequenceCNNClassifier,
@@ -89,6 +93,8 @@ from pharmaml.ml.transformer import (
 )
 from pharmaml.runtime.events import EventType
 from pharmaml.runtime.stores import TrainedModelRecord, json_safe
+
+_LOG = get_logger(__name__)
 
 __all__ = [
     "HYPERPARAM_SPEC",
@@ -364,29 +370,41 @@ def tune_tabular_network(
     manager=None,
     job_id: str | None = None,
     cancel_event=None,
+    checkpoint_dir: str | os.PathLike[str] | None = None,
+    checkpoint_every: int = 1,
+    checkpoint_resume: bool = True,
+    source_dataset_sha256: str | None = None,
 ) -> dict:
-    """DL-1 — the search body: trials through the REAL TPE engine
-    (moved verbatim from the route's ``_dl_tune_body``;
-    behavior-identical).
+    """Run tabular DL HPO with exact, checkpoint-backed trial recovery.
 
-    Each candidate is fitted on the seeded training partition and scored
-    on the objective-validation partition (accuracy for classifiers,
-    R² for regressors), with the score negated inside HPOStudy. The
-    best score is a hyperparameter-selection score, not an unbiased
-    estimate of final generalization: repeated trials select against
-    that same holdout. The winner is then refit on the full dataset.
-    Because those validation rows are now part of the final fit input,
-    the refitted estimator must NOT be rescored on them. Independent
-    performance assessment requires an untouched external test set or
-    a properly nested validation design. Cancellation lands between
-    trials; the model still registers through the shared store.
+    The seeded 80/20 objective holdout is deliberately unchanged.  Its
+    repeatedly queried score is a hyperparameter-selection score, not an
+    unbiased generalization estimate.  The selected estimator is refit on
+    all source rows only after the search finishes.
+
+    Checkpoints persist the complete HPOStudy state (trial history and
+    sampler RNG state) at completed-trial boundaries.  The deterministic
+    checkpoint identity covers the dataset content, source dataset ID,
+    seeded split, network/base parameters, search space, sampler, seed,
+    objective direction and trial budget.  The operation envelope also
+    fingerprints this application module, so changed implementation code
+    is never silently resumed.
     """
     if cancel_event is not None and cancel_event.is_set():
         raise UseCaseCancelled("Cancelled before the search stage.")
+    if (
+        not isinstance(checkpoint_every, int)
+        or isinstance(checkpoint_every, bool)
+        or checkpoint_every < 1
+    ):
+        raise ValueError(
+            f"checkpoint_every must be a positive int, got {checkpoint_every!r}"
+        )
+
     cls, task = NETWORKS[network_name]
     base = resolve_hyperparams(hyperparams, network_name)
 
-    # the seeded objective carve (train on one side, score on the other)
+    # The seeded objective carve remains a single, fixed 80/20 partition.
     rng = np.random.default_rng(seed)
     n = len(dataset_X)
     if n < MIN_TUNE_ROWS:
@@ -406,23 +424,381 @@ def tune_tabular_network(
     def objective(params) -> float:
         estimator = cls(**{**base, **dict(params)})
         estimator.fit(X_train, y_train)
+        # HPOStudy minimizes. Keep the public metric direction explicit:
+        # estimator.score is larger-is-better, so negate only internally.
         return -float(estimator.score(X_val, y_val))
+
+    def _table_fingerprint(table: Any) -> str:
+        """Hash pandas values/index without lossy float-to-JSON rounding."""
+        if hasattr(table, "columns") or hasattr(table, "index") and hasattr(table, "dtype"):
+            import pandas as pd
+
+            hashes = pd.util.hash_pandas_object(
+                table, index=True, categorize=True
+            ).to_numpy(dtype=np.uint64, copy=False)
+            metadata = {
+                "kind": type(table).__name__,
+                "columns": [str(value) for value in getattr(table, "columns", [])],
+                "dtypes": (
+                    [str(value) for value in table.dtypes]
+                    if hasattr(table, "dtypes")
+                    else str(getattr(table, "dtype", ""))
+                ),
+                "name": str(getattr(table, "name", "")),
+                "shape": list(getattr(table, "shape", (len(table),))),
+            }
+            payload = hashes.tobytes()
+        else:
+            array = np.asarray(table)
+            metadata = {"dtype": str(array.dtype), "shape": list(array.shape)}
+            if array.dtype.hasobject:
+                payload = json.dumps(
+                    array.tolist(), sort_keys=True, separators=(",", ":"),
+                    default=str, allow_nan=True,
+                ).encode("utf-8")
+            else:
+                payload = np.ascontiguousarray(array).tobytes()
+        digest = hashlib.sha256()
+        digest.update(
+            json.dumps(metadata, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        )
+        digest.update(b"\\0")
+        digest.update(payload)
+        return digest.hexdigest()
+
+    dataset_fp = hashlib.sha256(
+        (
+            _table_fingerprint(dataset_X)
+            + ":"
+            + _table_fingerprint(dataset_y)
+        ).encode("ascii")
+    ).hexdigest()
+    split_blob = json.dumps(
+        {"train": train_idx.tolist(), "validation": val_idx.tolist()},
+        sort_keys=True, separators=(",", ":"),
+    )
+    split_fp = hashlib.sha256(split_blob.encode("utf-8")).hexdigest()
+
+    space_definition: list[dict[str, Any]] = []
+    for name, spec in space.specs.items():
+        item: dict[str, Any] = {"name": name, "kind": type(spec).__name__}
+        for attribute in ("low", "high", "log", "choices"):
+            if hasattr(spec, attribute):
+                value = getattr(spec, attribute)
+                item[attribute] = list(value) if attribute == "choices" else value
+        space_definition.append(item)
+    config = {
+        "dataset_id": dataset_id,
+        "dataset_fp": dataset_fp,
+        "network": network_name,
+        "task": task,
+        "base_hyperparams": base,
+        "search_space": space_definition,
+        "n_trials": int(n_trials),
+        "sampler": sampler,
+        "seed": int(seed),
+        "objective": "estimator.score",
+        "metric_direction": "maximize",
+        "study_direction": "minimize",
+        "objective_split": {
+            "strategy": "seeded_random_holdout",
+            "fingerprint": split_fp,
+            "training_rows": len(train_idx),
+            "validation_rows": len(val_idx),
+        },
+    }
+    config_fp = hashlib.sha256(
+        json.dumps(
+            config, sort_keys=True, separators=(",", ":"), default=str,
+            allow_nan=True,
+        ).encode("utf-8")
+    ).hexdigest()
 
     study = HPOStudy(
         objective=objective, space=space, sampler=sampler, seed=seed
     )
-    completed = 0
+
+    def _partial_tune_result() -> dict[str, Any] | None:
+        """Expose completed selection trials without claiming a trained model."""
+        if not study.trials:
+            return None
+        best_trial = study.best()
+        if best_trial.value is None:
+            return None
+        return {
+            "partial": True,
+            "tune": {
+                "best_params": dict(best_trial.params),
+                "best_score": -float(best_trial.value),
+                "n_trials": len(study.trials),
+                "task": task,
+                "trials": [
+                    {
+                        "number": trial.number,
+                        "params": dict(trial.params),
+                        "value": trial.value,
+                        "duration": trial_durations.get(trial.number),
+                    }
+                    for trial in study.trials
+                ],
+                "score_role": "hyperparameter_selection",
+                "objective_split": {
+                    "strategy": "seeded_random_holdout",
+                    "training_rows": len(train_idx),
+                    "validation_rows": len(val_idx),
+                    "fingerprint": split_fp,
+                },
+                "hpo_report": _build_hpo_report(
+                    best_params=dict(best_trial.params),
+                    best_score=-float(best_trial.value),
+                    completed_trials=len(study.trials),
+                ),
+                "sampler": sampler,
+                "seed": seed,
+                "searched": {
+                    name: dict(spec)
+                    for name, spec in (search_echo or {}).items()
+                },
+            },
+        }
+
     trial_durations: dict[int, float] = {}
-    for _ in range(n_trials):
+    completed = 0
+    checkpoint_store = None
+    operation_spec = None
+    current_implementation_fp = None
+    checkpoint_identity = None
+    resumed_trials = 0
+
+    def _build_hpo_report(
+        *,
+        best_params: dict[str, Any],
+        best_score: float,
+        completed_trials: int,
+    ) -> dict[str, Any]:
+        """Build the versioned HPO envelope without exposing row indices."""
+        feature_names = [str(name) for name in dataset_X.columns]
+        feature_order_fp = hashlib.sha256(
+            json.dumps(
+                feature_names, ensure_ascii=False, separators=(",", ":")
+            ).encode("utf-8")
+        ).hexdigest()
+        return {
+            "schema": "pharmaml-hpo-report/1",
+            "workflow_family": "tabular_dl",
+            "search_algorithm": sampler,
+            "objective_name": "estimator.score",
+            "metric_direction": "maximize",
+            "internal_objective_direction": "minimize",
+            "trial_value_direction": "minimize",
+            "score_role": "hyperparameter_selection",
+            "protocol": {
+                "kind": "objective_holdout",
+                "strategy": "seeded_random_holdout",
+                "training_rows": len(train_idx),
+                "validation_rows": len(val_idx),
+                "fold_count": None,
+                "split_sha256": split_fp,
+            },
+            "trial_counts": {
+                "requested": int(n_trials),
+                "completed": int(completed_trials),
+                "failed": None,
+                "pruned": None,
+            },
+            "best": {
+                "params": dict(best_params),
+                "score": float(best_score),
+            },
+            "search_space": {
+                name: dict(spec) for name, spec in (search_echo or {}).items()
+            },
+            "seed": int(seed),
+            "resume": {
+                "exact_checkpoint_resume": checkpoint_store is not None,
+                "checkpoint_configured": checkpoint_store is not None,
+                "resumed_trials": int(resumed_trials),
+                "checkpoint_identity_sha256": checkpoint_identity,
+            },
+            "provenance": {
+                "source_dataset_sha256": source_dataset_sha256,
+                "dataset_content_sha256": dataset_fp,
+                "feature_order_sha256": feature_order_fp,
+                "split_sha256": split_fp,
+                "configuration_sha256": config_fp,
+                "implementation_sha256": current_implementation_fp,
+            },
+            "limitations": [
+                "The objective holdout is repeatedly queried during hyperparameter selection.",
+                "This selection score is not an unbiased generalization estimate and is not directly comparable to cross-validation scores.",
+                "The winning estimator is refit on all source rows; no post-refit score on this holdout is reported.",
+            ],
+        }
+
+    try:
+        from pharmaml.utils.checkpoint_schema import (
+            OperationSpec,
+            implementation_fingerprint,
+            validate_checkpoint,
+        )
+        from pharmaml.utils.checkpoints import (
+            CheckpointManager,
+            default_directory,
+        )
+
+        implementation_module = inspect.getmodule(tune_tabular_network)
+        current_implementation_fp = implementation_fingerprint(
+            implementation_module
+        )
+        checkpoint_identity = hashlib.sha256(
+            f"{config_fp}:{current_implementation_fp}".encode("ascii")
+        ).hexdigest()
+        checkpoint_home = (
+            os.path.join(os.fspath(checkpoint_dir), checkpoint_identity[:24])
+            if checkpoint_dir is not None
+            else default_directory(f"dl-hpo-{checkpoint_identity[:24]}")
+        )
+        checkpoint_store = CheckpointManager(
+            checkpoint_home, name="dl-hpo-study"
+        )
+        operation_spec = OperationSpec(
+            operation_type="deep_learning_hpo",
+            operation_id=checkpoint_identity,
+        )
+    except (ImportError, OSError, ValueError, TypeError, PersistenceError) as exc:
+        _LOG.warning(
+            "DL HPO checkpointing is unavailable; running without resume: %s",
+            exc,
+        )
+        checkpoint_store = None
+        operation_spec = None
+
+    if checkpoint_store is not None and not checkpoint_resume:
+        # An explicit fresh-run request must not leave an older, higher-step
+        # checkpoint ahead of the newly written trial prefix.
+        checkpoint_store.clear()
+
+    if checkpoint_store is not None and checkpoint_resume:
+        try:
+            latest = checkpoint_store.latest()
+        except OSError as exc:
+            latest = None
+            _LOG.warning("DL HPO checkpoint scan failed; starting fresh: %s", exc)
+        if latest is not None:
+            validation = validate_checkpoint(
+                latest.path, manager_name=checkpoint_store.name
+            )
+            state = latest.state
+            envelope = validation.envelope or {}
+            envelope_operation = envelope.get("operation", {})
+            identity_matches = (
+                validation.ok
+                and envelope_operation.get("type") == "deep_learning_hpo"
+                and envelope_operation.get("id") == checkpoint_identity
+                and envelope.get("implementation_fingerprint")
+                == current_implementation_fp
+                and state.get("config_fp") == config_fp
+                and state.get("implementation_fp") == current_implementation_fp
+                and state.get("dataset_fp") == dataset_fp
+                and state.get("split_fp") == split_fp
+                and state.get("n_trials") == int(n_trials)
+                and latest.total == int(n_trials)
+            )
+            if identity_matches:
+                try:
+                    study.restore_state(state["study_state"])
+                    restored = len(study.trials)
+                    if (
+                        restored != latest.step
+                        or restored > n_trials
+                        or [trial.number for trial in study.trials]
+                        != list(range(restored))
+                        or any(trial.state != "COMPLETE" for trial in study.trials)
+                    ):
+                        raise ValueError(
+                            "checkpoint step/history/state is not a completed "
+                            "contiguous trial prefix"
+                        )
+                    durations = state.get("trial_durations", {})
+                    trial_durations = {
+                        int(number): float(duration)
+                        for number, duration in durations.items()
+                    }
+                    completed = restored
+                    resumed_trials = restored
+                except (AttributeError, KeyError, TypeError, ValueError, OverflowError) as exc:
+                    _LOG.warning(
+                        "DL HPO checkpoint state is malformed; starting fresh: %s",
+                        exc,
+                    )
+                    study = HPOStudy(
+                        objective=objective, space=space,
+                        sampler=sampler, seed=seed,
+                    )
+                    trial_durations = {}
+                    completed = 0
+                    checkpoint_store.clear()
+            else:
+                _LOG.warning(
+                    "DL HPO checkpoint at %s does not match this dataset, "
+                    "configuration, operation or implementation; starting fresh",
+                    latest.path,
+                )
+                checkpoint_store.clear()
+
+    if manager is not None and job_id is not None and completed:
+        manager.report_progress(
+            job_id,
+            min(90, int(100.0 * completed / n_trials)),
+            f"resumed {completed}/{n_trials} completed HPO trials",
+            event=EventType.TRAINING_PROGRESS,
+        )
+
+    for _ in range(completed, n_trials):
         if cancel_event is not None and cancel_event.is_set():
             raise UseCaseCancelled(
-                f"Cancelled between trials (after {completed} of {n_trials})"
+                f"Cancelled between trials (after {completed} of {n_trials})",
+                partial_results=_partial_tune_result(),
             )
         trial_started = time.perf_counter()
         study.run(1)
         completed += 1
         if study.trials:
-            trial_durations[study.trials[-1].number] = time.perf_counter() - trial_started
+            trial_durations[study.trials[-1].number] = (
+                time.perf_counter() - trial_started
+            )
+        if (
+            checkpoint_store is not None
+            and operation_spec is not None
+            and (
+                completed % checkpoint_every == 0
+                or completed == n_trials
+            )
+        ):
+            try:
+                checkpoint_store.save(
+                    step=completed,
+                    total=n_trials,
+                    state={
+                        "config_fp": config_fp,
+                        "implementation_fp": current_implementation_fp,
+                        "dataset_fp": dataset_fp,
+                        "split_fp": split_fp,
+                        "n_trials": int(n_trials),
+                        "study_state": study.capture_state(),
+                        "trial_durations": {
+                            str(number): duration
+                            for number, duration in trial_durations.items()
+                        },
+                    },
+                    note=f"DL HPO {completed}/{n_trials} trials",
+                    operation=operation_spec,
+                )
+            except (OSError, TypeError, ValueError, PersistenceError) as exc:
+                _LOG.warning(
+                    "DL HPO checkpoint save failed at %d/%d; continuing: %s",
+                    completed, n_trials, exc,
+                )
         if manager is not None and job_id is not None:
             manager.report_progress(
                 job_id,
@@ -430,12 +806,18 @@ def tune_tabular_network(
                 f"trial {completed}/{n_trials}",
                 event=EventType.TRAINING_PROGRESS,
             )
-    if not study.trials:
-        raise RuntimeError(  # pragma: no cover - n_trials >= 1 always
-            "the search produced no trials"
+
+    # A stop requested after the final trial still prevents the expensive
+    # winner refit.  The complete study remains checkpointed for the retry.
+    if cancel_event is not None and cancel_event.is_set():
+        raise UseCaseCancelled(
+            f"Cancelled after {completed} of {n_trials} trials, before refit.",
+            partial_results=_partial_tune_result(),
         )
+    if not study.trials:
+        raise RuntimeError("the search produced no trials")
     best = study.best()
-    if best.value is None:  # pragma: no cover - objective always returns
+    if best.value is None:
         raise RuntimeError("the search produced no completed trial")
     best_params = {**base, **dict(best.params)}
     if manager is not None and job_id is not None:
@@ -443,8 +825,8 @@ def tune_tabular_network(
             job_id, 95, "refitting the best configuration on the full data"
         )
 
-    # the winner refit on the FULL data — the same fit + telemetry path
-    # the fixed-config lane rides (per-epoch events included)
+    # The winning estimator is refit on the complete dataset only once the
+    # selection study has finished; do not re-score the reused holdout.
     estimator = cls(**best_params)
     on_epoch = training_progress_hook(bus, manager, job_id)
     started = time.monotonic()
@@ -460,7 +842,7 @@ def tune_tabular_network(
         features=[str(c) for c in dataset_X.columns],
         n_train_rows=len(dataset_X),
         best_params={"network": network_name, **best_params},
-        cv_scores=None,  # no CV in this path — honest, not faked
+        cv_scores=None,
         cv_mean=None,
         cv_std=None,
         fit_seconds=fit_seconds,
@@ -469,9 +851,6 @@ def tune_tabular_network(
     view = record.view()
     view["engine"] = "torch"
     view["predict_url"] = "/api/v1/ml/predict"
-    # The final full-data refit carries the same training summary/history
-    # contract as a fixed-configuration fit; the tune score remains
-    # explicitly a hyperparameter-selection score, not a test metric.
     _attach_training_summary(view, estimator)
 
     return {
@@ -479,22 +858,28 @@ def tune_tabular_network(
         "tune": {
             "best_params": dict(best.params),
             "best_score": -float(best.value),
+            "hpo_report": _build_hpo_report(
+                best_params=dict(best.params),
+                best_score=-float(best.value),
+                completed_trials=completed,
+            ),
             "n_trials": completed,
             "task": task,
             "trials": [
                 {
-                    "number": t.number,
-                    "params": dict(t.params),
-                    "value": t.value,
-                    "duration": trial_durations.get(t.number),
+                    "number": trial.number,
+                    "params": dict(trial.params),
+                    "value": trial.value,
+                    "duration": trial_durations.get(trial.number),
                 }
-                for t in study.trials
+                for trial in study.trials
             ],
             "score_role": "hyperparameter_selection",
             "objective_split": {
                 "strategy": "seeded_random_holdout",
                 "training_rows": len(train_idx),
                 "validation_rows": len(val_idx),
+                "fingerprint": split_fp,
             },
             "sampler": sampler,
             "seed": seed,
@@ -504,8 +889,6 @@ def tune_tabular_network(
             },
         },
     }
-
-
 
 
 # -- fold-isolated tabular Torch cross-validation ------------------------------

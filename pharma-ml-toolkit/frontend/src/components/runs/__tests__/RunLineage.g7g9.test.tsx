@@ -59,6 +59,8 @@ const SUMMARY: RunSummary = {
   task: "classification",
   metric: 0.9123,
   cv_folds: 5,
+  selection_score: null,
+  score_role: null,
   random_seed: 42,
   created_at: "2025-06-01T10:00:00+00:00",
   started_at: "2025-06-01T10:00:01+00:00",
@@ -98,6 +100,7 @@ const FULL_RUN: ExperimentRun = {
     requested: { C: 0.5 },
     tuned: true,
     best_params: { C: 0.5 },
+    hpo_report: null,
   },
   cross_validation: {
     cv_folds: 5,
@@ -111,6 +114,10 @@ const FULL_RUN: ExperimentRun = {
     cv_mean: 0.9123,
     cv_std: 0.0141,
     primary_metric: "roc_auc_ovo (balanced_accuracy without predict_proba)",
+    selection_score: null,
+    score_role: null,
+    metric_name: null,
+    metric_direction: null,
   },
   model_artifact: null,
   environment: {

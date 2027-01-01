@@ -77,6 +77,7 @@ import {
   type TrainedModelView,
 } from "@/services/ml/client";
 import { type JobView, parseJobView } from "@/services/jobs/types";
+import { parseHPOReport, type HPOReport } from "@/services/runs/types";
 import type { components } from "@/types/api.d";
 
 type DLTrainRequest = components["schemas"]["DLTrainRequest"];
@@ -1552,6 +1553,7 @@ export function parseDLTuneReport(
   const strategy = split["strategy"];
   const trainingRows = split["training_rows"];
   const validationRows = split["validation_rows"];
+  const splitFingerprint = split["fingerprint"];
   if (
     strategy !== "seeded_random_holdout" ||
     typeof trainingRows !== "number" ||
@@ -1559,7 +1561,9 @@ export function parseDLTuneReport(
     trainingRows < 1 ||
     typeof validationRows !== "number" ||
     !Number.isInteger(validationRows) ||
-    validationRows < 2
+    validationRows < 2 ||
+    typeof splitFingerprint !== "string" ||
+    !/^[a-f0-9]{64}$/.test(splitFingerprint)
   ) {
     throw new Error(
       `${what}: objective_split must contain a supported strategy and ` +
@@ -1601,9 +1605,14 @@ export function parseDLTuneReport(
   if (typeof searched !== "object" || searched === null) {
     throw new Error(`${what}: searched is not an object`);
   }
+  const hpoReport = parseHPOReport(r["hpo_report"], `${what} hpo_report`);
+  if (hpoReport === null) {
+    throw new Error(`${what}: tuned DL result is missing its HPO report`);
+  }
   return {
     best_params: bestParams as Record<string, unknown>,
     best_score: bestScore,
+    hpo_report: hpoReport as HPOReport,
     n_trials: nTrials,
     task,
     trials,
@@ -1612,6 +1621,7 @@ export function parseDLTuneReport(
       strategy,
       training_rows: trainingRows,
       validation_rows: validationRows,
+      fingerprint: splitFingerprint,
     },
     sampler,
     seed,

@@ -112,12 +112,23 @@ class JobRecord:
             "configuration": self.configuration,
             "cancellation": self.cancellation,
             "result_evicted": self.result_evicted,
+            "partial_result_ready": (
+                self.state is JobState.CANCELLED
+                and self.result is not None
+                and not self.result_evicted
+            ),
             "error": self.error,
         }
 
 
 class CancelledJob(Exception):
-    """Raised inside a job body after it observes the cancel flag."""
+    """Cooperative job cancellation with optional completed partial work."""
+
+    def __init__(
+        self, message: str = "Job cancelled.", *, partial_results: Any = None
+    ) -> None:
+        super().__init__(message)
+        self.partial_results = partial_results
 
 
 @dataclass
@@ -497,6 +508,8 @@ class JobManager:
                 self._bus.publish(EventType.RESULT_READY, {}, job_id=job_id)
                 return result
             except CancelledJob as exc:
+                partial_result = exc.partial_results
+                partial_bytes = _estimate_result_bytes(partial_result)
                 with self._lock:
                     already_cancelled = record.state is JobState.CANCELLED
                     if not already_cancelled:
@@ -504,6 +517,10 @@ class JobManager:
                         record.completed_at = _now_iso()
                         record.stage = "cancelled"
                         record.error = str(exc) or "Cancelled."
+                        if partial_result is not None:
+                            record.result = partial_result
+                            handle.result_bytes = partial_bytes
+                            self._retained_result_bytes += partial_bytes
                     self._prune_terminal_jobs_locked()
                 if not already_cancelled:
                     self._persist(record)

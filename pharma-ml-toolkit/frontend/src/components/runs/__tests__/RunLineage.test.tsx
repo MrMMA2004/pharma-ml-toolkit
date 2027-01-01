@@ -35,6 +35,8 @@ vi.mock("@/services/runs/client", () => ({
 }));
 
 import { RunLineage } from "@/components/runs/RunLineage";
+import type { HPOReport } from "@/services/runs/types";
+import { en } from "@/services/i18n";
 import type { ExperimentRun, RunSummary } from "@/services/runs/types";
 
 const COMPLETED_SUMMARY: RunSummary = {
@@ -49,6 +51,8 @@ const COMPLETED_SUMMARY: RunSummary = {
   task: "classification",
   metric: 0.9123,
   cv_folds: 5,
+  selection_score: null,
+  score_role: null,
   random_seed: 42,
   created_at: "2025-06-01T10:00:00+00:00",
   started_at: "2025-06-01T10:00:01+00:00",
@@ -100,6 +104,7 @@ const FULL_RUN: ExperimentRun = {
     requested: { C: 0.5 },
     tuned: true,
     best_params: { C: 0.5 },
+    hpo_report: null,
   },
   cross_validation: {
     cv_folds: 5,
@@ -119,6 +124,10 @@ const FULL_RUN: ExperimentRun = {
     cv_mean: 0.9123,
     cv_std: 0.0141,
     primary_metric: "roc_auc_ovo (balanced_accuracy without predict_proba)",
+    selection_score: null,
+    score_role: null,
+    metric_name: null,
+    metric_direction: null,
   },
   model_artifact: {
     model_id: "model-20250601-0001",
@@ -185,6 +194,102 @@ describe("RunLineage (part16 §15.2)", () => {
     expect(
       screen.queryByRole("region", { name: "Dataset lineage" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("renders a DL objective-holdout HPO report without presenting it as CV", async () => {
+    const report: HPOReport = {
+      schema: "pharmaml-hpo-report/1" as const,
+      workflow_family: "tabular_dl",
+      search_algorithm: "random",
+      objective_name: "estimator.score",
+      metric_direction: "maximize",
+      internal_objective_direction: "minimize",
+      trial_value_direction: "minimize",
+      score_role: "hyperparameter_selection",
+      protocol: {
+        kind: "objective_holdout",
+        strategy: "seeded_random_holdout",
+        training_rows: 96,
+        validation_rows: 24,
+        fold_count: null,
+        split_sha256: "s".repeat(64),
+      },
+      trial_counts: { requested: 6, completed: 6, failed: null, pruned: null },
+      best: { params: { learning_rate: 0.2 }, score: 0.83 },
+      search_space: { learning_rate: { low: 0.05, high: 0.5 } },
+      seed: 7,
+      resume: {
+        exact_checkpoint_resume: true,
+        checkpoint_configured: true,
+        resumed_trials: 2,
+        checkpoint_identity_sha256: "c".repeat(64),
+      },
+      provenance: {
+        source_dataset_sha256: "d".repeat(64),
+        dataset_content_sha256: "e".repeat(64),
+        feature_order_sha256: "f".repeat(64),
+        split_sha256: "s".repeat(64),
+        configuration_sha256: "g".repeat(64),
+        implementation_sha256: "i".repeat(64),
+      },
+      limitations: ["Selection score is not an unbiased generalization estimate."],
+    };
+    const summary: RunSummary = {
+      ...COMPLETED_SUMMARY,
+      run_id: "run-dl-hpo",
+      family: "dl.train",
+      model_name: "deep_mlp_classifier",
+      metric: null,
+      cv_folds: null,
+      selection_score: 0.83,
+      score_role: "hyperparameter_selection",
+    };
+    const full: ExperimentRun = {
+      ...FULL_RUN,
+      ...summary,
+      algorithm: { ...FULL_RUN.algorithm, name: "deep_mlp_classifier" },
+      hyperparameters: {
+        ...FULL_RUN.hyperparameters,
+        hpo_report: report,
+      },
+      cross_validation: {
+        ...FULL_RUN.cross_validation,
+        cv_folds: null,
+        n_jobs_requested: null,
+      },
+      evaluation: {
+        ...FULL_RUN.evaluation,
+        cv_scores: null,
+        cv_mean: null,
+        cv_std: null,
+        primary_metric: null,
+        selection_score: 0.83,
+        score_role: "hyperparameter_selection",
+        metric_name: "estimator.score",
+        metric_direction: "maximize",
+      },
+    };
+    runsMocks.list.mockResolvedValue({ runs: [summary], count: 1 });
+    runsMocks.detail.mockResolvedValue(full);
+
+    render(<RunLineage />);
+    await screen.findByText("deep_mlp_classifier");
+    const row = screen.getByText("deep_mlp_classifier").closest("tr");
+    expect(row).not.toBeNull();
+    // CV table remains empty; the selection score never occupies its cell.
+    expect(within(row as HTMLTableRowElement).getByText("—")).toBeInTheDocument();
+    await userEvent.click(row as HTMLTableRowElement);
+
+    const hpo = await screen.findByRole("region", { name: en.runLineage.hpoReportTitle });
+    expect(within(hpo).getByText("objective_holdout · seeded_random_holdout")).toBeInTheDocument();
+    expect(within(hpo).getByText("hyperparameter_selection")).toBeInTheDocument();
+    expect(within(hpo).getByText("0.8300")).toBeInTheDocument();
+    expect(within(hpo).getByText("6 / 6")).toBeInTheDocument();
+    expect(within(hpo).getByText("2")).toBeInTheDocument();
+    const cv = screen.getByRole("region", { name: "Cross-validation" });
+    expect(within(cv).getByText("—")).toBeInTheDocument();
+    const evaluation = screen.getByRole("region", { name: "Evaluation metrics" });
+    expect(within(evaluation).getByText("0.8300")).toBeInTheDocument();
   });
 
   it("shows the honest empty state before any run is recorded", async () => {

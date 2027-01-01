@@ -44,12 +44,18 @@ ProgressReport = Callable[[int, str], None]
 
 
 class UseCaseCancelled(Exception):
-    """Raised when cancellation was requested before/between stages.
+    """Cancellation signal with an optional JSON-safe partial result.
 
-    The API adapter translates this into the infrastructure's
-    ``CancelledJob``; the message carries the stage wording the job
-    history has always shown.
+    The API adapter translates this into runtime CancelledJob, preserving
+    any completed work that the operation's contract permits.
     """
+
+    def __init__(
+        self, message: str = "Use case cancelled.", *,
+        partial_results: object | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.partial_results = partial_results
 
 
 def frame_to_payload(df: pd.DataFrame) -> dict:

@@ -251,6 +251,7 @@ const TUNE_RESULT = {
       strategy: "seeded_random_holdout",
       training_rows: 48,
       validation_rows: 12,
+      fingerprint: "a".repeat(64),
     },
     sampler: "random",
     seed: 0,

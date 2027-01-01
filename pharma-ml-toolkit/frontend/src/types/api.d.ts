@@ -8291,6 +8291,8 @@ export interface components {
          * @description The actual seeded objective split used for HPO candidate ranking.
          */
         DLObjectiveSplitResponse: {
+            /** Fingerprint */
+            fingerprint: string;
             /**
              * Strategy
              * @constant
@@ -8395,6 +8397,7 @@ export interface components {
             };
             /** Best Score */
             best_score: number;
+            hpo_report: components["schemas"]["HPOReportResponse"];
             /** N Trials */
             n_trials: number;
             objective_split: components["schemas"]["DLObjectiveSplitResponse"];
@@ -9906,6 +9909,126 @@ export interface components {
              * @default 1
              */
             scan_step: number;
+        };
+        /** HPOBestResponse */
+        HPOBestResponse: {
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Score */
+            score: number;
+        };
+        /** HPOProtocolResponse */
+        HPOProtocolResponse: {
+            /** Fold Count */
+            fold_count?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "objective_holdout" | "cross_validation";
+            /** Split Sha256 */
+            split_sha256: string;
+            /** Strategy */
+            strategy: string;
+            /** Training Rows */
+            training_rows?: number | null;
+            /** Validation Rows */
+            validation_rows?: number | null;
+        };
+        /** HPOProvenanceResponse */
+        HPOProvenanceResponse: {
+            /** Configuration Sha256 */
+            configuration_sha256: string;
+            /** Dataset Content Sha256 */
+            dataset_content_sha256: string;
+            /** Feature Order Sha256 */
+            feature_order_sha256: string;
+            /** Implementation Sha256 */
+            implementation_sha256: string | null;
+            /** Source Dataset Sha256 */
+            source_dataset_sha256: string | null;
+            /** Split Sha256 */
+            split_sha256: string;
+        };
+        /**
+         * HPOReportResponse
+         * @description Versioned HPO envelope; protocol and score role remain explicit.
+         */
+        HPOReportResponse: {
+            best: components["schemas"]["HPOBestResponse"];
+            /**
+             * Internal Objective Direction
+             * @enum {string}
+             */
+            internal_objective_direction: "maximize" | "minimize";
+            /** Limitations */
+            limitations: string[];
+            /**
+             * Metric Direction
+             * @enum {string}
+             */
+            metric_direction: "maximize" | "minimize";
+            /** Objective Name */
+            objective_name: string;
+            protocol: components["schemas"]["HPOProtocolResponse"];
+            provenance: components["schemas"]["HPOProvenanceResponse"];
+            resume: components["schemas"]["HPOResumeResponse"];
+            /**
+             * Schema
+             * @constant
+             */
+            schema: "pharmaml-hpo-report/1";
+            /**
+             * Score Role
+             * @constant
+             */
+            score_role: "hyperparameter_selection";
+            /**
+             * Search Algorithm
+             * @enum {string}
+             */
+            search_algorithm: "tpe" | "random" | "grid_search_cv";
+            /** Search Space */
+            search_space: {
+                [key: string]: unknown;
+            };
+            /** Seed */
+            seed: number;
+            trial_counts: components["schemas"]["HPOTrialCountsResponse"];
+            /**
+             * Trial Value Direction
+             * @enum {string}
+             */
+            trial_value_direction: "maximize" | "minimize";
+            /**
+             * Workflow Family
+             * @enum {string}
+             */
+            workflow_family: "tabular_dl" | "classical_ml";
+        };
+        /** HPOResumeResponse */
+        HPOResumeResponse: {
+            /** Checkpoint Configured */
+            checkpoint_configured: boolean;
+            /** Checkpoint Identity Sha256 */
+            checkpoint_identity_sha256: string | null;
+            /** Exact Checkpoint Resume */
+            exact_checkpoint_resume: boolean;
+            /** Resumed Trials */
+            resumed_trials: number;
+        };
+        /** HPOTrialCountsResponse */
+        HPOTrialCountsResponse: {
+            /** Completed */
+            completed: number;
+            /** Failed */
+            failed: number | null;
+            /** Pruned */
+            pruned: number | null;
+            /** Requested */
+            requested: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

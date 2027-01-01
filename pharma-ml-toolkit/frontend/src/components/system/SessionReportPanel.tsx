@@ -67,6 +67,8 @@ function buildTables(
         task: run.task,
         primary_metric: run.metric,
         cv_folds: run.cv_folds,
+        selection_score: run.selection_score,
+        score_role: run.score_role,
         random_seed: run.random_seed,
         created_at: run.created_at,
         started_at: run.started_at,

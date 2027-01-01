@@ -115,6 +115,9 @@ def test_the_frontend_types_mirror_the_1512_checklist() -> None:
         "source_filename",  # dataset identifiers
         "toolkit_version",  # algorithm and version
         "best_params",  # hyperparameters (tuned)
+        "hpo_report",  # versioned HPO report and provenance
+        "selection_score",  # HPO selection, distinct from CV metric
+        "score_role",
         "requested",  # hyperparameters (as-asked)
         "cv_folds",  # cross-validation configuration
         "cv_mean",  # evaluation metrics
@@ -166,6 +169,7 @@ def test_the_backend_record_carries_the_checklist() -> None:
 def test_the_failed_and_cancelled_exits_record_their_runs() -> None:
     ml = _read(ROUTES / "ml.py")
     assert "build_ml_train_run(" in ml, "the completed exit must record"
+    assert "build_dl_hpo_run(" in _read(RUNTIME / "runs.py")
     assert "build_ml_train_failed_run(" in ml, (
         "the failed/cancelled exit must record — a doomed configuration "
         "is scientific information, never silently dropped"

@@ -38,6 +38,8 @@ export interface JobView {
   readonly configuration: Readonly<Record<string, unknown>>;
   readonly cancellation: string;
   readonly result_evicted?: boolean;
+  /** True when a cancelled job retains a completed partial report. */
+  readonly partial_result_ready?: boolean;
   readonly error: string | null;
 }
 
@@ -59,6 +61,8 @@ export interface JobListResponse {
 /** `GET /api/v1/jobs/{id}/result` (409 while not COMPLETED). */
 export interface JobResultResponse {
   readonly job_id: string;
+  /** True when the result contains completed work from a cancelled job. */
+  readonly partial: boolean;
   readonly result: unknown;
 }
 
@@ -119,6 +123,7 @@ export function parseJobView(raw: unknown, what: string): JobView {
     configuration: (r["configuration"] as Record<string, unknown>) ?? {},
     cancellation: r["cancellation"] as string,
     result_evicted: r["result_evicted"] === true,
+    partial_result_ready: r["partial_result_ready"] === true,
     error: (r["error"] as string | null) ?? null,
   };
 }

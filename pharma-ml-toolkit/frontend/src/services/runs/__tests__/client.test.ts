@@ -82,6 +82,7 @@ function fullPayload(): Record<string, unknown> {
       requested: { C: 0.5 },
       tuned: true,
       best_params: { C: 0.5 },
+      hpo_report: null,
     },
     random_seed: 42,
     cross_validation: {
@@ -102,6 +103,10 @@ function fullPayload(): Record<string, unknown> {
       cv_mean: 0.9123,
       cv_std: 0.0141,
       primary_metric: "roc_auc_ovo (balanced_accuracy without predict_proba)",
+      selection_score: null,
+      score_role: null,
+      metric_name: null,
+      metric_direction: null,
     },
     model_artifact: {
       model_id: "model-20250601-0001",
@@ -390,6 +395,120 @@ describe("runsApi (the REST surface)", () => {
     expect(getMock).toHaveBeenCalledWith(
       "/api/v1/runs/run%20needs%20encoding",
     );
+  });
+
+  it("parses the versioned HPO report without treating its score as CV", () => {
+    const payload = fullPayload();
+    payload["cv_folds"] = null;
+    payload["metric"] = null;
+    payload["selection_score"] = 0.83;
+    payload["score_role"] = "hyperparameter_selection";
+    const hyperparameters = payload["hyperparameters"] as Record<string, unknown>;
+    hyperparameters["hpo_report"] = {
+      schema: "pharmaml-hpo-report/1",
+      workflow_family: "tabular_dl",
+      search_algorithm: "random",
+      objective_name: "estimator.score",
+      metric_direction: "maximize",
+      internal_objective_direction: "minimize",
+      trial_value_direction: "minimize",
+      score_role: "hyperparameter_selection",
+      protocol: {
+        kind: "objective_holdout",
+        strategy: "seeded_random_holdout",
+        training_rows: 96,
+        validation_rows: 24,
+        split_sha256: "s".repeat(64),
+      },
+      trial_counts: { requested: 6, completed: 6, failed: null, pruned: null },
+      best: { params: { learning_rate: 0.2 }, score: 0.83 },
+      search_space: { learning_rate: { low: 0.05, high: 0.5 } },
+      seed: 7,
+      resume: {
+        exact_checkpoint_resume: true,
+        checkpoint_configured: true,
+        resumed_trials: 2,
+        checkpoint_identity_sha256: "c".repeat(64),
+      },
+      provenance: {
+        source_dataset_sha256: "d".repeat(64),
+        dataset_content_sha256: "e".repeat(64),
+        feature_order_sha256: "f".repeat(64),
+        split_sha256: "s".repeat(64),
+        configuration_sha256: "g".repeat(64),
+        implementation_sha256: "i".repeat(64),
+      },
+      limitations: ["Not an unbiased estimate."],
+    };
+    const cv = payload["cross_validation"] as Record<string, unknown>;
+    cv["cv_folds"] = null;
+    cv["n_jobs_requested"] = null;
+    const evaluation = payload["evaluation"] as Record<string, unknown>;
+    evaluation["cv_scores"] = null;
+    evaluation["cv_mean"] = null;
+    evaluation["cv_std"] = null;
+    evaluation["primary_metric"] = null;
+    evaluation["selection_score"] = 0.83;
+    evaluation["score_role"] = "hyperparameter_selection";
+    evaluation["metric_name"] = "estimator.score";
+    evaluation["metric_direction"] = "maximize";
+
+    const parsed = parseExperimentRun(payload, "HPO fixture");
+
+    expect(parsed.metric).toBeNull();
+    expect(parsed.cv_folds).toBeNull();
+    expect(parsed.selection_score).toBe(0.83);
+    expect(parsed.hyperparameters.hpo_report?.schema).toBe("pharmaml-hpo-report/1");
+    expect(parsed.hyperparameters.hpo_report?.protocol.kind).toBe("objective_holdout");
+    expect(parsed.evaluation.cv_mean).toBeNull();
+    expect(parsed.evaluation.selection_score).toBe(0.83);
+  });
+
+  it("parses the classical GridSearchCV report as CV, not holdout", () => {
+    const payload = fullPayload();
+    const hyperparameters = payload["hyperparameters"] as Record<string, unknown>;
+    hyperparameters["hpo_report"] = {
+      schema: "pharmaml-hpo-report/1",
+      workflow_family: "classical_ml",
+      search_algorithm: "grid_search_cv",
+      objective_name: "roc_auc_ovo",
+      metric_direction: "maximize",
+      internal_objective_direction: "maximize",
+      trial_value_direction: "maximize",
+      score_role: "hyperparameter_selection",
+      protocol: {
+        kind: "cross_validation",
+        strategy: "StratifiedKFold",
+        training_rows: 120,
+        validation_rows: null,
+        fold_count: 5,
+        split_sha256: "s".repeat(64),
+      },
+      trial_counts: { requested: 12, completed: 12, failed: null, pruned: null },
+      best: { params: { C: 0.5 }, score: 0.91 },
+      search_space: { C: [0.1, 0.5, 1.0], gamma: ["scale", "auto"] },
+      seed: 42,
+      resume: {
+        exact_checkpoint_resume: false,
+        checkpoint_configured: false,
+        resumed_trials: 0,
+        checkpoint_identity_sha256: null,
+      },
+      provenance: {
+        source_dataset_sha256: "d".repeat(64),
+        dataset_content_sha256: "e".repeat(64),
+        feature_order_sha256: "f".repeat(64),
+        split_sha256: "s".repeat(64),
+        configuration_sha256: "g".repeat(64),
+        implementation_sha256: "i".repeat(64),
+      },
+      limitations: ["CV score is used for hyperparameter selection."],
+    };
+    const parsed = parseExperimentRun(payload, "GridSearchCV fixture");
+    expect(parsed.hyperparameters.hpo_report?.workflow_family).toBe("classical_ml");
+    expect(parsed.hyperparameters.hpo_report?.protocol.kind).toBe("cross_validation");
+    expect(parsed.hyperparameters.hpo_report?.protocol.fold_count).toBe(5);
+    expect(parsed.hyperparameters.hpo_report?.search_space["C"]).toEqual([0.1, 0.5, 1.0]);
   });
 
   it("surfaces a drifted detail payload as ApiSchemaError", async () => {

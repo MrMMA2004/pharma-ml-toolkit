@@ -41,7 +41,9 @@ export interface RunSummary {
   readonly task: string;
   /** The CV mean of the primary metric (null on a failed run). */
   readonly metric: number | null;
-  readonly cv_folds: number;
+  readonly cv_folds: number | null;
+  readonly selection_score: number | null;
+  readonly score_role: string | null;
   readonly random_seed: number;
   readonly created_at: string;
   readonly started_at: string;
@@ -89,11 +91,14 @@ export interface RunAlgorithmBlock {
   readonly toolkit_version: string;
 }
 
+/** Versioned HPO selection report persisted in an experiment run. */
+export type HPOReport = import("@/types/api.d").components["schemas"]["HPOReportResponse"];
 /** The hyperparameters block (requested AND tuned). */
 export interface RunHyperparametersBlock {
   readonly requested: Readonly<Record<string, unknown>>;
   readonly tuned: boolean;
   readonly best_params: Readonly<Record<string, unknown>> | null;
+  readonly hpo_report: HPOReport | null;
 }
 
 /** The §5.3 parallelism advisory (null on a failed run). */
@@ -107,9 +112,9 @@ export interface RunParallelismAdvisoryBlock {
 
 /** The cross-validation configuration block. */
 export interface RunCrossValidationBlock {
-  readonly cv_folds: number;
+  readonly cv_folds: number | null;
   readonly tuning: boolean;
-  readonly n_jobs_requested: number;
+  readonly n_jobs_requested: number | null;
   readonly n_jobs_effective: number | null;
   readonly parallelism_advisory: RunParallelismAdvisoryBlock | null;
 }
@@ -120,6 +125,10 @@ export interface RunEvaluationBlock {
   readonly cv_mean: number | null;
   readonly cv_std: number | null;
   readonly primary_metric: string | null;
+  readonly selection_score: number | null;
+  readonly score_role: string | null;
+  readonly metric_name: string | null;
+  readonly metric_direction: string | null;
 }
 
 /** The model artifact reference (null when no fit ever landed). */
@@ -277,6 +286,101 @@ function recordOfStringOrNull(
   return out;
 }
 
+export function parseHPOReport(raw: unknown, ctx: string): HPOReport | null {
+  if (raw === null || raw === undefined) return null;
+  const report = requireBlock(raw, "hyperparameters.hpo_report", ctx);
+  if (report["schema"] !== "pharmaml-hpo-report/1") {
+    throw new ApiSchemaError(`${ctx}: unknown HPO report schema`);
+  }
+  const protocol = requireBlock(report["protocol"], "hpo_report.protocol", ctx);
+  const counts = requireBlock(report["trial_counts"], "hpo_report.trial_counts", ctx);
+  const best = requireBlock(report["best"], "hpo_report.best", ctx);
+  const resume = requireBlock(report["resume"], "hpo_report.resume", ctx);
+  const provenance = requireBlock(report["provenance"], "hpo_report.provenance", ctx);
+  const params = best["params"];
+  const searchSpace = report["search_space"];
+  const limitations = report["limitations"];
+  const workflowFamily = requireString(report, "workflow_family", ctx);
+  const searchAlgorithm = requireString(report, "search_algorithm", ctx);
+  const metricDirection = requireString(report, "metric_direction", ctx);
+  const internalDirection = requireString(report, "internal_objective_direction", ctx);
+  const trialDirection = requireString(report, "trial_value_direction", ctx);
+  const scoreRole = requireString(report, "score_role", ctx);
+  const protocolKind = requireString(protocol, "kind", ctx);
+  if (workflowFamily !== "tabular_dl" && workflowFamily !== "classical_ml") {
+    throw new ApiSchemaError(`${ctx}: unknown HPO workflow family`);
+  }
+  if (searchAlgorithm !== "tpe" && searchAlgorithm !== "random" && searchAlgorithm !== "grid_search_cv") {
+    throw new ApiSchemaError(`${ctx}: unknown HPO search algorithm`);
+  }
+  if (metricDirection !== "maximize" && metricDirection !== "minimize") {
+    throw new ApiSchemaError(`${ctx}: unknown external metric direction`);
+  }
+  if (internalDirection !== "maximize" && internalDirection !== "minimize") {
+    throw new ApiSchemaError(`${ctx}: unknown internal objective direction`);
+  }
+  if (trialDirection !== "maximize" && trialDirection !== "minimize") {
+    throw new ApiSchemaError(`${ctx}: unknown trial value direction`);
+  }
+  if (scoreRole !== "hyperparameter_selection") {
+    throw new ApiSchemaError(`${ctx}: unknown HPO score role`);
+  }
+  if (protocolKind !== "objective_holdout" && protocolKind !== "cross_validation") {
+    throw new ApiSchemaError(`${ctx}: unknown HPO protocol kind`);
+  }
+  if (!isObject(params) || !isObject(searchSpace)) {
+    throw new ApiSchemaError(`${ctx}: malformed HPO parameter/search-space blocks`);
+  }
+  if (!Array.isArray(limitations) || !limitations.every((item) => typeof item === "string")) {
+    throw new ApiSchemaError(`${ctx}: HPO limitations must be a string array`);
+  }
+  return {
+    schema: "pharmaml-hpo-report/1",
+    workflow_family: workflowFamily,
+    search_algorithm: searchAlgorithm,
+    objective_name: requireString(report, "objective_name", ctx),
+    metric_direction: metricDirection,
+    internal_objective_direction: internalDirection,
+    trial_value_direction: trialDirection,
+    score_role: scoreRole,
+    protocol: {
+      kind: protocolKind,
+      strategy: requireString(protocol, "strategy", ctx),
+      training_rows: numberOrNull(protocol["training_rows"]),
+      validation_rows: numberOrNull(protocol["validation_rows"]),
+      fold_count: numberOrNull(protocol["fold_count"]),
+      split_sha256: requireString(protocol, "split_sha256", ctx),
+    },
+    trial_counts: {
+      requested: requireNumber(counts, "requested", ctx),
+      completed: requireNumber(counts, "completed", ctx),
+      failed: numberOrNull(counts["failed"]),
+      pruned: numberOrNull(counts["pruned"]),
+    },
+    best: {
+      params: params as Record<string, unknown>,
+      score: requireNumber(best, "score", ctx),
+    },
+    search_space: searchSpace as Record<string, unknown>,
+    seed: requireNumber(report, "seed", ctx),
+    resume: {
+      exact_checkpoint_resume: requireBoolean(resume, "exact_checkpoint_resume", ctx),
+      checkpoint_configured: requireBoolean(resume, "checkpoint_configured", ctx),
+      resumed_trials: requireNumber(resume, "resumed_trials", ctx),
+      checkpoint_identity_sha256: stringOrNull(resume["checkpoint_identity_sha256"]),
+    },
+    provenance: {
+      source_dataset_sha256: stringOrNull(provenance["source_dataset_sha256"]),
+      dataset_content_sha256: requireString(provenance, "dataset_content_sha256", ctx),
+      feature_order_sha256: requireString(provenance, "feature_order_sha256", ctx),
+      split_sha256: requireString(provenance, "split_sha256", ctx),
+      configuration_sha256: requireString(provenance, "configuration_sha256", ctx),
+      implementation_sha256: stringOrNull(provenance["implementation_sha256"]),
+    },
+    limitations: limitations as string[],
+  };
+}
+
 /**
  * Validate an untrusted payload as a RunSummary (§8.1: validate API
  * responses where appropriate) — the lineage-table row.
@@ -295,7 +399,6 @@ export function parseRunSummary(raw: unknown, ctx: string): RunSummary {
     ["dataset_name", "string"],
     ["model_name", "string"],
     ["task", "string"],
-    ["cv_folds", "number"],
     ["random_seed", "number"],
     ["created_at", "string"],
     ["started_at", "string"],
@@ -327,7 +430,9 @@ export function parseRunSummary(raw: unknown, ctx: string): RunSummary {
     model_name: r["model_name"] as string,
     task: r["task"] as string,
     metric: numberOrNull(r["metric"]),
-    cv_folds: r["cv_folds"] as number,
+    cv_folds: numberOrNull(r["cv_folds"]),
+    selection_score: numberOrNull(r["selection_score"]),
+    score_role: stringOrNull(r["score_role"]),
     random_seed: r["random_seed"] as number,
     created_at: r["created_at"] as string,
     started_at: r["started_at"] as string,
@@ -418,6 +523,7 @@ export function parseExperimentRun(raw: unknown, ctx: string): ExperimentRun {
     best_params: isObject(hyperparametersRaw["best_params"])
       ? (hyperparametersRaw["best_params"] as Record<string, unknown>)
       : null,
+    hpo_report: parseHPOReport(hyperparametersRaw["hpo_report"], ctx),
   };
 
   // cross-validation configuration (the §5.3 advisory may be absent)
@@ -439,9 +545,9 @@ export function parseExperimentRun(raw: unknown, ctx: string): ExperimentRun {
     };
   }
   const cross_validation: RunCrossValidationBlock = {
-    cv_folds: requireNumber(cvRaw, "cv_folds", ctx),
+    cv_folds: numberOrNull(cvRaw["cv_folds"]),
     tuning: requireBoolean(cvRaw, "tuning", ctx),
-    n_jobs_requested: requireNumber(cvRaw, "n_jobs_requested", ctx),
+    n_jobs_requested: numberOrNull(cvRaw["n_jobs_requested"]),
     n_jobs_effective: numberOrNull(cvRaw["n_jobs_effective"]),
     parallelism_advisory,
   };
@@ -453,6 +559,10 @@ export function parseExperimentRun(raw: unknown, ctx: string): ExperimentRun {
     cv_mean: numberOrNull(evaluationRaw["cv_mean"]),
     cv_std: numberOrNull(evaluationRaw["cv_std"]),
     primary_metric: stringOrNull(evaluationRaw["primary_metric"]),
+    selection_score: numberOrNull(evaluationRaw["selection_score"]),
+    score_role: stringOrNull(evaluationRaw["score_role"]),
+    metric_name: stringOrNull(evaluationRaw["metric_name"]),
+    metric_direction: stringOrNull(evaluationRaw["metric_direction"]),
   };
 
   // model artifact reference (absent when no fit landed — never invented)

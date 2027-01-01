@@ -45,6 +45,7 @@ __all__ = [
     "ExperimentRunRecord",
     "RunStore",
     "build_dl_cross_validation_run",
+    "build_dl_hpo_run",
     "build_ml_train_failed_run",
     "build_ml_train_run",
     "compare_run_records",
@@ -135,6 +136,8 @@ class ExperimentRunRecord:
             "task": self.algorithm.get("task"),
             "metric": self.evaluation.get("cv_mean"),
             "cv_folds": self.cross_validation.get("cv_folds"),
+            "selection_score": self.evaluation.get("selection_score"),
+            "score_role": self.evaluation.get("score_role"),
             "random_seed": self.random_seed,
             "created_at": self.created_at,
             "started_at": self.started_at,
@@ -272,6 +275,98 @@ def build_ml_train_run(
     cv_protocol = getattr(training_result, "cv_protocol", None)
     if cv_protocol is not None:
         cv_protocol = json_safe(cv_protocol)
+
+    hpo_report: dict[str, Any] | None = None
+    cv_mean = model_view.get("cv_mean")
+    if (
+        tune
+        and cv_protocol
+        and cv_protocol.get("hyperparameter_selection") is True
+        and search_space
+        and isinstance(cv_mean, (int, float))
+        and math.isfinite(float(cv_mean))
+    ):
+        candidate_count = int(
+            cv_protocol.get("hpo_candidate_count")
+            or math.prod(
+                len(values)
+                for values in search_space.values()
+                if isinstance(values, list) and values
+            )
+        )
+        completed_candidates = int(
+            cv_protocol.get("hpo_completed_candidates", candidate_count)
+        )
+        failed_candidates = cv_protocol.get("hpo_failed_candidates")
+        if candidate_count > 0:
+            config_payload = {
+                "model_name": model_name,
+                "task": task,
+                "cv": cv,
+                "random_state": random_state,
+                "model_params": json_safe(dict(model_params or {})),
+                "search_space": json_safe(search_space),
+                "preprocess": bool(preprocess),
+                "metric_contract": cv_protocol.get("metric_contract"),
+                "metric_name": cv_protocol.get("metric_name"),
+                "metric_direction": cv_protocol.get("metric_direction"),
+            }
+            config_sha = hashlib.sha256(json.dumps(
+                config_payload,
+                sort_keys=True,
+                separators=(",", ":"),
+                default=str,
+            ).encode("utf-8")).hexdigest()
+            fold_count = len(cv_protocol.get("fold_index_fingerprints", []))
+            hpo_report = {
+                "schema": "pharmaml-hpo-report/1",
+                "workflow_family": "classical_ml",
+                "search_algorithm": "grid_search_cv",
+                "objective_name": str(cv_protocol.get("metric_name") or "scorer"),
+                "metric_direction": str(cv_protocol.get("metric_direction") or "maximize"),
+                "internal_objective_direction": "maximize",
+                "trial_value_direction": "maximize",
+                "score_role": "hyperparameter_selection",
+                "protocol": {
+                    "kind": "cross_validation",
+                    "strategy": str(cv_protocol.get("cv_strategy") or "sklearn_cv"),
+                    "training_rows": int(cv_protocol.get("training_rows") or 0),
+                    "validation_rows": None,
+                    "fold_count": fold_count,
+                    "split_sha256": cv_protocol.get("split_fingerprint"),
+                },
+                "trial_counts": {
+                    "requested": candidate_count,
+                    "completed": completed_candidates,
+                    "failed": failed_candidates,
+                    "pruned": None,
+                },
+                "best": {
+                    "params": json_safe(model_view.get("best_params") or {}),
+                    "score": float(cv_mean),
+                },
+                "search_space": json_safe(search_space),
+                "seed": int(random_state),
+                "resume": {
+                    "exact_checkpoint_resume": False,
+                    "checkpoint_configured": False,
+                    "resumed_trials": 0,
+                    "checkpoint_identity_sha256": None,
+                },
+                "provenance": {
+                    "source_dataset_sha256": dataset_view.get("sha256"),
+                    "dataset_content_sha256": cv_protocol.get("dataset_content_sha256"),
+                    "feature_order_sha256": cv_protocol.get("feature_order_sha256"),
+                    "split_sha256": cv_protocol.get("split_fingerprint"),
+                    "configuration_sha256": config_sha,
+                    "implementation_sha256": cv_protocol.get("implementation_sha256"),
+                },
+                "limitations": [
+                    "GridSearchCV selects the best parameter combination using the reported cross-validation score.",
+                    "The selected CV score is subject to hyperparameter-selection bias and is not an independent holdout estimate.",
+                    "The integer-cv sklearn splitter is unshuffled; random_state applies to the estimator, not to fold assignment.",
+                ],
+            }
     return ExperimentRunRecord(
         run_id=f"run-{uuid_hex12()}",
         family="ml.train",
@@ -298,6 +393,7 @@ def build_ml_train_run(
             # registry default grid minus the user-pinned slots), or
             # the honest null when no search ran
             "search_space": search_space,
+            "hpo_report": hpo_report,
         },
         random_seed=random_state,
         cross_validation={
@@ -353,6 +449,24 @@ def build_ml_train_run(
             ),
             "cv_metric_direction": (
                 cv_protocol.get("metric_direction") if cv_protocol else None
+            ),
+            "selection_score": (
+                float(cv_mean)
+                if hpo_report is not None and isinstance(cv_mean, (int, float))
+                else None
+            ),
+            "score_role": (
+                "hyperparameter_selection" if hpo_report is not None else None
+            ),
+            "metric_name": (
+                cv_protocol.get("metric_name")
+                if cv_protocol is not None and hpo_report is not None
+                else None
+            ),
+            "metric_direction": (
+                cv_protocol.get("metric_direction")
+                if cv_protocol is not None and hpo_report is not None
+                else None
             ),
             # part23 §2.3 — the FULL target's class distribution (the
             # frame the fit actually saw, computed by the route from
@@ -729,6 +843,123 @@ def build_dl_cross_validation_run(
         completed_at=completed_at,
         error=error,
     )
+
+
+def build_dl_hpo_run(
+    *,
+    mode: str,
+    job_id: str | None,
+    dataset_view: dict[str, Any],
+    network_name: str,
+    task: str,
+    hyperparams: dict[str, Any] | None,
+    tune_report: dict[str, Any] | None,
+    model_view: dict[str, Any] | None,
+    random_seed: int,
+    environment: dict[str, Any],
+    toolkit_version: str,
+    started_at: str,
+    completed_at: str,
+    status: str = "completed",
+    error: str | None = None,
+) -> ExperimentRunRecord:
+    """Record tabular-DL HPO without disguising its objective holdout as CV."""
+    report = (tune_report or {}).get("hpo_report")
+    report = json_safe(report) if isinstance(report, dict) else None
+    best_params = (tune_report or {}).get("best_params")
+    best_score = (tune_report or {}).get("best_score")
+    score_role = (tune_report or {}).get("score_role")
+
+    artifact = None
+    if model_view is not None:
+        model_id = model_view.get("model_id")
+        if model_id:
+            artifact = {
+                "model_id": model_id,
+                "name": model_view.get("name", network_name),
+                "task": model_view.get("task", task),
+                "n_train_rows": model_view.get("n_train_rows"),
+                "fit_seconds": model_view.get("fit_seconds"),
+                "created_at": model_view.get("created_at"),
+                "fetch": f"GET /api/v1/ml/trained/{model_id}",
+            }
+
+    protocol = (report or {}).get("protocol") or {}
+    return ExperimentRunRecord(
+        run_id=f"run-{uuid_hex12()}",
+        family="dl.train",
+        mode=mode,
+        status=status,
+        job_id=job_id,
+        dataset=_dataset_lineage(dataset_view),
+        feature_configuration=_feature_configuration(dataset_view),
+        preprocessing={
+            "enabled": True,
+            "pipeline": (
+                "tabular neural estimator-managed feature/target standardization; "
+                "final refit uses all source rows"
+            ),
+        },
+        algorithm={
+            "name": network_name,
+            "task": task,
+            "engine": "torch",
+            "toolkit_version": toolkit_version,
+            "convergence": None,
+        },
+        hyperparameters={
+            "requested": json_safe(dict(hyperparams or {})),
+            "tuned": True,
+            "best_params": (
+                json_safe(best_params) if isinstance(best_params, dict) else None
+            ),
+            "hpo_report": report,
+        },
+        random_seed=int(random_seed),
+        cross_validation={
+            "cv_folds": None,
+            "tuning": True,
+            "n_jobs_requested": None,
+            "n_jobs_effective": None,
+            "parallelism_advisory": None,
+            "cv_executed": False,
+            "protocol": {
+                "kind": "objective_holdout",
+                "strategy": protocol.get("strategy", "seeded_random_holdout"),
+                "split_sha256": protocol.get("split_sha256"),
+            },
+        },
+        evaluation={
+            "cv_scores": None,
+            "cv_mean": None,
+            "cv_std": None,
+            "primary_metric": None,
+            "cv_executed": False,
+            "selection_score": (
+                float(best_score)
+                if isinstance(best_score, (int, float))
+                else None
+            ),
+            "score_role": score_role,
+            "metric_name": "estimator.score" if report is not None else None,
+            "metric_direction": "maximize" if report is not None else None,
+        },
+        model_artifact=artifact,
+        environment=environment,
+        logs={
+            "job_id": job_id,
+            "stage": status,
+            "history": (
+                f"GET /api/v1/jobs/{job_id}"
+                if job_id
+                else "sync mode (no job history)"
+            ),
+        },
+        started_at=started_at,
+        completed_at=completed_at,
+        error=error,
+    )
+
 
 def training_result_primary_metric(task: str) -> str:
     """The CV scorer the trainer used for this task (training.py pins it)."""

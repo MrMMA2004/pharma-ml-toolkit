@@ -187,6 +187,19 @@ OPERATION_REGISTRY: dict[str, RegistryEntry] = {
         ),
         implementation="pharmaml.ml.hpo",
     ),
+    # (Part 37 Phase 2) the tabular-DL integration earns its own proof:
+    # the 80/20 objective split, constructor configuration, trial prefix,
+    # and the shared study's complete sampler RNG state all restore
+    # together at the application boundary.
+    "deep_learning_hpo": RegistryEntry(
+        unit_description="DL hyperparameter trials evaluated",
+        partial_results_policy="preserve",
+        exact_restore_proof=(
+            "tests/api/test_dl_hpo_resumability.py::"
+            "test_resumed_dl_hpo_study_is_bit_exact"
+        ),
+        implementation="pharmaml.application.deep_learning",
+    ),
     # (part5-continuation round 9, §13) the fourth candidate to EARN
     # registration: the generative search's complete state (the
     # population + produced book + per-generation history + the RNG
