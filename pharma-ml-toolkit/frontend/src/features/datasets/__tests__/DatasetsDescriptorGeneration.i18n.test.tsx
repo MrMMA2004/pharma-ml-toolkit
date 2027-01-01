@@ -210,6 +210,9 @@ const MOLWT = {
   cost: "cheap",
   missing_behavior: "row_dropped",
   controls: {},
+  engine_family: null,
+  apply_route: "descriptors",
+  compute_kind: null,
 };
 
 const MORGAN_FP = {
@@ -221,7 +224,15 @@ const MORGAN_FP = {
   unit: null,
   cost: "cheap",
   missing_behavior: "row_dropped",
-  controls: { radius: { default: 2 } },
+  controls: {
+    radius: { min: 0, max: 6, default: 2 },
+    n_bits: { min: 33, max: 16384, default: 2048 },
+    counts: { default: false },
+    chirality: { default: false },
+  },
+  engine_family: "ecfp",
+  apply_route: "frames",
+  compute_kind: "morgan",
 };
 
 const CATALOG = { total: 2, entries: [MOLWT, MORGAN_FP] };
@@ -502,7 +513,10 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
     // the estimate request carries the machine selection and the
     // lane's own row count (two direct lines)
     await waitFor(() => {
-      expect(catalogMocks.estimate).toHaveBeenCalledWith(["rdkit.MolWt"], 2);
+      expect(catalogMocks.estimate).toHaveBeenCalledWith(
+        [{ id: "rdkit.MolWt", params: {} }],
+        2,
+      );
     });
     // the estimate line rides the template with the machine memory format
     expect(
@@ -531,7 +545,7 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
       ),
     );
     expect(
-      screen.getByText(en.datasetsDescriptorGeneration.exactColumnNote),
+      screen.getByText(en.datasetsDescriptorGeneration.catalogMixedRoutesNote),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
@@ -545,7 +559,7 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
       ),
     );
     expect(
-      screen.queryByText(en.datasetsDescriptorGeneration.exactColumnNote),
+      screen.queryByText(en.datasetsDescriptorGeneration.catalogMixedRoutesNote),
     ).not.toBeInTheDocument();
 
     // the Apply pair rides the dictionary; the applied status + clear
