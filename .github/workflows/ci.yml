@@ -1481,11 +1481,40 @@ jobs:
             # survives a real process restart. Close the replacement PID and ensure
             # the backend sidecar has exited before this Windows runner is released.
             if (Test-Path $hostPidFile) {
-              $restart = Get-Content $hostPidFile -Raw | ConvertFrom-Json
-              $replacementHost = Get-Process -Id ([int]$restart.new_host_pid) -ErrorAction SilentlyContinue
-              if ($replacementHost) {
-                $proc = $replacementHost
-                Write-Host "Final cleanup will close restarted installed host PID $($proc.Id)"
+              try {
+                $restart = Get-Content $hostPidFile -Raw | ConvertFrom-Json -ErrorAction Stop
+                $replacementPid = 0
+                if ([int]::TryParse([string]$restart.new_host_pid, [ref]$replacementPid) -and $replacementPid -gt 0) {
+                  $replacementHost = Get-Process -Id $replacementPid -ErrorAction SilentlyContinue
+                  if ($replacementHost) {
+                    $proc = $replacementHost
+                    Write-Host "Final cleanup will close restarted installed host PID $($proc.Id)"
+                  }
+                } else {
+                  Write-Warning "Installed host PID handoff file did not contain a valid replacement PID"
+                }
+              } catch {
+                Write-Warning "Installed host PID handoff file was unreadable; cleanup will recover the process by executable path when possible: $($_.Exception.Message)"
+              }
+            }
+            if (-not (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue)) {
+              $expectedHostPath = [System.IO.Path]::GetFullPath($hostExe)
+              $replacementCandidates = @(
+                Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+                  Where-Object {
+                    $_.ProcessId -ne $proc.Id -and $_.ExecutablePath -and
+                    ([System.IO.Path]::GetFullPath($_.ExecutablePath) -ieq $expectedHostPath)
+                  } |
+                  ForEach-Object {
+                    Get-Process -Id ([int]$_.ProcessId) -ErrorAction SilentlyContinue
+                  } |
+                  Where-Object { $null -ne $_ }
+              )
+              if ($replacementCandidates.Count -eq 1) {
+                $proc = $replacementCandidates[0]
+                Write-Host "Recovered restarted installed host PID $($proc.Id) by executable path"
+              } elseif ($replacementCandidates.Count -gt 1) {
+                Write-Warning "Found multiple possible restarted installed hosts; refusing to choose an arbitrary PID"
               }
             }
             $proc.Refresh()
