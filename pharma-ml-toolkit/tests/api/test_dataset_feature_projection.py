@@ -162,6 +162,62 @@ class TestDatasetFeatureProjection:
         assert body["provenance"]["derived_dataset_sha256"] == derived_record.sha256
         assert body["provenance"]["row_order_preserved"] is True
 
+    def test_preserves_source_identifier_and_smiles_columns_as_metadata(self, client: TestClient):
+        rows = ["compound_id,smiles,x1,x2,x3,y"]
+        for index in range(24):
+            rows.append(
+                f"cmp-{index},CCO{index},{index},{index * 2},{index % 3},{index % 2}"
+            )
+        response = client.post(
+            "/api/v1/datasets",
+            headers=auth_headers(),
+            files={
+                "file": (
+                    "metadata-source.csv",
+                    io.BytesIO(("\n".join(rows) + "\n").encode()),
+                    "text/csv",
+                )
+            },
+            data={"target": "y", "task": "classification", "mode": "sync"},
+        )
+        assert response.status_code == 200, response.text
+        source = response.json()["dataset"]
+        source_id = source["dataset_id"]
+        report = _selection_report(
+            client, source_id, method="variance", k=2, cv=None
+        )
+
+        projected = client.post(
+            f"/api/v1/datasets/{source_id}/select-features",
+            headers=auth_headers(),
+            json={
+                "selected_columns": report["selected_columns"],
+                "source_sha256": source["sha256"],
+                "method": "variance",
+                "k": 2,
+                "cv": None,
+                "random_state": 42,
+                "selection_report": report,
+            },
+        )
+        assert projected.status_code == 200, projected.text
+
+        derived_id = projected.json()["dataset"]["dataset_id"]
+        derived = client.app.state.dataset_store.get(derived_id)
+        original = client.app.state.dataset_store.get(source_id)
+        assert derived is not None and original is not None
+        assert derived.frame["compound_id"].tolist() == [
+            f"cmp-{index}" for index in range(24)
+        ]
+        assert derived.frame["smiles"].tolist() == [
+            f"CCO{index}" for index in range(24)
+        ]
+        assert list(derived.X.columns) == report["selected_columns"]
+        assert derived.dropped_columns == ["compound_id", "smiles"]
+        assert list(original.frame.columns) == [
+            "compound_id", "smiles", "x1", "x2", "x3", "y"
+        ]
+
     def test_rejects_tampered_selection_report_without_registering_projection(self, client: TestClient):
         source_id, source = upload_source(client)
         report = _selection_report(
