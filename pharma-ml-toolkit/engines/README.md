@@ -1,7 +1,7 @@
 # Engine binaries — the AutoDock trio this toolkit ships
 
-This folder holds the three Windows console builds the docking campaign
-runner drives. They are exactly the executables the user uploaded
+This folder holds the three Windows console builds used by the docking
+workflows. They are exactly the executables the user uploaded
 (2026-10 round, tag 100x-171). Discovery does not prove that an engine is
 runnable or that it produces valid results:
 
@@ -9,7 +9,7 @@ runnable or that it produces valid results:
 | -------------- | ---------------- | ------------------------------------------------------- |
 | `vina.exe`     | PE32+ x86-64     | AutoDock Vina — the fast engine (single / batch / SMILES-array cards) |
 | `autogrid4.exe`| PE32 i386        | AutoGrid4 — computes the affinity maps AutoDock4 docks into |
-| `autodock4.exe`| PE32 i386        | AutoDock4 — the classic Lamarckian-GA engine (campaign / single folder) |
+| `autodock4.exe`| PE32 i386        | AutoDock4 — the classic Lamarckian-GA engine (single-folder / backend batch APIs) |
 
 ## Checksums (verify a copy against the upload)
 
