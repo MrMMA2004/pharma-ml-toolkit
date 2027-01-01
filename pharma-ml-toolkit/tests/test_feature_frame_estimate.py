@@ -20,6 +20,8 @@ estimate honest rather than a parallel re-derivation that could drift:
 
 from __future__ import annotations
 
+import pytest
+
 from pharmaml.chem._feature_vocab import _FAMILY_BITS, FAMILY_PREFIXES
 from pharmaml.chem.features import (
     _EXPENSIVE_FAMILIES,
@@ -37,6 +39,7 @@ def _estimate(families, **kwargs):
 
 class TestEstimateCoversEveryFamily:
     def test_every_engine_family_answers_an_estimate_row(self):
+        pytest.importorskip("mordred")
         est = family_estimate(
             FeatureConfig(families=FEATURE_FAMILIES), 10
         )
@@ -47,12 +50,16 @@ class TestEstimateCoversEveryFamily:
             assert entry["cost"] in {"linear", "expensive_per_molecule"}
 
     def test_fixed_family_widths_mirror_the_vocabulary(self):
-        est = _estimate(["maccs", "estate", "erg", "shape_3d", "rism"])
+        pytest.importorskip("mordred")
+        est = _estimate(["maccs", "estate", "erg", "shape_3d", "mordred_3d", "rism"])
         fam = est["families"]
         assert fam["maccs"]["width"] == _FAMILY_BITS["maccs"] == 167
         assert fam["estate"]["width"] == _FAMILY_BITS["estate"] == 79
         assert fam["erg"]["width"] == _FAMILY_BITS["erg"] == 315
         assert fam["shape_3d"]["width"] == _FAMILY_BITS["shape_3d"] == 9
+        pytest.importorskip("mordred")
+        from pharmaml.chem.features import mordred_3d_descriptor_names
+        assert fam["mordred_3d"]["width"] == len(mordred_3d_descriptor_names())
         assert fam["rism"]["width"] == _FAMILY_BITS["rism"] == 10
 
 
@@ -80,16 +87,19 @@ class TestControlSchemaGuards:
             == base["families"]["maccs"]["width"]
         )
 
-    def test_n_conformers_belong_to_the_3d_family_only(self):
-        est = _estimate(["shape_3d"])
+    def test_n_conformers_belong_to_the_3d_geometry_families_only(self):
+        pytest.importorskip("mordred")
+        est = _estimate(["shape_3d", "mordred_3d"])
         assert est["families"]["shape_3d"]["controls"] == ["n_conformers"]
-        # no other family claims it
+        assert est["families"]["mordred_3d"]["controls"] == ["n_conformers"]
+        # no non-3D family claims this control
         for family, knobs in _FAMILY_CONTROLS.items():
-            if family != "shape_3d":
+            if family not in {"shape_3d", "mordred_3d"}:
                 assert "n_conformers" not in knobs
 
     def test_the_cost_class_is_exactly_the_3d_embedding_families(self):
-        assert set(_EXPENSIVE_FAMILIES) == {"shape_3d", "rism"}
+        assert set(_EXPENSIVE_FAMILIES) == {"shape_3d", "mordred_3d", "rism"}
+        pytest.importorskip("mordred")
         est = family_estimate(FeatureConfig(families=FEATURE_FAMILIES), 1)
         expensive = {
             f for f, e in est["families"].items()
@@ -122,6 +132,7 @@ class TestCountFlavourSemantics:
         assert est["estimated_bytes"] == est["columns"] * est["n_rows"] * 8
 
     def test_no_wall_clock_fabrication(self):
+        pytest.importorskip("mordred")
         est = family_estimate(
             FeatureConfig(families=FEATURE_FAMILIES), 100
         )

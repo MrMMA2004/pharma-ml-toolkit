@@ -548,13 +548,18 @@ The CI toolchain is aligned with the repository's current `main` workflow pin `d
 
 ### 3D feature-factory control correction
 
-The installable Feature Factory already has the 20-family engine including
-`shape_3d` and `rism`; the `shape_3d` family's conformer-count control was
-previously fixed at 3 in the Datasets UI. It now exposes backend-valid
-`n_conformers` (1–10) for `shape_3d` and forwards the exact selection to the
-pre-run estimate and managed registration job. Mordred WHIM/RDF 3D descriptors
-remain a separately disclosed non-parity item; the installed Mordred 2D path
-uses `ignore_3D=True`.
+The installable Feature Factory exposes 21 families: the 20 historical
+playground families plus opt-in `mordred_3d`. The ML family benchmark
+continues to use only 18 2D families by default, excluding all three
+per-molecule 3D families. The shared `n_conformers`
+control (1–10) applies to both `shape_3d` and `mordred_3d`, and is forwarded
+to the pre-run estimate and managed registration job. The Windows installer
+already pins Mordred 1.2.0 and collects its submodules; a new required frozen
+feature-matrix probe verifies the exact 213-name 3D inventory in the packaged
+sidecar. Mordred 3D has dynamic-width estimates and its derived dataset records
+the package version plus SHA-256 of its ordered column inventory. Mordred 2D
+remains isolated with `ignore_3D=True`. MSI creation/installation and the
+installed GUI smoke remain separate acceptance gates.
 
 
 ### Image Lab performance benchmark — installed Datasets owner

@@ -40,6 +40,7 @@ algorithm.
 
 from __future__ import annotations
 
+import hashlib
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
@@ -58,7 +59,7 @@ from pharmaml.chem.standardize import (
     require_rdkit_standardize,
 )
 from pharmaml.data import load_dataset
-from pharmaml.exceptions import DataValidationError
+from pharmaml.exceptions import DataValidationError, DependencyError
 
 __all__ = [
     "register_family_feature_frame",
@@ -426,6 +427,8 @@ def register_family_feature_frame(
         # translate to the application layer's cancellation; the API
         # adapter re-translates into the Job Manager's state machine
         raise UseCaseCancelled(str(exc)) from exc
+    except DependencyError as exc:
+        raise DataValidationError(str(exc)) from exc
     except ValueError as exc:
         raise DataValidationError(str(exc)) from exc
     if cancel_event is not None and cancel_event.is_set():
@@ -458,6 +461,19 @@ def register_family_feature_frame(
         out_frame.to_csv(path, index=False)
         data = path.read_bytes()
         dataset = load_dataset(path, target=target, task=task)
+    mordred_3d_columns = [
+        name for name in feature_names if name.startswith("mordred3d_")
+    ]
+    mordred_3d_provenance: dict[str, object] = {}
+    if "mordred_3d" in report.families:
+        from mordred import __version__ as mordred_version
+        mordred_3d_provenance = {
+            "mordred_version": mordred_version,
+            "mordred_3d_columns": len(mordred_3d_columns),
+            "mordred_3d_columns_sha256": hashlib.sha256(
+                "\n".join(mordred_3d_columns).encode("utf-8")
+            ).hexdigest(),
+        }
     provenance = {
         "kind": "derived-feature-frame",
         "source_dataset_id": dataset_id,
@@ -473,6 +489,7 @@ def register_family_feature_frame(
         "n_features": len(feature_names),
         "n_dropped": len(rejects),
         "family_failures": {str(k): int(v) for k, v in report.family_failures.items()},
+        **mordred_3d_provenance,
         "target": target,
     }
     if catalog_selection is not None:

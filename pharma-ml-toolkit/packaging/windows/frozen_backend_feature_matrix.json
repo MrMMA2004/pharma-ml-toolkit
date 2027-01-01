@@ -276,6 +276,22 @@
       "installSmokeRef": "windows-install-smoke: SA Score reference lane"
     },
     {
+      "feature": "chemistry-mordred-3d-feature-family",
+      "route": "/api/v1/chemistry/feature-frames/register (families=mordred_3d)",
+      "sourceModule": "pharmaml.chem.features",
+      "pinnedPackages": [
+        "rdkit",
+        "mordred==1.2.0"
+      ],
+      "importProbe": "from pharmaml.chem.features import mordred_3d_descriptor_names; from mordred import __version__; _names = mordred_3d_descriptor_names(); assert __version__ == '1.2.0' and len(_names) == 213 and len(set(_names)) == 213, 'the Windows-pinned Mordred 1.2.0 sidecar must expose 213 unique 3D descriptors'",
+      "assets": [],
+      "platforms": [
+        "all"
+      ],
+      "status": "required",
+      "installSmokeRef": "Windows installed-GUI acceptance: Datasets → Feature Factory → Mordred 3D (WHIM/RDF), estimated and registered against a real SMILES dataset"
+    },
+    {
       "feature": "deep-learning-torch",
       "route": "/api/v1/ml/* + /api/v1/deep-learning/* estimators",
       "sourceModule": "pharmaml.ml.neural",

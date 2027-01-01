@@ -63,6 +63,7 @@ from pharmaml.chem.features import (
     ECFP_BITS,
     FAMILY_PREFIXES,
     FEATURE_FAMILIES,
+    DEFAULT_FEATURE_FAMILIES,
     MORGAN_BITS,
     MORGAN_RADIUS,
     RDKIT_FP_BITS,
@@ -77,6 +78,7 @@ from pharmaml.chem.features import (
     rank_features,
     select_top_features,
     selection_metadata,
+    mordred_3d_descriptor_names,
 )
 
 try:  # LightGBM is an OPTIONAL ranker — the fallback path must not need it.
@@ -176,6 +178,10 @@ class TestModuleContract:
     """The published constants must match the binding API contract exactly."""
 
     def test_feature_families_canonical_order(self) -> None:
+        assert len(FEATURE_FAMILIES) == 21
+        assert len(DEFAULT_FEATURE_FAMILIES) == 20
+        assert "mordred_3d" in FEATURE_FAMILIES
+        assert "mordred_3d" not in DEFAULT_FEATURE_FAMILIES
         assert FEATURE_FAMILIES == (
             "descriptors",
             "atompair_count",
@@ -196,6 +202,7 @@ class TestModuleContract:
             "estate",
             "erg",
             "shape_3d",
+            "mordred_3d",
             "rism",
         )
 
@@ -220,6 +227,7 @@ class TestModuleContract:
             "estate": "estate_bit_",
             "erg": "erg_",
             "shape_3d": "d3d_",
+            "mordred_3d": "mordred3d_",
             "rism": "rism_",
         }
         assert list(FAMILY_PREFIXES) == list(FEATURE_FAMILIES)
@@ -567,7 +575,7 @@ class TestFullFamilyRun:
             "shape_3d": 9,
             "rism": RISM_DESCRIPTOR_COUNT,
         }
-        assert list(report.families) == list(FEATURE_FAMILIES)  # canonical order
+        assert list(report.families) == list(DEFAULT_FEATURE_FAMILIES)  # legacy default
         # 12,800 (the original seven blocks incl. avalon) + the ten
         # fak_ml families (7 x 2048 + 167 + 79 + 315) + shape_3d's 9.
         assert report.total_columns == (
@@ -583,7 +591,7 @@ class TestFullFamilyRun:
     ) -> None:
         frame, report = full_library
         start = 0
-        for family in FEATURE_FAMILIES:
+        for family in report.families:
             width = report.families[family]
             block = frame.columns[start : start + width]
             prefix = FAMILY_PREFIXES[family]
@@ -1291,6 +1299,61 @@ class TestFakmlFamilies:
         selection = select_top_features(frame, scores, k=5)
         assert len(selection.selected) == 5
         assert selection.family_counts  # at least one family survived layer 1
+
+
+class TestMordred3DFeatureFactory:
+    """The opt-in Mordred WHIM/RDF 3D family and its honest failure contract."""
+
+    def test_descriptor_inventory_and_feature_values(self) -> None:
+        pytest.importorskip("mordred")
+        names = mordred_3d_descriptor_names()
+        assert len(names) > 0
+        assert len(names) == len(set(names))
+        assert any(name.upper().startswith("WHIM") for name in names)
+        assert any(name.upper().startswith("RDF") for name in names)
+
+        frame, report = compute_feature_frame(
+            [ASPIRIN, ETHANOL, "c1ccccc1O"],
+            families=("mordred_3d",),
+            n_conformers=2,
+            n_jobs=2,
+        )
+        expected_columns = [f"mordred3d_{name}" for name in names]
+        assert report.families == {"mordred_3d": len(names)}
+        assert report.family_failures == {"mordred_3d": 0}
+        assert list(frame.columns) == expected_columns
+        assert frame.shape == (3, len(names))
+        assert frame.to_numpy().dtype == np.float64
+        assert np.isfinite(frame.to_numpy()).any(axis=1).all()
+
+    def test_estimate_uses_installed_inventory_and_conformer_knob(self) -> None:
+        pytest.importorskip("mordred")
+        from pharmaml.chem.features import family_estimate
+
+        estimate = family_estimate(
+            FeatureConfig(families=("mordred_3d",), n_conformers=2), 100
+        )
+        family = estimate["families"]["mordred_3d"]
+        assert family["width"] == len(mordred_3d_descriptor_names()) == 213
+        assert family["controls"] == ["n_conformers"]
+        assert family["cost"] == "expensive_per_molecule"
+        assert estimate["estimated_bytes"] == 213 * 100 * 8
+
+    def test_failed_geometry_keeps_row_as_nan(self, monkeypatch) -> None:
+        pytest.importorskip("mordred")
+        from pharmaml.chem import descriptors as descriptors_module
+
+        def broken(_mol, _n_conformers):
+            raise ValueError("forced conformer preparation failure")
+
+        monkeypatch.setattr(descriptors_module, "_prepare_3d_conformer", broken)
+        frame, report = compute_feature_frame(
+            [ASPIRIN], families=("mordred_3d",), n_conformers=1
+        )
+        assert report.n_valid == 1
+        assert frame.shape == (1, len(mordred_3d_descriptor_names()))
+        assert np.isnan(frame.to_numpy()).all()
+        assert report.family_failures == {"mordred_3d": 1}
 
 
 class TestFilterLowVariance:

@@ -79,6 +79,10 @@ def _default_columns(entry: CatalogEntry, params: dict[str, Any]) -> int:
     # solvation descriptors are FIXED-WIDTH columns, not 1-per-family
     if entry.id in _FIXED_WIDTHS:
         return _FIXED_WIDTHS[entry.id]
+    if entry.id == "d3.mordred_3d":
+        from pharmaml.chem.features import mordred_3d_descriptor_names
+
+        return len(mordred_3d_descriptor_names())
     if entry.kind == "descriptor":
         return 1
     if entry.id == "maccs":
@@ -200,13 +204,12 @@ _MORDRED_ENTRY = CatalogEntry(
 
 # -- part26 Phase 6 (R433, the playground parity): the feature-frame -----
 # -- families.  The retired Tk playground's Feature factory exposed the --
-# -- 20 families of pharmaml.chem.features.FEATURE_FAMILIES; the part25 --
-# -- catalog below covered only the quick-compute lane's four kinds.     --
-# -- These entries declare the remaining families with the controls     --
-# -- FeatureConfig ACTUALLY supports for each (no invented surface):    --
-# -- morgan-style families carry radius/n_bits/chirality; the hashed    --
-# -- generator families (torsion/pattern/layered/path-counts) have      --
-# -- FIXED widths; estate/erg/shape_3d/rism are fixed-width too.        --
+# -- 21 families of pharmaml.chem.features.FEATURE_FAMILIES (20 legacy   --
+# -- defaults plus opt-in Mordred 3D); the part25 catalog below covered  --
+# -- only the quick-compute lane's four kinds. These entries declare the --
+# -- actual FeatureConfig controls: Morgan families carry radius/bits/   --
+# -- chirality, hashed generator families have fixed widths, and Mordred --
+# -- 3D width is package-discovered.                                    --
 
 _FEATURE_FRAME_ENTRIES: list[CatalogEntry] = [
     CatalogEntry(
@@ -406,6 +409,25 @@ _FEATURE_FRAME_ENTRIES: list[CatalogEntry] = [
         controls={"n_conformers": {"min": 1, "max": 10, "default": 3}},
     ),
     CatalogEntry(
+        id="d3.mordred_3d",
+        kind="descriptor",
+        family="3d",
+        label="Mordred 3D descriptors (WHIM/RDF and related)",
+        description=(
+            "Mordred's installed 3D-only descriptor inventory (213 descriptors "
+            "on the packaged Mordred 1.2.0 stack), including WHIM/RDF families. "
+            "Each molecule is hydrogenated, embedded with the shared ETKDGv3 "
+            "seed-42 pipeline, optimized with MMFF94s/UFF fallback, and "
+            "evaluated on the actual lowest-energy conformer id. EXPENSIVE "
+            "per molecule; n_conformers controls the geometry search. "
+            "Missing/error descriptor values remain NaN."
+        ),
+        unit=None,
+        cost="expensive",
+        missing_behavior="nan",
+        controls={"n_conformers": {"min": 1, "max": 10, "default": 3}},
+    ),
+    CatalogEntry(
         id="solv.rism_kh",
         kind="descriptor",
         family="solvation",
@@ -447,6 +469,7 @@ ENGINE_FAMILIES: dict[str, str] = {
     "fp.estate": "estate",
     "fp.erg": "erg",
     "d3.shape_3d": "shape_3d",
+    "d3.mordred_3d": "mordred_3d",
     "solv.rism_kh": "rism",
 }
 

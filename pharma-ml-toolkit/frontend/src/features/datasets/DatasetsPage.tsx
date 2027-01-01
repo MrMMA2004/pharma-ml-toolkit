@@ -732,7 +732,7 @@ export function DatasetsPage({
   const [ffConformerText, setFfConformerText] = useState("3");
   const ffConformerCount = Number(ffConformerText);
   const ffConformerCountValid = Number.isInteger(ffConformerCount) && ffConformerCount >= 1 && ffConformerCount <= 10;
-  const ffNeedsConformers = ffFamilies.includes("shape_3d");
+  const ffNeedsConformers = ffFamilies.includes("shape_3d") || ffFamilies.includes("mordred_3d");
   const [ffReport, setFfReport] = useState<FeatureFrameReport | null>(null);
   // part27 Phase 9 — the pre-run plan estimate for the feature-frame
   // lane: which knobs each family actually consumes, the planned
@@ -3566,8 +3566,8 @@ export function DatasetsPage({
                   >
                     <option value="descriptors">descriptors (the set picked above)</option>
                     <option value="fingerprints">fingerprints (the knobs picked above)</option>
-                    {/* R433 (part26 Phase 6): the playground's 20-family
-                        feature factory over the same derived lane */}
+                    {/* R433 + Mordred 3D: the 21-family engine; the legacy
+                        20-family subset remains the compute default. */}
                     <option value="feature-frame">feature-frame (the playground families)</option>
                   </select>
                 </label>
@@ -3586,7 +3586,7 @@ export function DatasetsPage({
                     The retired playground&apos;s Feature factory: pick the exact
                     engine families (the radius/bits/chirality knobs picked above
                     ride the Morgan-style families; the fixed-width families
-                    ignore them). shape_3d and rism are EXPENSIVE per molecule.
+                    ignore them). shape_3d, mordred_3d and rism are EXPENSIVE per molecule.
                   </p>
                   <div className="mt-2 grid max-h-48 gap-1 overflow-y-auto rounded-md border border-[var(--color-border)] p-2 sm:grid-cols-2 lg:grid-cols-3">
                     {FEATURE_FRAME_FAMILIES.map((family) => {
@@ -3606,7 +3606,7 @@ export function DatasetsPage({
                             }}
                             className="h-3.5 w-3.5"
                           />
-                          {family}
+                          {family === "mordred_3d" ? "mordred_3d (WHIM/RDF + 3D)" : family}
                         </label>
                       );
                     })}
@@ -3636,7 +3636,7 @@ export function DatasetsPage({
                         </p>
                       ) : (
                         <p className="mt-1 text-[11px] text-[var(--color-muted-foreground)]">
-                          Used by shape_3d only. Higher counts increase per-molecule embedding and optimization cost.
+                          Used by shape_3d and mordred_3d. Higher counts increase per-molecule embedding and optimization cost.
                         </p>
                       )}
                     </div>
@@ -3664,7 +3664,7 @@ export function DatasetsPage({
                               ? ` (knobs: ${entry.controls.join(", ")})`
                               : " (fixed width — no knob)"}
                             {entry.cost === "expensive_per_molecule"
-                              ? " — EXPENSIVE per molecule (3D embedding)"
+                              ? " — EXPENSIVE per molecule (3D embedding / descriptor evaluation)"
                               : ""}
                           </li>
                         ))}

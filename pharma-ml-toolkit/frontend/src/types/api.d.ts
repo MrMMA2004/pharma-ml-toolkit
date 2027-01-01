@@ -1040,7 +1040,8 @@ export interface paths {
          * @description R433 — ``POST /api/v1/chemistry/feature-frames/register``.
          *
          *     The playground-parity lane: the exact-family feature frame over
-         *     one dataset SMILES column through the 20-family engine, registered
+         *     one dataset SMILES column through the 21-family engine (20 historical
+         *     defaults plus opt-in Mordred 3D), registered
          *     as a derived dataset (the DS-3 twin for the feature-frame
          *     vocabulary). Unknown families are typed 422s carrying the engine's
          *     own valid-family list.
@@ -4113,6 +4114,26 @@ export interface paths {
         put?: never;
         /** Explain */
         post: operations["explain_api_v1_ml_explain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ml/feature-family-benchmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ml Feature Family Benchmark
+         * @description Compare feature families with one fixed model on a registered SMILES dataset.
+         */
+        post: operations["ml_feature_family_benchmark_api_v1_ml_feature_family_benchmark_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9267,7 +9288,8 @@ export interface components {
         /**
          * FeatureFrameRegisterRequest
          * @description R433, part26 Phase 6 — the retired playground's Feature factory
-         *     over the dataset column, through the REAL 20-family engine
+         *     over the dataset column, through the REAL 21-family engine (20 historical
+         *     defaults plus opt-in Mordred 3D)
          *     (:func:`pharmaml.chem.features.compute_feature_frame`).
          *
          *     ``families`` names ENGINE families verbatim (the catalog's
@@ -9275,11 +9297,9 @@ export interface components {
          *     names are the engine's own typed refusal, surfaced as a 422 with
          *     the valid list.  The morgan knobs are the engine's global
          *     ``FeatureConfig`` settings scoped to the Morgan-style families
-         *     (its own docstring is the contract); the fixed-width families
-         *     (torsion/pattern/layered/path-counts/estate/erg/shape_3d/rism)
-         *     ignore them by the engine's design.  ``n_conformers`` bounds the
-         *     ETKDG embedding for ``shape_3d`` only; ``n_jobs`` bounds the
-         *     per-molecule batch loop (threads; RDKit releases the GIL).
+         *     (its own docstring is the contract). ``n_conformers`` bounds the
+         *     ETKDG embedding for ``shape_3d`` and ``mordred_3d``; ``n_jobs``
+         *     bounds the per-molecule batch loop (threads; RDKit releases the GIL).
          *
          *     The registered derived dataset carries every source column (the
          *     target included) plus the family-prefixed feature columns, with
@@ -10501,6 +10521,40 @@ export interface components {
              * @enum {string}
              */
             strategy: "auto" | "stratified" | "kfold" | "group" | "scaffold";
+        };
+        /**
+         * MLFeatureFamilyBenchmarkRequest
+         * @description One fixed estimator scored across independently computed feature families.
+         */
+        MLFeatureFamilyBenchmarkRequest: {
+            /**
+             * Cv
+             * @default 3
+             */
+            cv: number;
+            /** Dataset Id */
+            dataset_id: string;
+            /** Families */
+            families?: string[] | null;
+            /**
+             * Mode
+             * @default job
+             * @enum {string}
+             */
+            mode: "job" | "sync";
+            /** Model */
+            model?: string | null;
+            /**
+             * N Jobs
+             * @default 1
+             */
+            n_jobs: number;
+            /** Scoring */
+            scoring?: string | null;
+            /** Smiles Column */
+            smiles_column?: string | null;
+            /** Three D Families */
+            three_d_families?: string[];
         };
         /**
          * MLFigureRequest
@@ -20597,6 +20651,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ml_feature_family_benchmark_api_v1_ml_feature_family_benchmark_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MLFeatureFamilyBenchmarkRequest"];
             };
         };
         responses: {

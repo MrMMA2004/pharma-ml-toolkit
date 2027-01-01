@@ -658,6 +658,7 @@ lane missing from the classification table renders as
 
 | Method | Path | Backend anchor | Why it has no SPA caller |
 | --- | --- | --- | --- |
+| POST | `/api/v1/ml/feature-family-benchmark` | `src/pharmaml/api/routes/ml.py:1565` | **UNCLASSIFIED — add the honest reason to BACKEND_ONLY_REASONS** |
 | POST | `/api/v1/system/shutdown` | `src/pharmaml/api/routes/system.py:1691` | desktop-host lifecycle: the Tauri sidecar supervisor requests the graceful backend stop on app close/restart (src-tauri/src/backend_manager.rs); not a SPA workflow action |
 
 ## 5. CONTRACT-GAP lanes

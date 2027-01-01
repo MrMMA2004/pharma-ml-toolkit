@@ -2323,8 +2323,9 @@ class TestBenchmarkFeatureFamilies:
         )
         listed = set(board["family"])
         assert "shape_3d" not in listed
+        assert "mordred_3d" not in listed
         assert "rism" not in listed
-        assert len(listed) == 18  # 20 families minus the two 3D ones
+        assert len(listed) == 18  # 21 families minus three 3D families
 
     def test_progress_callback_fires_per_family(self) -> None:
         from pharmaml.ml.training import benchmark_feature_families

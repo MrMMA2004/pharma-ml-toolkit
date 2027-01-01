@@ -125,6 +125,13 @@ class TestTheRepresentativeProbes:
         )
         exec(compile(row["importProbe"], "<probe>", "exec"), {})  # noqa: S102
 
+    def test_the_mordred_3d_inventory_probe_executes_green(self):
+        pytest.importorskip("mordred")
+        row = next(
+            r for r in _rows() if r["feature"] == "chemistry-mordred-3d-feature-family"
+        )
+        exec(compile(row["importProbe"], "<probe>", "exec"), {})  # noqa: S102
+
     def test_the_export_backends_probe_executes_green(self):
         row = next(
             r for r in _rows() if r["feature"] == "viz-export-backends"

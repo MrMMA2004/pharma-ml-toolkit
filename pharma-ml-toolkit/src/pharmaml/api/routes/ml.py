@@ -77,6 +77,7 @@ from pharmaml.chem import detect_smiles_column
 from pharmaml.exceptions import (
     DataValidationError,
     DependencyError,
+    JobCancelled,
     ModelError,
     PersistenceError,
 )
@@ -211,6 +212,20 @@ class MLCrossValidationRequest(BaseModel):
     group_column: str | None = None
     smiles_column: str | None = None
     seed: int = Field(default=42, ge=0, le=2**31 - 1)
+    mode: Literal["job", "sync"] = "job"
+
+
+class MLFeatureFamilyBenchmarkRequest(BaseModel):
+    """One fixed estimator scored across independently computed feature families."""
+
+    dataset_id: str = Field(min_length=1)
+    smiles_column: str | None = None
+    model: str | None = Field(default=None, min_length=1)
+    families: list[str] | None = Field(default=None, min_length=1, max_length=21)
+    three_d_families: list[str] = Field(default_factory=list, max_length=3)
+    cv: int = Field(default=3, ge=2, le=10)
+    n_jobs: int = Field(default=1, ge=-1, le=32)
+    scoring: str | None = Field(default=None, min_length=1)
     mode: Literal["job", "sync"] = "job"
 
 
@@ -1191,6 +1206,98 @@ def train_model_route(req: TrainRequest, request: Request) -> dict:
     return {"mode": "job", "job": record.public()}
 
 
+def _ml_feature_family_benchmark_body(
+    dataset_id: str,
+    smiles: list[str],
+    targets: list[Any],
+    task: str,
+    families: list[str],
+    model: str,
+    cv: int,
+    n_jobs: int,
+    scoring: str | None,
+    manager=None,
+    job_id: str | None = None,
+    cancel_event=None,
+) -> dict:
+    """Run one fixed estimator against a controlled set of feature families."""
+    from pharmaml.ml.training import benchmark_feature_families
+
+    def on_family(progress: dict[str, Any]) -> bool:
+        if cancel_event is not None and cancel_event.is_set():
+            return False
+        if manager is not None and job_id is not None:
+            index = int(progress.get("index", 0))
+            total = max(1, int(progress.get("total", 1)))
+            manager.report_progress(
+                job_id,
+                round(100 * index / total),
+                f"Feature family {progress.get('family', '')} ({index}/{total})",
+            )
+        return cancel_event is None or not cancel_event.is_set()
+
+    try:
+        board = benchmark_feature_families(
+            smiles,
+            targets,
+            task=task,
+            families=families,
+            model=model,
+            cv=cv,
+            n_jobs=n_jobs,
+            scoring=scoring,
+            on_family=on_family,
+        )
+    except JobCancelled as exc:
+        raise CancelledJob(str(exc)) from exc
+
+    score_columns = [column for column in board.columns if column.endswith("_mean")]
+    if not score_columns:
+        raise ModelError("feature-family benchmark returned no primary metric column")
+    score_column = str(score_columns[0])
+    metric = score_column[:-5]
+    std_column = f"{metric}_std"
+
+    def finite_number(value: Any) -> float | None:
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return None
+        return number if np.isfinite(number) else None
+
+    rows: list[dict[str, Any]] = []
+    for record in board.to_dict(orient="records"):
+        mean = finite_number(record.get(score_column))
+        std = finite_number(record.get(std_column))
+        n_features = finite_number(record.get("n_features"))
+        n_samples = finite_number(record.get("n_samples"))
+        fit_time = finite_number(record.get("fit_time_s"))
+        rows.append(
+            {
+                "family": str(record.get("family", "")),
+                "n_features": int(n_features) if n_features is not None else None,
+                "n_samples": int(n_samples) if n_samples is not None else None,
+                "metric_mean": mean,
+                "metric_std": std,
+                "fit_time_s": fit_time,
+                "folds": int(record.get("folds", cv)),
+                "status": "completed" if mean is not None else "failed",
+            }
+        )
+    best = next((row["family"] for row in rows if row["metric_mean"] is not None), None)
+    return {
+        "dataset_id": dataset_id,
+        "task": task,
+        "model": model,
+        "cv": cv,
+        "metric": metric,
+        "metric_direction": "higher_is_better",
+        "families": list(families),
+        "best_family": best,
+        "rows": rows,
+    }
+
+
 def _ml_cv_body(
     dataset_id: str,
     dataset_X: pd.DataFrame,
@@ -1449,6 +1556,188 @@ def ml_nested_validation(
         },
         requested_workers=1,
         matrix_bytes=_ml_cv_matrix_bytes(dataset.X.loc[:, features]),
+        manager=manager,
+        **call_args,
+    )
+    return {"mode": "job", "job": job.public()}
+
+
+@router.post("/feature-family-benchmark")
+def ml_feature_family_benchmark(
+    req: MLFeatureFamilyBenchmarkRequest, request: Request
+) -> dict:
+    """Compare feature families with one fixed model on a registered SMILES dataset."""
+    dataset = request.app.state.dataset_store.get(req.dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Unknown dataset_id.")
+    if dataset.task not in {"classification", "regression"}:
+        raise HTTPException(
+            status_code=422,
+            detail="feature-family benchmarking supports classification and regression datasets only",
+        )
+    frame = getattr(dataset, "frame", None)
+    if frame is None or len(frame) != len(dataset.y) or len(frame) != len(dataset.X):
+        raise HTTPException(
+            status_code=422,
+            detail="feature-family benchmarking requires the original row-aligned dataset frame",
+        )
+    if len(frame) > 10_000:
+        raise HTTPException(
+            status_code=422,
+            detail="feature-family benchmarking is limited to 10,000 rows; select a smaller dataset",
+        )
+    if req.n_jobs == 0:
+        raise HTTPException(status_code=422, detail="n_jobs must be -1 or a positive integer")
+
+    try:
+        smiles_column = req.smiles_column or detect_smiles_column(frame)
+    except DataValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if smiles_column not in frame.columns:
+        raise HTTPException(
+            status_code=422,
+            detail=f"SMILES column {smiles_column!r} is not in the original dataset",
+        )
+    if smiles_column == dataset.target:
+        raise HTTPException(status_code=422, detail="the SMILES column cannot be the target")
+    smiles_values = frame[smiles_column]
+    if bool(smiles_values.isna().any()) or bool(
+        smiles_values.astype(str).str.strip().eq("").any()
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="feature-family benchmarking refuses missing or blank SMILES values",
+        )
+
+    from pharmaml.chem.features import (
+        DEFAULT_FEATURE_FAMILIES,
+        FEATURE_FAMILIES,
+    )
+
+    three_d = {"shape_3d", "mordred_3d", "rism"}
+    if req.families is not None and req.three_d_families:
+        raise HTTPException(
+            status_code=422,
+            detail="pass either an explicit families list or three_d_families, not both",
+        )
+    if req.families is not None:
+        families = list(req.families)
+    else:
+        unknown_3d = sorted(set(req.three_d_families) - three_d)
+        if unknown_3d:
+            raise HTTPException(
+                status_code=422,
+                detail="unknown three_d_families: " + ", ".join(unknown_3d),
+            )
+        if len(set(req.three_d_families)) != len(req.three_d_families):
+            raise HTTPException(status_code=422, detail="three_d_families contains duplicates")
+        families = [
+            family for family in DEFAULT_FEATURE_FAMILIES if family not in three_d
+        ] + list(req.three_d_families)
+    if not families or len(families) > len(FEATURE_FAMILIES):
+        raise HTTPException(status_code=422, detail="select between 1 and 21 feature families")
+    if len(set(families)) != len(families):
+        raise HTTPException(status_code=422, detail="families contains duplicate entries")
+    unknown = sorted(set(families) - set(FEATURE_FAMILIES))
+    if unknown:
+        raise HTTPException(
+            status_code=422,
+            detail="unknown feature family/families: " + ", ".join(unknown),
+        )
+
+    if "mordred_3d" in families:
+        try:
+            from pharmaml.chem.features import mordred_3d_descriptor_names
+
+            mordred_3d_descriptor_names()
+        except DependencyError as exc:
+            raise HTTPException(status_code=424, detail=str(exc)) from exc
+
+    if dataset.task == "classification":
+        counts = pd.Series(dataset.y).value_counts(dropna=True)
+        if counts.empty or int(counts.min()) < req.cv:
+            raise HTTPException(
+                status_code=422,
+                detail=f"each classification target class must contain at least cv={req.cv} rows",
+            )
+    elif len(dataset.y) < req.cv:
+        raise HTTPException(
+            status_code=422,
+            detail=f"cv={req.cv} exceeds the dataset row count ({len(dataset.y)})",
+        )
+
+    requested_model = req.model
+    if requested_model is None:
+        requested_model = (
+            "lightgbm"
+            if MODEL_REGISTRY["lightgbm"].available
+            else ("ridge" if dataset.task == "regression" else "logistic_regression")
+        )
+    try:
+        model_key = resolve_model_name(requested_model)
+        model_spec = MODEL_REGISTRY[model_key]
+        if not model_spec.available:
+            raise HTTPException(
+                status_code=422,
+                detail=f"model {requested_model!r} is unavailable; install {model_spec.requires}",
+            )
+        if model_spec.task not in {"both", dataset.task}:
+            raise HTTPException(
+                status_code=422,
+                detail=f"model {requested_model!r} does not support task {dataset.task!r}",
+            )
+        model_name = model_spec.name
+        build_model(model_name, dataset.task)
+    except (DependencyError, ModelError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    if req.scoring is not None:
+        from sklearn.metrics import get_scorer_names
+
+        if req.scoring not in get_scorer_names():
+            raise HTTPException(
+                status_code=422,
+                detail=f"unknown scoring metric {req.scoring!r}",
+            )
+
+    call_args = {
+        "dataset_id": req.dataset_id,
+        "smiles": smiles_values.astype(str).tolist(),
+        "targets": pd.Series(dataset.y).tolist(),
+        "task": dataset.task,
+        "families": families,
+        "model": model_name,
+        "cv": req.cv,
+        "n_jobs": req.n_jobs,
+        "scoring": req.scoring,
+    }
+    if req.mode == "sync":
+        try:
+            return {
+                "mode": "sync",
+                "result": _ml_feature_family_benchmark_body(**call_args),
+            }
+        except (DataValidationError, ModelError, DependencyError) as exc:
+            status = 424 if isinstance(exc, DependencyError) else 422
+            raise HTTPException(status_code=status, detail=str(exc)) from exc
+
+    manager = request.app.state.job_manager
+    job = manager.submit(
+        "ml.feature-family-benchmark",
+        "ml",
+        _ml_feature_family_benchmark_body,
+        configuration={
+            "dataset_id": req.dataset_id,
+            "task": dataset.task,
+            "model": model_name,
+            "cv": req.cv,
+            "n_jobs": req.n_jobs,
+            "scoring": req.scoring,
+            "families": families,
+            "smiles_column": smiles_column,
+        },
+        requested_workers=1,
+        matrix_bytes=_ml_cv_matrix_bytes(dataset.X),
         manager=manager,
         **call_args,
     )

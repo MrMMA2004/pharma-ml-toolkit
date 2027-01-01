@@ -1035,9 +1035,9 @@ def benchmark_feature_families(
         ``'classification'`` or ``'regression'``.
     families:
         Feature families to benchmark; defaults to every family EXCEPT
-        ``shape_3d`` and ``rism`` (the two 3D-geometry families embed
-        conformers per molecule -- minutes on a real library, opt-in
-        only; the notebook's own loop covered 2D fingerprints only).
+        ``shape_3d``, ``mordred_3d`` and ``rism`` (all three perform
+        per-molecule 3D work; the notebook's own loop covered 2D
+        fingerprints only).
     model:
         Registry name of the benchmark model; defaults to
         ``lightgbm`` when installed (the notebook's own choice),
@@ -1138,11 +1138,12 @@ def benchmark_feature_families(
     from pharmaml.chem.features import FEATURE_FAMILIES, compute_feature_frame
 
     if families is None:
-        # The notebook's own loop covered 2D fingerprints only; the two
-        # 3D-geometry families (conformer embedding per molecule) stay
-        # opt-in -- minutes on a real library.
+        # The notebook's own loop covered 2D fingerprints only; all
+        # three 3D descriptor families stay opt-in for this benchmark.
         families = [
-            name for name in FEATURE_FAMILIES if name not in {"shape_3d", "rism"}
+            name
+            for name in FEATURE_FAMILIES
+            if name not in {"shape_3d", "mordred_3d", "rism"}
         ]
     family_list = list(families)
     if not family_list:

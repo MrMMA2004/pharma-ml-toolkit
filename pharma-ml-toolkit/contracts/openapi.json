@@ -5939,7 +5939,7 @@
         "type": "object"
       },
       "FeatureFrameRegisterRequest": {
-        "description": "R433, part26 Phase 6 — the retired playground's Feature factory\nover the dataset column, through the REAL 20-family engine\n(:func:`pharmaml.chem.features.compute_feature_frame`).\n\n``families`` names ENGINE families verbatim (the catalog's\n``ENGINE_FAMILIES`` vocabulary == ``FEATURE_FAMILIES``); unknown\nnames are the engine's own typed refusal, surfaced as a 422 with\nthe valid list.  The morgan knobs are the engine's global\n``FeatureConfig`` settings scoped to the Morgan-style families\n(its own docstring is the contract); the fixed-width families\n(torsion/pattern/layered/path-counts/estate/erg/shape_3d/rism)\nignore them by the engine's design.  ``n_conformers`` bounds the\nETKDG embedding for ``shape_3d`` only; ``n_jobs`` bounds the\nper-molecule batch loop (threads; RDKit releases the GIL).\n\nThe registered derived dataset carries every source column (the\ntarget included) plus the family-prefixed feature columns, with\nthe ``derived-feature-frame`` provenance block; rows the engine\ndropped (unparseable or per-molecule failure) ride the response's\n``rejected`` list — never silently discarded.",
+        "description": "R433, part26 Phase 6 \u2014 the retired playground's Feature factory\nover the dataset column, through the REAL 21-family engine (20 historical\ndefaults plus opt-in Mordred 3D)\n(:func:`pharmaml.chem.features.compute_feature_frame`).\n\n``families`` names ENGINE families verbatim (the catalog's\n``ENGINE_FAMILIES`` vocabulary == ``FEATURE_FAMILIES``); unknown\nnames are the engine's own typed refusal, surfaced as a 422 with\nthe valid list.  The morgan knobs are the engine's global\n``FeatureConfig`` settings scoped to the Morgan-style families\n(its own docstring is the contract). ``n_conformers`` bounds the\nETKDG embedding for ``shape_3d`` and ``mordred_3d``; ``n_jobs``\nbounds the per-molecule batch loop (threads; RDKit releases the GIL).\n\nThe registered derived dataset carries every source column (the\ntarget included) plus the family-prefixed feature columns, with\nthe ``derived-feature-frame`` provenance block; rows the engine\ndropped (unparseable or per-molecule failure) ride the response's\n``rejected`` list \u2014 never silently discarded.",
         "properties": {
           "as_counts": {
             "default": false,
@@ -8915,6 +8915,103 @@
           "model"
         ],
         "title": "MLCrossValidationRequest",
+        "type": "object"
+      },
+      "MLFeatureFamilyBenchmarkRequest": {
+        "description": "One fixed estimator scored across independently computed feature families.",
+        "properties": {
+          "cv": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 2.0,
+            "title": "Cv",
+            "type": "integer"
+          },
+          "dataset_id": {
+            "minLength": 1,
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "families": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 21,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Families"
+          },
+          "mode": {
+            "default": "job",
+            "enum": [
+              "job",
+              "sync"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "n_jobs": {
+            "default": 1,
+            "maximum": 32.0,
+            "minimum": -1.0,
+            "title": "N Jobs",
+            "type": "integer"
+          },
+          "scoring": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scoring"
+          },
+          "smiles_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smiles Column"
+          },
+          "three_d_families": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Three D Families",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset_id"
+        ],
+        "title": "MLFeatureFamilyBenchmarkRequest",
         "type": "object"
       },
       "MLFigureRequest": {
@@ -18428,7 +18525,7 @@
     },
     "/api/v1/chemistry/feature-frames/register": {
       "post": {
-        "description": "R433 — ``POST /api/v1/chemistry/feature-frames/register``.\n\nThe playground-parity lane: the exact-family feature frame over\none dataset SMILES column through the 20-family engine, registered\nas a derived dataset (the DS-3 twin for the feature-frame\nvocabulary). Unknown families are typed 422s carrying the engine's\nown valid-family list.",
+        "description": "R433 \u2014 ``POST /api/v1/chemistry/feature-frames/register``.\n\nThe playground-parity lane: the exact-family feature frame over\none dataset SMILES column through the 21-family engine (20 historical\ndefaults plus opt-in Mordred 3D), registered\nas a derived dataset (the DS-3 twin for the feature-frame\nvocabulary). Unknown families are typed 422s carrying the engine's\nown valid-family list.",
         "operationId": "feature_frames_register_api_v1_chemistry_feature_frames_register_post",
         "requestBody": {
           "content": {
@@ -24803,6 +24900,50 @@
           }
         },
         "summary": "Explain",
+        "tags": [
+          "ml"
+        ]
+      }
+    },
+    "/api/v1/ml/feature-family-benchmark": {
+      "post": {
+        "description": "Compare feature families with one fixed model on a registered SMILES dataset.",
+        "operationId": "ml_feature_family_benchmark_api_v1_ml_feature_family_benchmark_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MLFeatureFamilyBenchmarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ml Feature Family Benchmark Api V1 Ml Feature Family Benchmark Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ml Feature Family Benchmark",
         "tags": [
           "ml"
         ]
