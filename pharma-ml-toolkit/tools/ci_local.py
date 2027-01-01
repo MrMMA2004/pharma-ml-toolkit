@@ -35,6 +35,7 @@ PY = sys.executable
 # tests/test_ci_local_mirrors_workflow.py pins the two lists together.
 FOCUSED = [
     "tests/test_checkpoint_restore_transaction.py",
+    "tests/test_documentation_consistency.py",
     "tests/test_checkpoint_build_safety.py",
     "tests/test_checkpoint_ship_safety.py",
     "tests/test_build_zip_safety.py",
