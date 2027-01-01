@@ -321,7 +321,7 @@ describe("the apply-to-dataset lane (r762)", () => {
     });
 
     // the apply lane rides the EXPANDED record row — open it
-    const trainedTable = screen.getByLabelText("Trained models");
+    const trainedTable = screen.getByRole("table");
     const row = within(trainedTable).getByLabelText(
       "trained model mdl-20250601-0001",
     );
