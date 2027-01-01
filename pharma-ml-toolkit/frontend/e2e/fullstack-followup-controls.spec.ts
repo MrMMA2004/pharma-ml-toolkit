@@ -94,7 +94,7 @@ test("offline connector panel maps a ChEMBL CSV through its own mapper", async (
   await expect(panel.getByRole("status")).toContainText(
     "3 row(s) read · 2 mapped row(s) · 1 dropped (missing SMILES)",
   );
-  await expect(panel.getByText(/chembl_id/)).toBeVisible();
+  await expect(panel.getByRole("columnheader", { name: "chembl_id", exact: true })).toBeVisible();
 
   await panel.getByLabel("Target column (optional)").fill("molecular_weight");
   await panel.getByRole("button", { name: "Map and cache CSV" }).click();
