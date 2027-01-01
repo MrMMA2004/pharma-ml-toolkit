@@ -19,7 +19,7 @@ Phase 3 implements the selected-feature workflow, not a visualization consolidat
 | Immutable derived dataset | New dataset ID/hash; selected feature order and target retained; row order and missing values preserved; source untouched | Existing implementation retained and extended with report provenance; API tests added |
 | Frontend report/export | Task, split strategy/fingerprint, score mean/spread, fold digests and selection metadata are shown/exportable | Implemented at source level; CI pending |
 | Existing descriptor catalog baseline | Stable IDs, catalog search/filter, family controls, estimate endpoint, RDKit descriptor compute lane and separate fingerprint/frame-registration workflows | Pre-existing baseline verified by Part25 Phase 3 (Round 413); not rewritten here |
-| Catalog-driven fingerprint Apply integration | Map stable `fp.*` IDs and family-specific controls to the existing fingerprint compute + immutable frame-registration path | Outstanding follow-on within Phase 3; avoid duplicating the existing engine/UI |
+| Catalog-driven fingerprint Apply integration | Map stable `fp.*` IDs and family-specific controls to the existing quick fingerprint and 20-family feature-frame registration paths; reject incompatible routes/controls; retain catalog IDs and parameters in provenance | Implemented at source level; backend/UI regression tests added; CI pending |
 
 ## Top-K protocol
 
@@ -48,7 +48,7 @@ The projected dataset is a new immutable dataset. The original remains unchanged
 
 ## Verification boundary
 
-No local checkout or project runtime is available in this session. Do not treat source inspection or test presence as a passing run. Phase 3 remains in progress until the branch PR runs focused Python tests, API tests, Studio type-check/build and frontend component tests on the same HEAD. Descriptor-catalog execution and its apply path remain an outstanding Phase 3 gate.
+No local checkout or project runtime is available in this session. Do not treat source inspection or test presence as a passing run. Phase 3 remains in progress until the branch PR runs focused Python tests, API tests, Studio type-check/build and frontend component tests on the same HEAD. Descriptor and fingerprint catalog Apply paths are implemented at source level; they remain unverified until those CI gates complete.
 
 The canonical Skill router source, routing policy and the six relevant Skill files were read for this continuation. The router command itself was **NOT RUN** because this session has no checked-out repository shell; source review is not represented as successful router execution. GitHub Actions is the remote verification path. At the last check the current-head CI, skills validation, Windows Release and API/QA refresh workflows were queued or pending, so no passing result is claimed.
 
@@ -60,11 +60,22 @@ The following defects were found and corrected on the existing Phase 3 branch:
 - Applying an exact `rdkit.*` catalog selection now switches the compute lane to `rdkit_all`, the only descriptor engine that consumes those exact IDs. Manually changing the engine to Morgan while exact IDs remain selected shows the localized explanation and disables the compute action instead of silently dropping the selection. The localized component test now asserts the auto-switch, request columns, mismatch guard and re-enable behavior.
 - Top-K projection now restores the source DataFrame index on the registered derived `frame`, `X` and `y` views after the CSV round-trip. The source index name/type and the SHA-256 of the exact registered derived bytes are included in provenance. The row-count refusal is checked before index assignment so a malformed loader result returns the typed 422 path.
 - Top-K projection retains source identifier / metadata columns (for example compound IDs and SMILES) in the derived table while excluding them from the derived model matrix. `X` contains only the explicitly selected features, in requested order; the source dataset is not mutated. API tests cover custom row identifiers, metadata retention, model-column exclusion and the derived-byte digest.
+- The stable catalog now exposes backend-owned `engine_family`, `apply_route` and (for quick fingerprints) `compute_kind` metadata. The resolver validates IDs, route membership, declared parameter types/ranges, duplicate entries/families and shared-control conflicts.
+- The existing quick fingerprint registration and the 20-family feature-frame registration accept a validated `catalog_selection`; the application use cases preserve its canonical IDs and effective controls in the derived dataset provenance. No second fingerprint engine or registration lifecycle was introduced.
+- The Datasets catalog panel now retains selected IDs and parameter values, exposes family-declared controls, sends those values to the existing estimate endpoint, requires a registered source/SMILES column, and routes Apply through the existing registration workflow. Manual changes to route or registration knobs clear the catalog-bound metadata. A page-level regression test covers selection through the Morgan registration payload.
 
-The focused API and frontend tests were added/updated but have **not yet been observed passing**. The final current-head GitHub Actions runs must complete before the test gate can be marked PASS.
+The focused API and frontend tests were added/updated but have **not yet been observed passing**. The latest-head GitHub Actions matrix was queued at the last check; CI must complete before the test gate can be marked PASS.
 
 ## Descriptor/fingerprint baseline clarification
 
-The descriptor catalog is not a missing subsystem. Part25 Phase 3 / Round 413 already records the stable descriptor/fingerprint catalog, family-specific controls, pre-run estimate endpoint, RDKit exact-column compute lane and frontend catalog panel as verified. The Datasets workspace also already has a distinct fingerprint compute lane and immutable feature-frame registration path. The catalog panel intentionally enables direct `columns` Apply for `rdkit.*` IDs only; selecting `fp.*` entries is currently gated rather than silently routed through the descriptor endpoint.
+The descriptor catalog is not a missing subsystem. Part25 Phase 3 / Round 413 already records the stable descriptor/fingerprint catalog, family-specific controls, pre-run estimate endpoint, RDKit exact-column compute lane and frontend catalog panel. The Datasets workspace also already has a distinct fingerprint compute lane and immutable feature-frame registration path.
 
-The remaining integration question is therefore narrow: map a selected stable `fp.*` catalog ID and its declared controls onto the existing fingerprint compute and frame-registration workflow, preserving row-level reject accounting and the derived dataset provenance. It is not a request to rebuild the catalog, RDKit descriptor engine, fingerprint engine or frame-registration endpoint.
+The selected-feature continuation connects the catalog to those existing paths without duplicating scientific engines:
+
+- `rdkit.*` IDs remain on the exact RDKit descriptor path; the panel pins the compatible `rdkit_all` engine and refuses silent engine mismatch.
+- The four quick fingerprint IDs (`fp.morgan`, `fp.rdkit`, `fp.atom_pair`, `fp.avalon`) use the existing `POST /chemistry/frames/register` path. That path accepts one quick fingerprint entry per registration, because the existing engine computes one quick fingerprint kind per derived dataset.
+- Other catalog families use the existing `POST /chemistry/feature-frames/register` path and its 20-family `FeatureConfig` engine. The backend maps stable catalog IDs to feature families; the client does not maintain a second ID-to-engine table.
+- Family-specific controls are validated against the catalog schema. Shared engine controls must agree across selected families; conflicting or unsupported combinations are rejected before registration.
+- The exact catalog IDs, engine-family mappings and effective declared controls are carried into the derived dataset's `derived.catalog_selection` provenance. The existing per-row reject accounting and source immutability contracts are preserved.
+
+The UI exposes the declared controls and estimate for the current selection, requires a registered dataset and SMILES column before fingerprint Apply, and clears the pinned catalog metadata when the user subsequently changes registration settings manually.
