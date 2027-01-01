@@ -428,6 +428,13 @@ async def campaign_file_tools(
         with tempfile.TemporaryDirectory(prefix="pharmaml-campaign-files-") as tmp:
             root = Path(tmp) / "campaign"
             root.mkdir(parents=True, exist_ok=True)
+            # r785 heal #2 (the Windows lane, the RUNNER~1 class): canonicalize
+            # the root ONCE through os.path.realpath at creation -- %TEMP% on
+            # the Windows runner carries the 8.3 short form (C:\Users\RUNNER~1\...)
+            # while Path.resolve() expands it (C:\Users\runneradmin\...), so every
+            # later root-relative operation (relative_to, rglob walks, the _inside
+            # containment) must see ONE spelling of the same directory.
+            root = Path(os.path.realpath(root))
             extracted = _extract_validated_archive(payload, root)
             if extracted == 0:
                 raise ValueError("The ZIP archive contains no files.")
