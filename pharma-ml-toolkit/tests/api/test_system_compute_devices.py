@@ -11,10 +11,9 @@ composition is tested, never the hardware lied about:
 
 * camelCase keys (the frontend's R16 lane consumes this answer
   directly) — no snake_case leakage anywhere in the family blocks;
-* the DL block's cuda verdict matches torch first-hand, the offered
-  token list matches the verdict (cuda appears ONLY when torch reports
-  a device), and no token outside the route's own auto|cpu|cuda
-  vocabulary is ever invented;
+* the DL block only offers a CUDA token after a real per-device FP32
+  allocation/kernel/synchronization/result probe, and no token outside
+  auto|cpu|cuda[:index] is ever invented;
 * the boosting rows are exactly the three engines the toolkit wires
   (xgboost / lightgbm / catboost — no invented engines), each with a
   status from the declared vocabulary, the xgboost row consistent with
@@ -168,16 +167,42 @@ class TestAccessAndShape:
 
 
 class TestDlBlock:
-    def test_cuda_verdict_matches_torch_first_hand(self, client):
+    def test_cuda_tokens_require_each_devices_runtime_probe(self, client):
         body = _get(client).json()
         dl = body["computeDevices"]["dl"]
-        expected = _torch_cuda_firsthand()
-        if expected is None:
+        expected_visible = _torch_cuda_firsthand()
+        if expected_visible is None:
             assert dl["importable"] is False
             assert dl["deviceTokens"] == []
             return
         assert dl["importable"] is True
-        assert dl["cudaAvailable"] is expected
+        if not expected_visible:
+            assert dl["cudaAvailable"] is False
+        usable = [device for device in dl["devices"] if device["available"]]
+        assert dl["cudaAvailable"] is bool(usable)
+        for device in dl["devices"]:
+            assert "testedPrecisions" in device
+            assert device["available"] is bool(
+                device["errorCode"] is None
+            )
+        expected_tokens = ["auto", "cpu"] if dl["cpuAvailable"] else []
+        expected_tokens.extend(
+            "cuda" if device["index"] == 0 else f"cuda:{device['index']}"
+            for device in usable
+        )
+        assert dl["deviceTokens"] == expected_tokens
+        first_cuda = next(
+            (
+                "cuda" if device["index"] == 0
+                else f"cuda:{device['index']}"
+                for device in usable
+            ),
+            None,
+        )
+        assert dl["autoResolvesTo"] == (
+            first_cuda if first_cuda is not None
+            else ("cpu" if dl["cpuAvailable"] else None)
+        )
 
     def test_cuda_devices_carry_vram_or_an_honest_null(self, client):
         # part30 phase 7 §9: every CUDA device row carries vramBytes
@@ -189,35 +214,38 @@ class TestDlBlock:
         # cudaBuildVersion blocks already ride the DL block.
         cuda_available = _torch_cuda_firsthand()
         dl = _get(client).json()["computeDevices"]["dl"]
-        if cuda_available:
-            assert dl["devices"], "a CUDA host must list its devices"
-            for dev in dl["devices"]:
-                assert "vramBytes" in dev
-                assert dev["vramBytes"] is None or dev["vramBytes"] > 0
-        else:
+        if not cuda_available:
             assert dl["devices"] == []
+        assert len(dl["devices"]) == dl["deviceCount"]
+        for dev in dl["devices"]:
+            assert "vramBytes" in dev
+            assert dev["vramBytes"] is None or dev["vramBytes"] > 0
+            assert "freeVramBytes" in dev
+            assert dev["freeVramBytes"] is None or dev["freeVramBytes"] >= 0
 
     def test_offered_tokens_match_the_verdict(self, client):
         body = _get(client).json()
         dl = body["computeDevices"]["dl"]
         tokens = dl["deviceTokens"]
+        cuda_tokens = [token for token in tokens if token == "cuda" or token.startswith("cuda:")]
         if dl["cudaAvailable"]:
-            assert "cuda" in tokens
+            assert cuda_tokens
         else:
-            assert "cuda" not in tokens, (
-                "a CUDA-less host must NEVER be offered the cuda token"
+            assert not cuda_tokens, (
+                "a device that failed its runtime probe must NEVER be offered"
             )
         if dl["cpuAvailable"]:
             assert "auto" in tokens and "cpu" in tokens
 
     def test_tokens_stay_inside_the_route_own_vocabulary(self, client):
+        import re
+
         body = _get(client).json()
         dl = body["computeDevices"]["dl"]
         for token in dl["deviceTokens"]:
-            assert token in DL_TOKEN_VOCABULARY, (
-                f"an invented device token escaped the route vocabulary: "
-                f"{token!r}"
-            )
+            assert token in DL_TOKEN_VOCABULARY or re.fullmatch(
+                r"cuda:[1-9][0-9]*", token
+            ), f"an invented device token escaped the route vocabulary: {token!r}"
 
     def test_cpu_only_host_is_the_honest_empty_not_a_fake(self, client):
         # this sandbox's real branch: torch 2.14.1+cpu — the honest
@@ -253,7 +281,17 @@ class TestDlBlock:
             "cudaBuildVersion": "12.4",
             "deviceCount": 1,
             "devices": [
-                {"index": 0, "name": "NVIDIA GeForce RTX 4090", "vramBytes": 24553775104}
+                {
+                    "index": 0,
+                    "name": "NVIDIA GeForce RTX 4090",
+                    "available": True,
+                    "errorCode": None,
+                    "reason": "real CUDA FP32 probe passed",
+                    "computeCapability": "8.9",
+                    "vramBytes": 24553775104,
+                    "freeVramBytes": 20 * 1024**3,
+                    "testedPrecisions": ["float32", "float16"],
+                }
             ],
             "deviceTokens": ["auto", "cpu", "cuda"],
             "autoResolvesTo": "cuda",

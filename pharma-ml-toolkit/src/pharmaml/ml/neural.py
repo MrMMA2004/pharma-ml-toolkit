@@ -109,7 +109,7 @@ _TORCH_HINT = "deep learning models require torch — from the toolkit package r
 #: Activation tokens accepted by the ``activation`` constructor parameter.
 _ACTIVATIONS: tuple[str, ...] = ("relu", "tanh", "gelu", "sigmoid")
 
-#: Legal ``device`` tokens ('auto' resolves to cuda when available).
+#: Base device tokens; cuda:<index> is accepted for measured devices.
 _DEVICES: tuple[str, ...] = ("auto", "cpu", "cuda")
 
 
@@ -342,8 +342,18 @@ class _BaseDeepEstimator(BaseEstimator):
             raise ModelError(f"weight_decay must be >= 0, got {self.weight_decay!r}")
         if not np.isfinite(self.val_split) or not 0.0 <= float(self.val_split) < 1.0:
             raise ModelError(f"val_split must be in [0, 1), got {self.val_split!r}")
-        if self.device not in _DEVICES:
-            raise ModelError(f"device must be one of {_DEVICES}, got {self.device!r}")
+        indexed_cuda = (
+            isinstance(self.device, str)
+            and self.device.startswith("cuda:")
+            and self.device[5:].isdecimal()
+        )
+        if not isinstance(self.device, str) or (
+            self.device not in _DEVICES and not indexed_cuda
+        ):
+            raise ModelError(
+                f"device must be one of {_DEVICES} or cuda:<index>, "
+                f"got {self.device!r}"
+            )
         if isinstance(self.random_state, bool) or not isinstance(
             self.random_state, (int, np.integer)
         ):
@@ -601,6 +611,14 @@ class _BaseDeepEstimator(BaseEstimator):
         import torch
 
         rng_state = torch.get_rng_state()
+        cuda_rng_index = (
+            int(device.split(":", 1)[1]) if device.startswith("cuda:") else None
+        )
+        cuda_rng_state = (
+            torch.cuda.get_rng_state(cuda_rng_index)
+            if cuda_rng_index is not None
+            else None
+        )
         try:
             self._train_torch(
                 X_scaled, y_enc, n_out, device, hidden, train_idx, val_idx, rng,
@@ -608,26 +626,137 @@ class _BaseDeepEstimator(BaseEstimator):
             )
         finally:
             torch.set_rng_state(rng_state)
+            if cuda_rng_state is not None and cuda_rng_index is not None:
+                torch.cuda.set_rng_state(cuda_rng_state, cuda_rng_index)
+        # The resolved device is execution evidence, not the requested
+        # constructor token. Keep both the actual runtime and the probe
+        # facts with the fitted estimator for the API model view.
+        self.device_ = device
+        probe = getattr(self, "_device_probe_", {})
+        device_index = (
+            0 if device == "cuda"
+            else int(device.split(":", 1)[1]) if device.startswith("cuda:")
+            else None
+        )
+        execution = {
+            "engine": "pytorch",
+            "engine_version": str(torch.__version__),
+            "cuda_runtime_version": (
+                str(torch.version.cuda) if getattr(torch.version, "cuda", None) else None
+            ),
+            "device_requested": self.device,
+            "device_used": device,
+            "device_index": device_index,
+            "device_name": probe.get("name") if device_index is not None else None,
+            "compute_capability": (
+                probe.get("computeCapability") if device_index is not None else None
+            ),
+            "vram_total_bytes": (
+                probe.get("vramBytes") if device_index is not None else None
+            ),
+            "free_vram_bytes_at_probe": (
+                probe.get("freeVramBytes") if device_index is not None else None
+            ),
+            # The current training loop explicitly constructs FP32 tensors.
+            "precision_used": "float32",
+            "tested_precisions": list(
+                probe.get("testedPrecisions", ["float32"])
+            ),
+            "runtime_probe": probe.get("reason"),
+        }
+        self.execution_ = execution
+        if isinstance(getattr(self, "training_summary_", None), dict):
+            self.training_summary_.update(execution)
         return self
 
     def _resolve_device(self) -> str:
-        """Map the ``device`` token to a concrete torch device string.
+        """Resolve only to CPU or a CUDA index that passes a real probe.
 
-        Raises
-        ------
-        ModelError
-            When ``device='cuda'`` is requested but no CUDA device is
-            visible to torch.
+        Auto prefers the first CUDA device that can allocate and execute a
+        tiny FP32 operation. Explicit CUDA requests never fall back to CPU.
         """
         import torch
 
+        from pharmaml.runtime.compute_devices import probe_torch_cuda_device
+
+        def cpu_runtime_available() -> bool:
+            try:
+                tensor = torch.tensor([1.0, 2.0]) + torch.tensor([1.0, 1.0])
+                return abs(float(tensor.sum().item()) - 5.0) <= 1e-6
+            except Exception:  # noqa: BLE001 - CPU execution is measured too
+                return False
+
+        if self.device == "cpu":
+            if not cpu_runtime_available():
+                raise ModelError(
+                    "device='cpu' requested but the tiny CPU tensor operation failed"
+                )
+            self._device_probe_ = {
+                "available": True,
+                "name": None,
+                "computeCapability": None,
+                "vramBytes": None,
+                "freeVramBytes": None,
+                "testedPrecisions": ["float32"],
+                "reason": "the tiny CPU FP32 tensor operation passed",
+            }
+            return "cpu"
+
         if self.device == "auto":
-            return "cuda" if torch.cuda.is_available() else "cpu"
-        if self.device == "cuda" and not torch.cuda.is_available():
+            try:
+                cuda_visible = bool(torch.cuda.is_available())
+                device_count = int(torch.cuda.device_count()) if cuda_visible else 0
+            except Exception:  # noqa: BLE001 - auto must remain CPU-safe
+                cuda_visible, device_count = False, 0
+            if cuda_visible:
+                for index in range(max(0, device_count)):
+                    probe = probe_torch_cuda_device(torch, index)
+                    if probe["available"]:
+                        self._device_probe_ = probe
+                        # Always pin an index: bare "cuda" follows the
+                        # process-global current device and may not be
+                        # CUDA:0 if another component changed that state.
+                        return f"cuda:{index}"
+            if cpu_runtime_available():
+                self._device_probe_ = {
+                    "available": True,
+                    "name": None,
+                    "computeCapability": None,
+                    "vramBytes": None,
+                    "freeVramBytes": None,
+                    "testedPrecisions": ["float32"],
+                    "reason": "no CUDA device passed the runtime probe; CPU FP32 probe passed",
+                }
+                return "cpu"
             raise ModelError(
-                "device='cuda' requested but no CUDA device is visible to torch"
+                "device='auto' requested but neither a CUDA device nor the "
+                "CPU tensor runtime passed its execution probe"
             )
-        return self.device
+
+        index = 0 if self.device == "cuda" else int(self.device.split(":", 1)[1])
+        try:
+            cuda_visible = bool(torch.cuda.is_available())
+            device_count = int(torch.cuda.device_count()) if cuda_visible else 0
+        except Exception as exc:  # noqa: BLE001 - explicit request must fail clearly
+            raise ModelError(
+                f"device={self.device!r} requested but CUDA capability probing "
+                f"failed ({type(exc).__name__})"
+            ) from exc
+        if not cuda_visible or index >= device_count:
+            raise ModelError(
+                f"device={self.device!r} requested but CUDA device {index} "
+                "is not visible to torch"
+            )
+        probe = probe_torch_cuda_device(torch, index)
+        if not probe["available"]:
+            raise ModelError(
+                f"device={self.device!r} requested but its runtime probe failed: "
+                f"{probe['reason']}"
+            )
+        self._device_probe_ = probe
+        # Resolve aliases to an explicit index so execution cannot drift
+        # with torch.cuda.set_device() elsewhere in the process.
+        return f"cuda:{index}"
 
     def _train_val_split(
         self, y_enc: np.ndarray, n: int, rng: np.random.Generator
@@ -688,7 +817,15 @@ class _BaseDeepEstimator(BaseEstimator):
         import torch
         from torch import nn
 
-        torch.manual_seed(int(self.random_state))
+        seed = int(self.random_state)
+        # Seed the CPU generator and only the selected CUDA generator.
+        # torch.manual_seed() seeds every CUDA device, perturbing unrelated
+        # GPU workloads even when this estimator uses one explicit index.
+        torch.random.default_generator.manual_seed(seed)
+        if device.startswith("cuda:"):
+            cuda_index = int(device.split(":", 1)[1])
+            with torch.cuda.device(cuda_index):
+                torch.cuda.manual_seed(seed)
 
         dropout = float(self.dropout)
         batchnorm = bool(self.batchnorm)

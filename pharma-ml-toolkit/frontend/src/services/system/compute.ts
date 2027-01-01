@@ -85,10 +85,17 @@ function requireStringArray(
   return value as readonly string[];
 }
 
-/** One measured CUDA device (torch's own name, or the honest null). */
+/** One CUDA device with its own allocation/kernel and precision probes. */
 export interface DlDeviceEntry {
   readonly index: number;
   readonly name: string | null;
+  readonly available: boolean;
+  readonly errorCode: string | null;
+  readonly reason: string;
+  readonly computeCapability: string | null;
+  readonly vramBytes: number | null;
+  readonly freeVramBytes: number | null;
+  readonly testedPrecisions: readonly string[];
 }
 
 /** The DL family's measured device block (engine: torch). */
@@ -192,20 +199,75 @@ function parseDlBlock(raw: unknown, what: string): DlComputeBlock {
     devices.push({
       index: requireNumber(entry, "index", `${what}: dl.devices entry`),
       name: optionalString(entry, "name", `${what}: dl.devices entry`),
+      available: requireBoolean(entry, "available", `${what}: dl.devices entry`),
+      errorCode: optionalString(entry, "errorCode", `${what}: dl.devices entry`),
+      reason: requireString(entry, "reason", `${what}: dl.devices entry`),
+      computeCapability: optionalString(entry, "computeCapability", `${what}: dl.devices entry`),
+      vramBytes:
+        entry["vramBytes"] === null
+          ? null
+          : requireNumber(entry, "vramBytes", `${what}: dl.devices entry`),
+      freeVramBytes:
+        entry["freeVramBytes"] === null
+          ? null
+          : requireNumber(entry, "freeVramBytes", `${what}: dl.devices entry`),
+      testedPrecisions: requireStringArray(
+        entry,
+        "testedPrecisions",
+        `${what}: dl.devices entry`,
+      ),
     });
+  }
+  const deviceCount = requireNumber(raw, "deviceCount", what);
+  if (!Number.isInteger(deviceCount) || deviceCount < 0 || deviceCount !== devices.length) {
+    throw new ApiSchemaError(
+      `${what}: dl.deviceCount must equal the non-negative device row count`,
+    );
+  }
+  if (devices.some((device) => !Number.isInteger(device.index) || device.index < 0)) {
+    throw new ApiSchemaError(`${what}: CUDA device indices must be non-negative integers`);
+  }
+  const cpuAvailable = requireBoolean(raw, "cpuAvailable", what);
+  const cudaAvailable = requireBoolean(raw, "cudaAvailable", what);
+  if (cudaAvailable !== devices.some((device) => device.available)) {
+    throw new ApiSchemaError(
+      `${what}: cudaAvailable must match the measured per-device results`,
+    );
+  }
+  const expectedTokens: string[] = cpuAvailable ? ["auto", "cpu"] : [];
+  for (const device of devices) {
+    if (device.available) {
+      expectedTokens.push(
+        device.index === 0 ? "cuda" : `cuda:${device.index}`,
+      );
+    }
+  }
+  const deviceTokens = requireStringArray(raw, "deviceTokens", what);
+  if (JSON.stringify(deviceTokens) !== JSON.stringify(expectedTokens)) {
+    throw new ApiSchemaError(
+      `${what}: deviceTokens do not match the measured CPU and CUDA devices`,
+    );
+  }
+  const autoResolvesTo = optionalString(raw, "autoResolvesTo", what);
+  const expectedAuto = expectedTokens.find((token) => token.startsWith("cuda"))
+    ?? (cpuAvailable ? "cpu" : null);
+  if (autoResolvesTo !== expectedAuto) {
+    throw new ApiSchemaError(
+      `${what}: autoResolvesTo does not match the first measured device`,
+    );
   }
   return {
     family: "dl",
     engine: requireString(raw, "engine", what),
     importable: requireBoolean(raw, "importable", what),
     version: optionalString(raw, "version", what),
-    cpuAvailable: requireBoolean(raw, "cpuAvailable", what),
-    cudaAvailable: requireBoolean(raw, "cudaAvailable", what),
+    cpuAvailable,
+    cudaAvailable,
     cudaBuildVersion: optionalString(raw, "cudaBuildVersion", what),
-    deviceCount: requireNumber(raw, "deviceCount", what),
+    deviceCount,
     devices,
-    deviceTokens: requireStringArray(raw, "deviceTokens", what),
-    autoResolvesTo: optionalString(raw, "autoResolvesTo", what),
+    deviceTokens,
+    autoResolvesTo,
     reason: requireString(raw, "reason", what),
     probe: requireString(raw, "probe", what),
   };
@@ -381,17 +443,16 @@ export function dlDeviceOptions(report: ComputeDevicesReport): DeviceOption[] {
     // torch absent: no device claim — an empty list with the reason
     return [];
   }
-  const cudaNames = dl.devices
-    .map((device) => device.name)
-    .filter((name): name is string => name !== null);
   return dl.deviceTokens.map((token) => {
     if (token === "auto") {
       return {
         value: "auto",
         label:
-          dl.autoResolvesTo === "cuda"
+          dl.autoResolvesTo?.startsWith("cuda")
             ? "auto (CUDA available)"
-            : "auto (CPU — no CUDA device visible)",
+            : dl.deviceCount > 0
+              ? "auto (CPU — CUDA runtime probe failed)"
+              : "auto (CPU — no CUDA device visible)",
         available: true,
         reason: null,
       };
@@ -399,18 +460,26 @@ export function dlDeviceOptions(report: ComputeDevicesReport): DeviceOption[] {
     if (token === "cpu") {
       return { value: "cpu", label: "cpu", available: true, reason: null };
     }
-    if (token === "cuda") {
+    if (token === "cuda" || /^cuda:[1-9][0-9]*$/.test(token)) {
+      const index = token === "cuda" ? 0 : Number(token.slice(5));
+      const device = dl.devices.find((item) => item.index === index);
       return {
-        value: "cuda",
+        value: token,
         label:
-          cudaNames.length > 0 ? `cuda — ${cudaNames.join(", ")}` : "cuda",
-        available: true,
-        reason: null,
+          device?.name
+            ? `${token} — ${device.name}`
+            : `${token} — device ${index}`,
+        available: device?.available === true,
+        reason: device?.reason ?? "the device has no passing runtime probe",
       };
     }
-    // a token outside the known vocabulary still rides verbatim —
-    // the report is the source of truth, never the frontend's guess
-    return { value: token, label: token, available: true, reason: null };
+    // A future backend token is retained visibly but never inferred available.
+    return {
+      value: token,
+      label: token,
+      available: false,
+      reason: "the frontend does not recognize this measured device token",
+    };
   });
 }
 

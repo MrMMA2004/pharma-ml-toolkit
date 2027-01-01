@@ -264,6 +264,13 @@ class TestDeterminism:
         second = fast_classifier(random_state=7).fit(X_train, y_train)
         assert np.array_equal(first.predict(X_test), second.predict(X_test))
         assert np.array_equal(first.predict_proba(X_test), second.predict_proba(X_test))
+        assert first.device_ == first.training_summary_["device_used"]
+        assert first.execution_["device_requested"] == "auto"
+        assert first.execution_["device_used"] == first.device_
+        assert first.execution_["engine"] == "pytorch"
+        assert first.execution_["engine_version"]
+        assert first.execution_["precision_used"] == "float32"
+        assert first.execution_["runtime_probe"]
 
     def test_regressor_same_seed_identical_predictions(
         self, regression_data: tuple
@@ -626,6 +633,81 @@ class TestEdgeGuards:
         X_train, _, y_train, _ = binary_data
         with pytest.raises(ModelError, match="device"):
             fast_classifier(device="tpu").fit(X_train, y_train)
+
+    def test_indexed_cuda_tokens_are_validated_without_assuming_a_gpu(self) -> None:
+        assert fast_classifier(device="cuda:2")._validate_hyperparameters() == (16, 8)
+        for token in ("cuda:", "cuda:-1", "cuda:gpu", "cuda:1.5"):
+            with pytest.raises(ModelError, match="device"):
+                fast_classifier(device=token)._validate_hyperparameters()
+
+    def test_auto_uses_the_first_device_that_passes_the_runtime_probe(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import torch
+        import pharmaml.runtime.compute_devices as compute_devices
+
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+        monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
+        monkeypatch.setattr(
+            compute_devices,
+            "probe_torch_cuda_device",
+            lambda _torch, index: {
+                "available": index == 1,
+                "reason": "simulated per-device runtime probe",
+            },
+        )
+        assert fast_classifier(device="auto")._resolve_device() == "cuda:1"
+
+    @pytest.mark.parametrize("requested", ["auto", "cuda", "cuda:0"])
+    def test_device_zero_is_pinned_explicitly_not_to_global_current_device(
+        self, monkeypatch: pytest.MonkeyPatch, requested: str
+    ) -> None:
+        import torch
+        import pharmaml.runtime.compute_devices as compute_devices
+
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+        monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+        monkeypatch.setattr(
+            compute_devices,
+            "probe_torch_cuda_device",
+            lambda _torch, index: {
+                "index": index,
+                "available": True,
+                "reason": "simulated per-device runtime probe",
+            },
+        )
+        model = fast_classifier(device=requested)
+        assert model._resolve_device() == "cuda:0"
+        assert model._device_probe_["index"] == 0
+
+    def test_explicit_cuda_device_fails_instead_of_falling_back(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import torch
+        import pharmaml.runtime.compute_devices as compute_devices
+
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+        monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+        monkeypatch.setattr(
+            compute_devices,
+            "probe_torch_cuda_device",
+            lambda _torch, _index: {
+                "available": False,
+                "reason": "the per-device CUDA FP32 allocation/kernel probe failed (RuntimeError)",
+            },
+        )
+        with pytest.raises(ModelError, match="runtime probe failed"):
+            fast_classifier(device="cuda")._resolve_device()
+
+    def test_explicit_missing_cuda_index_fails_actionably(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import torch
+
+        monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+        monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+        with pytest.raises(ModelError, match="CUDA device 2 is not visible"):
+            fast_classifier(device="cuda:2")._resolve_device()
 
     def test_empty_X_raises(self) -> None:
         model = fast_classifier()
