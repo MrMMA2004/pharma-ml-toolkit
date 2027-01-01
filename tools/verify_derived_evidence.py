@@ -7,7 +7,6 @@ synthetic merge commit; all remaining audit content is compared exactly.
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,16 +19,17 @@ GENERATED_PATHS: Final[tuple[str, ...]] = (
     "docs/QA/R441_ARCHITECTURE_MEASUREMENTS.json",
     "docs/QA/BACKEND_FRONTEND_CONNECTION_AUDIT_R424.md",
 )
-_AUDIT_PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
-    (
-        re.compile(r"(tools/connection_audit\\.py` at HEAD\\n`)[0-9a-f]{8}(`)"),
-        r"\\1<HEAD>\\2",
-    ),
-    (
-        re.compile(r"Generated at HEAD `[0-9a-f]{8}`"),
-        "Generated at HEAD `<HEAD>`",
-    ),
-)
+def _replace_revision_after(content: str, marker: str) -> str:
+    """Replace an eight-character hexadecimal revision after a fixed marker."""
+    marker_at = content.find(marker)
+    if marker_at < 0:
+        return content
+    start = marker_at + len(marker)
+    candidate = content[start : start + 8]
+    if len(candidate) != 8 or any(char not in "0123456789abcdef" for char in candidate):
+        return content
+    return content[:start] + "<HEAD>" + content[start + 8 :]
+
 
 
 def canonical_json(content: str) -> str:
@@ -39,9 +39,11 @@ def canonical_json(content: str) -> str:
 
 def normalize_audit(content: str) -> str:
     """Normalize only the two generated source-HEAD labels."""
-    for pattern, replacement in _AUDIT_PATTERNS:
-        content = pattern.sub(replacement, content, count=1)
-    return content
+    content = _replace_revision_after(
+        content,
+        "`tools/connection_audit.py` at HEAD\\n`",
+    )
+    return _replace_revision_after(content, "Generated at HEAD `")
 
 
 def committed_content(relative_path: str) -> str:
