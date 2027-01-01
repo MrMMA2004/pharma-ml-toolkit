@@ -819,13 +819,58 @@ async function runInstalledNestedValidationRecovery(page, datasetName, restartOp
   const runId = typeof started.run_id === "string" ? started.run_id : "";
   if (!runId) throw new Error("Installed nested validation did not return a run ID.");
 
-  // Wait until the first outer fold is committed before requesting
-  // cancellation. The endpoint only stops between folds; this verifies
-  // that recovery has a persisted checkpoint to resume from.
-  await page.getByText(/1\s*\/\s*5 outer folds/).waitFor({
-    state: "visible",
-    timeout: 240_000,
-  });
+  // Wait for a durable partial checkpoint before requesting cancellation.
+  // Inspect the live state on every poll so a fast completion or a failed/
+  // interrupted worker is reported immediately instead of becoming an
+  // opaque 240-second locator timeout.
+  const runStateLabel = page.getByText(/^Nested CV run: /);
+  const foldProgressLabel = page.getByText(new RegExp("^([0-9]+) / 5 outer folds$"));
+  await runStateLabel.waitFor({ state: "visible", timeout: 30_000 });
+  const checkpointDeadline = Date.now() + 240_000;
+  let lastCheckpointObservation = {
+    state: (await runStateLabel.textContent())?.trim() ?? "",
+    progress: (await foldProgressLabel.textContent())?.trim() ?? "",
+    alerts: [],
+  };
+  let checkpointReached = false;
+  while (Date.now() < checkpointDeadline) {
+    const stateText = (await runStateLabel.textContent())?.trim() ?? "";
+    const progressText = (await foldProgressLabel.textContent())?.trim() ?? "";
+    const progressMatch = new RegExp("^([0-9]+) / ([0-9]+) outer folds$").exec(progressText);
+    const completedFolds = progressMatch ? Number(progressMatch[1]) : 0;
+    const totalFolds = progressMatch ? Number(progressMatch[2]) : 0;
+    const alerts = (await page.getByRole("alert").allTextContents())
+      .map((value) => value.trim())
+      .filter(Boolean);
+    lastCheckpointObservation = {
+      state: stateText,
+      progress: progressText,
+      alerts,
+    };
+    if (completedFolds >= 1 && completedFolds < totalFolds) {
+      checkpointReached = true;
+      break;
+    }
+    if (/FAILED|INTERRUPTED|CANCELLED/.test(stateText)) {
+      throw new Error(
+        "Nested validation job failed before the first checkpoint: " +
+        JSON.stringify({ runId, ...lastCheckpointObservation }),
+      );
+    }
+    if (completedFolds >= totalFolds || /COMPLETED/.test(stateText)) {
+      throw new Error(
+        "Nested validation completed before a resumable partial checkpoint existed: " +
+        JSON.stringify({ runId, ...lastCheckpointObservation }),
+      );
+    }
+    await page.waitForTimeout(1_000);
+  }
+  if (!checkpointReached) {
+    throw new Error(
+      "Installed nested validation did not reach the first persisted outer-fold checkpoint: " +
+      JSON.stringify({ runId, ...lastCheckpointObservation }),
+    );
+  }
   await page.getByRole("button", { name: "Cancel after current fold" })
     .click({ timeout: 30_000 });
   await page.getByText("Nested CV run: CANCELLED").waitFor({
