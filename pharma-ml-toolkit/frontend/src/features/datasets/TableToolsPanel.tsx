@@ -267,7 +267,7 @@ export function TableToolsPanel() {
       );
 
       const supported = picked.filter((file) =>
-        /\\.(csv|tsv|txt)$/i.test(file.name),
+        /\.(csv|tsv|txt)$/i.test(file.name),
       );
       const unsupportedCount = picked.length - supported.length;
       if (unsupportedCount > 0) {

@@ -54,13 +54,13 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     ) as HTMLInputElement;
     expect(folderInput).toHaveAttribute("webkitdirectory", "");
 
-    const nestedB = new File(["id,value\\n2,20"], "b.csv", {
+    const nestedB = new File(["id,value\n2,20"], "b.csv", {
       type: "text/csv",
     });
     Object.defineProperty(nestedB, "webkitRelativePath", {
       value: "batch/nested/b.csv",
     });
-    const rootA = new File(["id,value\\n1,10"], "a.csv", {
+    const rootA = new File(["id,value\n1,10"], "a.csv", {
       type: "text/csv",
     });
     Object.defineProperty(rootA, "webkitRelativePath", {
@@ -72,8 +72,8 @@ describe("TableToolsPanel (desktop Table tools)", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByLabelText(s.tableALabel)).toHaveValue("id,value\\n1,10");
-      expect(screen.getByLabelText(s.tableBLabel)).toHaveValue("id,value\\n2,20");
+      expect(screen.getByLabelText(s.tableALabel)).toHaveValue("id,value\n1,10");
+      expect(screen.getByLabelText(s.tableBLabel)).toHaveValue("id,value\n2,20");
     });
 
     run();
