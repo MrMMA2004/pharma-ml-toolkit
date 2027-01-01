@@ -11457,15 +11457,17 @@ export interface components {
         };
         /**
          * PredictMultiResponseRequest
-         * @description Inline rows -> multi-column predictions in the contract order.
+         * @description Inline rows or a registered dataset -> multi-column predictions.
          */
         PredictMultiResponseRequest: {
+            /** Dataset Id */
+            dataset_id?: string | null;
             /** Model Id */
             model_id: string;
             /** Rows */
-            rows: {
+            rows?: {
                 [key: string]: unknown;
-            }[];
+            }[] | null;
         };
         /** PredictRequest */
         PredictRequest: {
