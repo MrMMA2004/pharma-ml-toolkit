@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from pharmaml.logger import get_logger
 
-_LOG = logging.getLogger(__name__)
+_LOG = get_logger(__name__)
 
 
 def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
