@@ -1658,7 +1658,9 @@ export function parseSimilarityMatrixResult(raw: unknown): SimilarityMatrixResul
   });
   for (let row = 0; row < nValidMolecules; row += 1) {
     for (let column = row + 1; column < nValidMolecules; column += 1) {
-      if (Math.abs(matrix[row][column] - matrix[column][row]) > 1e-8) {
+      const upper = matrix[row]?.[column];
+      const lower = matrix[column]?.[row];
+      if (upper === undefined || lower === undefined || Math.abs(upper - lower) > 1e-8) {
         throw new Error(what + ": matrix must be symmetric");
       }
     }
@@ -1692,7 +1694,8 @@ export function parseSimilarityMatrixResult(raw: unknown): SimilarityMatrixResul
     if (!Number.isInteger(rowAIndex) || !Number.isInteger(rowBIndex) ||
         matrixA === undefined || matrixB === undefined || rowAIndex >= rowBIndex ||
         similarity < threshold || similarity > 1 ||
-        Math.abs(matrix[matrixA][matrixB] - similarity) > 1e-8 ||
+        matrix[matrixA]?.[matrixB] === undefined ||
+        Math.abs((matrix[matrixA]?.[matrixB] ?? -1) - similarity) > 1e-8 ||
         pair["smiles_a"] !== smiles[matrixA] || pair["smiles_b"] !== smiles[matrixB]) {
       throw new Error(what + ": invalid pair at " + index);
     }
