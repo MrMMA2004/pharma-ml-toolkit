@@ -19,8 +19,8 @@ function readSource(specifier: string): string {
 /**
  * part13 Phase 3 — the shell navigation lane.
  *
- * The App component's own contract is under test: the §10.1 nav strip
- * renders the nine registry entries, Introduction is the first page,
+ * The App component's own contract is under test: the §10.1 workspace
+ * rail renders the ten registry entries, Introduction is the first page,
  * clicking a nav entry mounts exactly that workspace's page, and the
  * active state follows aria-current. The nine workspace pages are
  * mocked as one-line stubs so this file tests the SHELL, not 5,000
@@ -157,6 +157,9 @@ describe("the application shell (§10)", () => {
     const entries = nav.querySelectorAll("button");
     expect(entries).toHaveLength(10);
     // part26 R03: bacteriology-amr sits immediately before Visualization
+    expect(nav.className).toMatch(/\blg:w-60\b/);
+    expect((nav.firstElementChild as HTMLElement).className).toMatch(/\blg:flex-col\b/);
+    expect(screen.getByRole("main").className).toMatch(/\bmin-w-0\b/);
     expect([...entries].map((b) => b.textContent)).toEqual([
       "Introduction",
       "Datasets",
@@ -197,11 +200,11 @@ describe("the application shell (§10)", () => {
     expect(screen.queryByTestId("page-datasets")).not.toBeInTheDocument();
   });
 
-  it("reaches the last workspace in the strip (Visualization) through keyboard focus + click", async () => {
+  it("reaches the last workspace in the responsive navigation (Visualization) through click", async () => {
     render(<App />);
     await screen.findByTestId("page-introduction");
 
-    // the strip is horizontally scrollable, never truncating entries
+    // the responsive rail preserves the final workspace destination
     const visualization = screen.getByRole("button", { name: "Visualization" });
     await userEvent.click(visualization);
     expect(await screen.findByTestId("page-visualization")).toBeInTheDocument();
