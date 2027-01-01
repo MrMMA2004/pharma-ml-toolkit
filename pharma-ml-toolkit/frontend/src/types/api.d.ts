@@ -1236,6 +1236,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chemistry/similarity/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Similarity Matrix Route
+         * @description Compute the real all-vs-all Tanimoto matrix over a registered dataset.
+         *     The source dataset is bounded to 64 rows; invalid SMILES are reported.
+         */
+        post: operations["similarity_matrix_route_api_v1_chemistry_similarity_matrix_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chemistry/similarity/scan": {
         parameters: {
             query?: never;
@@ -12435,6 +12456,33 @@ export interface components {
          *     math in reference chunks; checkpoint persistence stays a library
          *     feature and is not kept by this synchronous route).
          */
+        SimilarityMatrixRequest: {
+            /** Dataset Id */
+            dataset_id: string;
+            /**
+             * Fingerprint
+             * @default morgan
+             * @enum {string}
+             */
+            fingerprint: "rdkit" | "morgan";
+            /**
+             * N Bits
+             * @default 2048
+             */
+            n_bits: number;
+            /**
+             * Radius
+             * @default 2
+             */
+            radius: number;
+            /** Smiles Column */
+            smiles_column: string;
+            /**
+             * Threshold
+             * @default 0.7
+             */
+            threshold: number;
+        };
         SimilarityScanRequest: {
             /**
              * Fingerprint
@@ -15550,6 +15598,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SimilarityBenchmarkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    similarity_matrix_route_api_v1_chemistry_similarity_matrix_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimilarityMatrixRequest"];
             };
         };
         responses: {
