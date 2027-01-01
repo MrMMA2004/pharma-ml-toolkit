@@ -235,6 +235,40 @@ const MORGAN_FP = {
   compute_kind: "morgan",
 };
 
+const FCFP_FP = {
+  id: "fp.fcfp",
+  kind: "fingerprint",
+  family: "fingerprint",
+  label: "FCFP",
+  description: "Feature-invariant circular fingerprint.",
+  unit: null,
+  cost: "cheap",
+  missing_behavior: "row_dropped",
+  controls: {
+    radius: { min: 0, max: 6, default: 2 },
+    n_bits: { min: 33, max: 16384, default: 2048 },
+    chirality: { default: false },
+  },
+  engine_family: "fcfp",
+  apply_route: "feature-frames",
+  compute_kind: null,
+};
+
+const PATTERN_FP = {
+  id: "fp.pattern",
+  kind: "fingerprint",
+  family: "fingerprint",
+  label: "Pattern",
+  description: "Substructure screening fingerprint.",
+  unit: null,
+  cost: "moderate",
+  missing_behavior: "row_dropped",
+  controls: {},
+  engine_family: "pattern",
+  apply_route: "feature-frames",
+  compute_kind: null,
+};
+
 const CATALOG = { total: 2, entries: [MOLWT, MORGAN_FP] };
 
 const ESTIMATE = {
@@ -787,6 +821,83 @@ describe("the Descriptor / Fingerprint Generation stage lane under the live loca
                 counts: false,
                 chirality: false,
               },
+            },
+          ],
+          target: null,
+          mode: "job",
+        }),
+      );
+    });
+  });
+
+  it("applies multiple family catalog entries through the 20-family derived registration path", async () => {
+    catalogMocks.search.mockResolvedValue({
+      total: 2,
+      entries: [PATTERN_FP, FCFP_FP],
+    });
+    datasetsMocks.column.mockResolvedValue(COLUMN);
+    chemistryMocks.registerFeatureFrames.mockResolvedValue({
+      mode: "job",
+      job: { job_id: "job-catalog-feature-frames" },
+    });
+    await selectTheDataset();
+    await gotoStage("Descriptor / Fingerprint Generation");
+
+    await userEvent.selectOptions(
+      screen.getByLabelText(en.datasetsDescriptorGeneration.smilesColumnLabel),
+      "smiles",
+    );
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: en.datasetsDescriptorGeneration.pullButton,
+      }),
+    );
+    await waitFor(() => {
+      expect(screen.getByText("3/128 values (object)")).toBeInTheDocument();
+    });
+
+    // Pattern declares no Morgan controls; FCFP is deliberately second.
+    // Its radius must still flow into the shared FeatureConfig.
+    await userEvent.click(
+      screen.getByLabelText(
+        fmt(en.datasetsDescriptorGeneration.selectRowTemplate, PATTERN_FP.label),
+      ),
+    );
+    await userEvent.click(
+      screen.getByLabelText(
+        fmt(en.datasetsDescriptorGeneration.selectRowTemplate, FCFP_FP.label),
+      ),
+    );
+    const radius = await screen.findByLabelText(
+      en.datasetsDescriptorGeneration.catalogControlRadius,
+    );
+    fireEvent.change(radius, { target: { value: "3" } });
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: fmt(en.datasetsDescriptorGeneration.applyCatalogCountTemplate, "2"),
+      }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Register as derived dataset" }),
+    );
+
+    await waitFor(() => {
+      expect(chemistryMocks.registerFeatureFrames).toHaveBeenCalledWith(
+        "ds-1",
+        expect.objectContaining({
+          column: "smiles",
+          families: ["pattern", "fcfp"],
+          morganRadius: 3,
+          morganBits: 2048,
+          asCounts: false,
+          includeChirality: false,
+          nConformers: 3,
+          nJobs: 1,
+          catalogSelection: [
+            { id: "fp.pattern", params: {} },
+            {
+              id: "fp.fcfp",
+              params: { radius: 3, n_bits: 2048, chirality: false },
             },
           ],
           target: null,
