@@ -61,10 +61,10 @@ def run_autodock4_smoke(engines: Path, root: Path) -> None:
         "".join(
             ad4_atom(i + 1, *point, atom_type="C")
             for i, point in enumerate(
-                [(4, 0, 0), (-4, 0, 0), (0, 4, 0), (0, -4, 0), (0, 0, 4), (0, 0, -4)]
+                [(2, 0, 0), (-2, 0, 0), (0, 2, 0), (0, -2, 0), (0, 0, 2), (0, 0, -2)]
             )
         )
-        + ad4_atom(7, 0, 0, 2, atom_type="OA", charge=-0.3)
+        + ad4_atom(7, 0, 0, 1.5, atom_type="OA", charge=-0.3)
         + "TER\\nEND\\n",
         encoding="ascii",
     )
