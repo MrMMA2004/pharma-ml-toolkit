@@ -311,3 +311,102 @@ def test_nested_validation_defaults_to_a_managed_single_worker_job(client):
     assert payload["job"]["operation"] == "ml.nested-validation"
     assert payload["job"]["workspace"] == "ml"
     assert payload["job"]["configuration"]["dataset_id"] == dataset_id
+
+
+def _feature_benchmark_frame(rows: int = 24) -> pd.DataFrame:
+    molecules = ["CCO", "CCN", "CCOC", "CC(=O)O", "c1ccccc1", "CCCl"]
+    return pd.DataFrame(
+        {
+            "SMILES": [molecules[i % len(molecules)] for i in range(rows)],
+            "batch": [f"plate-{i // 6}" for i in range(rows)],
+            "y": [i % 2 for i in range(rows)],
+        }
+    )
+
+
+def test_feature_family_benchmark_sync_uses_one_model_and_returns_ranked_rows(client):
+    dataset_id = _upload(client, _feature_benchmark_frame())
+    response = client.post(
+        "/api/v1/ml/feature-family-benchmark",
+        headers=_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "families": ["maccs", "estate"],
+            "model": "logistic_regression",
+            "cv": 2,
+            "n_jobs": 1,
+            "scoring": "balanced_accuracy",
+            "mode": "sync",
+        },
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["mode"] == "sync"
+    result = payload["result"]
+    assert result["dataset_id"] == dataset_id
+    assert result["task"] == "classification"
+    assert result["model"] == "logistic_regression"
+    assert result["metric"] == "balanced_accuracy"
+    assert result["metric_direction"] == "higher_is_better"
+    assert result["families"] == ["maccs", "estate"]
+    assert len(result["rows"]) == 2
+    assert {row["family"] for row in result["rows"]} == {"maccs", "estate"}
+    assert all(row["status"] == "completed" for row in result["rows"])
+    assert all(row["metric_mean"] is not None for row in result["rows"])
+    assert result["best_family"] in {"maccs", "estate"}
+
+
+def test_feature_family_benchmark_defaults_to_2d_and_keeps_3d_opt_in(client):
+    dataset_id = _upload(client, _feature_benchmark_frame())
+    response = client.post(
+        "/api/v1/ml/feature-family-benchmark",
+        headers=_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "families": ["maccs", "estate"],
+            "three_d_families": ["mordred_3d"],
+            "mode": "sync",
+        },
+    )
+    assert response.status_code == 422
+    assert "not both" in response.json()["detail"]
+
+
+def test_feature_family_benchmark_rejects_unknown_family_and_missing_smiles(client):
+    dataset_id = _upload(client, _feature_benchmark_frame())
+    unknown = client.post(
+        "/api/v1/ml/feature-family-benchmark",
+        headers=_headers(),
+        json={"dataset_id": dataset_id, "families": ["not-a-family"], "mode": "sync"},
+    )
+    assert unknown.status_code == 422
+    assert "unknown feature family" in unknown.json()["detail"]
+
+    no_smiles_id = _upload(client, _classification_frame())
+    no_smiles = client.post(
+        "/api/v1/ml/feature-family-benchmark",
+        headers=_headers(),
+        json={"dataset_id": no_smiles_id, "mode": "sync"},
+    )
+    assert no_smiles.status_code == 422
+
+
+def test_feature_family_benchmark_defaults_to_managed_job(client):
+    dataset_id = _upload(client, _feature_benchmark_frame())
+    response = client.post(
+        "/api/v1/ml/feature-family-benchmark",
+        headers=_headers(),
+        json={
+            "dataset_id": dataset_id,
+            "families": ["maccs"],
+            "model": "logistic_regression",
+            "cv": 2,
+        },
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["mode"] == "job"
+    assert payload["job"]["operation"] == "ml.feature-family-benchmark"
+    assert payload["job"]["workspace"] == "ml"
+    assert payload["job"]["configuration"]["families"] == ["maccs"]
+
