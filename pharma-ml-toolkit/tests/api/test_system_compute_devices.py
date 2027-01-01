@@ -181,7 +181,7 @@ class TestDlBlock:
         usable = [device for device in dl["devices"] if device["available"]]
         assert dl["cudaAvailable"] is bool(usable)
         for device in dl["devices"]:
-            assert "supportedPrecisions" in device
+            assert "testedPrecisions" in device
             assert device["available"] is bool(
                 device["errorCode"] is None
             )
@@ -290,7 +290,7 @@ class TestDlBlock:
                     "computeCapability": "8.9",
                     "vramBytes": 24553775104,
                     "freeVramBytes": 20 * 1024**3,
-                    "supportedPrecisions": ["float32", "float16"],
+                    "testedPrecisions": ["float32", "float16"],
                 }
             ],
             "deviceTokens": ["auto", "cpu", "cuda"],
