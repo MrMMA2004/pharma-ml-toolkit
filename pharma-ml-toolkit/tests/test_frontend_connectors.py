@@ -104,7 +104,9 @@ class TestConnectorFrontendPins:
     def test_client_mirrors_the_route_with_generated_request_types(self) -> None:
         client = _read(CLIENT)
         assert "/api/v1/connectors/pubchem/import" in client
+        assert "/api/v1/connectors/chembl/import" in client
         assert "async importPubchemCsv(" in client
+        assert "async importChemblCsv(" in client
         assert "export function parsePubchemImportResult(" in client
         assert "api.postForm(" in client
         assert "parseDatasetView(" in client
@@ -112,6 +114,7 @@ class TestConnectorFrontendPins:
     def test_panel_calls_the_client_and_renders_refusals(self) -> None:
         panel = _read(PANEL)
         assert "connectorsApi.importPubchemCsv(" in panel
+        assert "connectorsApi.importChemblCsv(" in panel
         assert "saveArtifact(" in panel
         assert 'role="alert"' in panel
         assert "describeError" in panel and "instanceof ApiError" in panel
@@ -133,6 +136,8 @@ class TestConnectorFrontendPins:
         assert sorted(en_branch) == sorted(fa_branch)
         assert len(en_branch) >= 25
         assert en_branch["importButton"] == "Map and cache CSV"
+        assert en_branch["sourceLabel"] == "Source dump"
+        assert "chemblIdColumnLabel" in en_branch
         assert en_branch["downloadButton"] == "Download mapped CSV"
         for slot in ("{0}", "{1}", "{2}"):
             assert slot in en_branch["summaryTemplate"]

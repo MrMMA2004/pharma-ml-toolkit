@@ -2,8 +2,8 @@
  * part35 Phase 4 queue item 8 — the offline-first connector panel in
  * the Datasets Import stage.
  *
- * A local PubChem compound CSV dump is uploaded through
- * `POST /api/v1/connectors/pubchem/import`; the backend maps the
+ * A local compound CSV dump (PubChem or ChEMBL) is uploaded through
+ * `POST /api/v1/connectors/<family>/import`; the backend maps the
  * source columns with `pharmaml.connectors`, caches the mapped table
  * as a downloadable CSV artifact, and registers it as a dataset only
  * when a target column is chosen. The panel never calls a remote
@@ -17,6 +17,7 @@ import { saveArtifact } from "@/services/artifacts/download";
 import { ApiError } from "@/services/api/client";
 import {
   connectorsApi,
+  type ConnectorImportOptions,
   type PubchemImportResult,
 } from "@/services/connectors/client";
 import { fmtN, useTranslation } from "@/services/i18n";
@@ -25,6 +26,8 @@ export interface ConnectorsPanelProps {
   /** Called with the new dataset id after a target-backed import. */
   readonly onImported?: (datasetId: string) => void;
 }
+
+type SourceFamily = "pubchem" | "chembl";
 
 type MappingKey =
   | "smiles"
@@ -37,14 +40,25 @@ type MappingKey =
 
 type MappingState = Record<MappingKey, string>;
 
-const INITIAL_MAPPING: MappingState = {
-  smiles: "SMILES",
-  cid: "CID",
-  name: "IUPACName",
-  molecularFormula: "MolecularFormula",
-  molecularWeight: "MolecularWeight",
-  inchi: "InChI",
-  inchiKey: "InChIKey",
+const INITIAL_MAPPINGS: Record<SourceFamily, MappingState> = {
+  pubchem: {
+    smiles: "SMILES",
+    cid: "CID",
+    name: "IUPACName",
+    molecularFormula: "MolecularFormula",
+    molecularWeight: "MolecularWeight",
+    inchi: "InChI",
+    inchiKey: "InChIKey",
+  },
+  chembl: {
+    smiles: "canonical_smiles",
+    cid: "molecule_chembl_id",
+    name: "pref_name",
+    molecularFormula: "molecular_formula",
+    molecularWeight: "molecular_weight",
+    inchi: "inchi",
+    inchiKey: "inchi_key",
+  },
 };
 
 const FIELD_CLASS =
@@ -72,8 +86,11 @@ function Cell({ value }: { readonly value: unknown }) {
 export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
   const { t } = useTranslation();
   const s = t.datasetsConnectors;
+  const [source, setSource] = useState<SourceFamily>("pubchem");
   const [file, setFile] = useState<File | null>(null);
-  const [mapping, setMapping] = useState<MappingState>(INITIAL_MAPPING);
+  const [mapping, setMapping] = useState<MappingState>(
+    INITIAL_MAPPINGS.pubchem,
+  );
   const [target, setTarget] = useState("");
   const [task, setTask] = useState<"" | "classification" | "regression">("");
   const [busy, setBusy] = useState(false);
@@ -82,9 +99,21 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  const clearOutput = () => {
+    setResult(null);
+    setError(null);
+    setSaveError(null);
+  };
+
+  const handleSourceChange = (next: SourceFamily) => {
+    setSource(next);
+    setMapping(INITIAL_MAPPINGS[next]);
+    clearOutput();
+  };
+
   const mappingFields: readonly (readonly [MappingKey, string])[] = [
     ["smiles", s.smilesColumnLabel],
-    ["cid", s.cidColumnLabel],
+    ["cid", source === "chembl" ? s.chemblIdColumnLabel : s.cidColumnLabel],
     ["name", s.nameColumnLabel],
     ["molecularFormula", s.molecularFormulaColumnLabel],
     ["molecularWeight", s.molecularWeightColumnLabel],
@@ -98,18 +127,27 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
     setError(null);
     setResult(null);
     setSaveError(null);
+    const options: ConnectorImportOptions = {
+      smilesColumn: mapping.smiles,
+      nameColumn: mapping.name,
+      molecularFormulaColumn: mapping.molecularFormula,
+      molecularWeightColumn: mapping.molecularWeight,
+      inchiColumn: mapping.inchi,
+      inchiKeyColumn: mapping.inchiKey,
+      target,
+      task,
+    };
     try {
-      const answer = await connectorsApi.importPubchemCsv(file, {
-        smilesColumn: mapping.smiles,
-        cidColumn: mapping.cid,
-        nameColumn: mapping.name,
-        molecularFormulaColumn: mapping.molecularFormula,
-        molecularWeightColumn: mapping.molecularWeight,
-        inchiColumn: mapping.inchi,
-        inchiKeyColumn: mapping.inchiKey,
-        target,
-        task,
-      });
+      const answer =
+        source === "chembl"
+          ? await connectorsApi.importChemblCsv(file, {
+              ...options,
+              chemblIdColumn: mapping.cid,
+            })
+          : await connectorsApi.importPubchemCsv(file, {
+              ...options,
+              cidColumn: mapping.cid,
+            });
       setResult(answer);
     } catch (caught: unknown) {
       setError(describeError(caught));
@@ -159,9 +197,7 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
               setFile(event.target.files?.[0] ?? null);
               // A new file makes any previous result stale; clear it so an
               // old preview can never sit beside a new file name.
-              setResult(null);
-              setError(null);
-              setSaveError(null);
+              clearOutput();
             }}
             className={`${FIELD_CLASS} file:mr-3 file:rounded-md file:border-0 file:bg-[var(--color-primary)] file:px-2 file:py-1 file:text-xs file:font-medium file:text-[var(--color-primary-foreground)]`}
           />
@@ -175,6 +211,19 @@ export function ConnectorsPanel({ onImported }: ConnectorsPanelProps) {
         {s.mappingNote}
       </p>
       <div className="mt-2 grid gap-2 md:grid-cols-4">
+        <label className="text-xs text-[var(--color-muted-foreground)]">
+          {s.sourceLabel}
+          <select
+            value={source}
+            onChange={(event) =>
+              handleSourceChange(event.target.value as SourceFamily)
+            }
+            className={FIELD_CLASS}
+          >
+            <option value="pubchem">{s.sourcePubchemOption}</option>
+            <option value="chembl">{s.sourceChemblOption}</option>
+          </select>
+        </label>
         {mappingFields.map(([key, label]) => (
           <label
             key={key}

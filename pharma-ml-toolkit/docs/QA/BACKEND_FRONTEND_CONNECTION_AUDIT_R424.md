@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`ae08868c` — the real app assembled in-memory, the committed contract
+`db204647` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -43,10 +43,10 @@ ordered.
 | Live OpenAPI paths | 273 | measured |
 | Live HTTP operations (method × path) | 282 | measured |
 | Live schema components | 220 | measured |
-| Frontend API call sites | 325 | parsed |
+| Frontend API call sites | 326 | parsed |
 | Committed contract == live schema | YES | VERIFIED |
-| Operations CONNECTED (caller + type pins) | 280 | see §3 |
-| Operations BACKEND-ONLY (no frontend caller) | 2 | classified §5 |
+| Operations CONNECTED (caller + type pins) | 281 | see §3 |
+| Operations BACKEND-ONLY (no frontend caller) | 1 | classified §5 |
 | Operations with a CONTRACT-GAP | 0 | none |
 | Frontend orphan call sites | 0 | none |
 | WebSocket lanes | 1 | /api/v1/events |
@@ -129,8 +129,8 @@ of feature/hook modules importing the client).
 | 77 | GET | `/api/v1/cleaning/derived` | `src/pharmaml/api/routes/cleaning.py:211` | `services/ml/dataCleaning.ts:358 cleaningApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 74 | POST | `/api/v1/cleaning/preview` | `src/pharmaml/api/routes/cleaning.py:153` | `services/ml/dataCleaning.ts:310 cleaningApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 76 | POST | `/api/v1/cleaning/undo` | `src/pharmaml/api/routes/cleaning.py:198` | `services/ml/dataCleaning.ts:349 cleaningApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
-| 79 | POST | `/api/v1/connectors/chembl/import` | `src/pharmaml/api/routes/connectors.py:290` | — | ✓ | ✓ | ✓ | — | **BACKEND-ONLY** |
-| 78 | POST | `/api/v1/connectors/pubchem/import` | `src/pharmaml/api/routes/connectors.py:230` | `services/connectors/client.ts:165 connectorsApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
+| 79 | POST | `/api/v1/connectors/chembl/import` | `src/pharmaml/api/routes/connectors.py:290` | `services/connectors/client.ts:189 connectorsApi()` *(indirect)* | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
+| 78 | POST | `/api/v1/connectors/pubchem/import` | `src/pharmaml/api/routes/connectors.py:230` | `services/connectors/client.ts:178 connectorsApi()` *(indirect)* | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
 | 256 | GET | `/api/v1/database` | `src/pharmaml/api/routes/database.py:71` | `services/database/client.ts:217 databaseApi()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
 | 262 | POST | `/api/v1/database/backup` | `src/pharmaml/api/routes/database.py:155` | `services/database/client.ts:234 databaseApi()` | ✓ | — | ✓ | 3 | **CONNECTED** |
 | 257 | GET | `/api/v1/database/jobs` | `src/pharmaml/api/routes/database.py:90` | `services/database/client.ts:223 databaseApi()` | ✓ | — | ✓ | 3 | **CONNECTED** |
@@ -356,7 +356,6 @@ lane missing from the classification table renders as
 
 | Method | Path | Backend anchor | Why it has no SPA caller |
 | --- | --- | --- | --- |
-| POST | `/api/v1/connectors/chembl/import` | `src/pharmaml/api/routes/connectors.py:290` | offline ChEMBL connector API (second dump family); the ConnectorsPanel UI currently imports PubChem CSV only |
 | POST | `/api/v1/system/shutdown` | `src/pharmaml/api/routes/system.py:1605` | desktop-host lifecycle: the Tauri sidecar supervisor requests the graceful backend stop on app close/restart (src-tauri/src/backend_manager.rs); not a SPA workflow action |
 
 ## 5. CONTRACT-GAP lanes
@@ -413,4 +412,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `ae08868c` — round 424 (the 217th recorded run).
+Generated at HEAD `db204647` — round 424 (the 217th recorded run).

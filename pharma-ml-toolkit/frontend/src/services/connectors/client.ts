@@ -2,12 +2,13 @@
  * part35 Phase 4 queue item 8 — the offline-first external connector
  * client.
  *
- * `POST /api/v1/connectors/pubchem/import` maps a local PubChem CSV
- * dump through `pharmaml.connectors` (no network call happens on the
- * server). The mapped table is cached as a downloadable CSV artifact,
- * and is registered as a dataset only when the caller names a target
- * column. This module sends the multipart body and parses the answer
- * into typed fields; every scientific value comes from the backend.
+ * `POST /api/v1/connectors/pubchem/import` and
+ * `POST /api/v1/connectors/chembl/import` map a local compound CSV dump
+ * through `pharmaml.connectors` (no network call happens on the server).
+ * The mapped table is cached as a downloadable CSV artifact, and is
+ * registered as a dataset only when the caller names a target column.
+ * This module sends the multipart body and parses the answer into typed
+ * fields; every scientific value comes from the backend.
  */
 
 import { api } from "@/services/api/client";
@@ -27,9 +28,10 @@ export interface ConnectorArtifactView {
 }
 
 /** Optional source-column mapping; blank strings disable a column. */
-export interface PubchemImportOptions {
+export interface ConnectorImportOptions {
   readonly smilesColumn?: string;
   readonly cidColumn?: string;
+  readonly chemblIdColumn?: string;
   readonly nameColumn?: string;
   readonly molecularFormulaColumn?: string;
   readonly molecularWeightColumn?: string;
@@ -39,7 +41,7 @@ export interface PubchemImportOptions {
   readonly task?: string;
 }
 
-/** The `POST /api/v1/connectors/pubchem/import` answer. */
+/** The `POST .../import` answer (same shape for both dump families). */
 export interface PubchemImportResult {
   readonly connector: string;
   readonly source_filename: string;
@@ -134,6 +136,36 @@ export function parsePubchemImportResult(raw: unknown): PubchemImportResult {
   };
 }
 
+const SIGNAL_FIELDS: readonly (readonly [keyof ConnectorImportOptions, string])[] = [
+  ["smilesColumn", "smiles_column"],
+  ["cidColumn", "cid_column"],
+  ["chemblIdColumn", "chembl_id_column"],
+  ["nameColumn", "name_column"],
+  ["molecularFormulaColumn", "molecular_formula_column"],
+  ["molecularWeightColumn", "molecular_weight_column"],
+  ["inchiColumn", "inchi_column"],
+  ["inchiKeyColumn", "inchi_key_column"],
+  ["target", "target"],
+  ["task", "task"],
+];
+
+async function postImport(
+  path: string,
+  file: File,
+  options?: ConnectorImportOptions,
+): Promise<PubchemImportResult> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  for (const [option, field] of SIGNAL_FIELDS) {
+    const value = options?.[option];
+    if (value !== undefined) {
+      form.append(field, value);
+    }
+  }
+  const raw = await api.postForm(path, form);
+  return parsePubchemImportResult(raw);
+}
+
 export const connectorsApi = {
   /**
    * `POST /api/v1/connectors/pubchem/import` — multipart local file
@@ -141,31 +173,19 @@ export const connectorsApi = {
    */
   async importPubchemCsv(
     file: File,
-    options?: PubchemImportOptions,
+    options?: ConnectorImportOptions,
   ): Promise<PubchemImportResult> {
-    const form = new FormData();
-    form.append("file", file, file.name);
-    const fields: readonly (readonly [keyof PubchemImportOptions, string])[] = [
-      ["smilesColumn", "smiles_column"],
-      ["cidColumn", "cid_column"],
-      ["nameColumn", "name_column"],
-      ["molecularFormulaColumn", "molecular_formula_column"],
-      ["molecularWeightColumn", "molecular_weight_column"],
-      ["inchiColumn", "inchi_column"],
-      ["inchiKeyColumn", "inchi_key_column"],
-      ["target", "target"],
-      ["task", "task"],
-    ];
-    for (const [option, field] of fields) {
-      const value = options?.[option];
-      if (value !== undefined) {
-        form.append(field, value);
-      }
-    }
-    const raw = await api.postForm(
-      "/api/v1/connectors/pubchem/import",
-      form,
-    );
-    return parsePubchemImportResult(raw);
+    return postImport("/api/v1/connectors/pubchem/import", file, options);
+  },
+
+  /**
+   * `POST /api/v1/connectors/chembl/import` — multipart local file
+   * import through the real offline ChEMBL molecule mapper.
+   */
+  async importChemblCsv(
+    file: File,
+    options?: ConnectorImportOptions,
+  ): Promise<PubchemImportResult> {
+    return postImport("/api/v1/connectors/chembl/import", file, options);
   },
 };

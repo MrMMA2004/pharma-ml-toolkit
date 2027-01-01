@@ -4876,10 +4876,14 @@ export const fa: Dictionary = {
   },
 
   datasetsConnectors: {
-    title: "اتصال‌گرهای بیرونی (CSV آفلاین PubChem)",
-    methodNote: "یک فایل CSV محلیِ ترکیبات PubChem را با اتصال‌گر آفلاین به طرح‌وارهٔ کانونی نگاشت می‌کند. هیچ سرویس راه دوری فراخوانی نمی‌شود؛ جدولِ نگاشت‌شده به‌صورت CSV قابل‌دانلود ذخیره می‌شود.",
-    fileLabel: "فایل CSV محلی PubChem",
-    mappingNote: "نام ستون‌های مبدأ در فایل؛ سرستون‌های استاندارد PubChem از پیش پر شده‌اند. ستون‌های اختیاری که در فایل نیستند نادیده گرفته می‌شوند.",
+    title: "اتصال‌های بیرونی (ورود CSV آفلاین)",
+    sourceLabel: "منبع داده",
+    sourcePubchemOption: "CSV ترکیبات PubChem",
+    sourceChemblOption: "CSV مولکول ChEMBL",
+    chemblIdColumnLabel: "ستون شناسه ChEMBL",
+    methodNote: "یک فایل CSV ترکیبات محلی (PubChem یا ChEMBL) را با اتصال آفلاین به طرح‌واره استاندارد نگاشت کنید. هیچ سرویس راه دوری فراخوانی نمی‌شود؛ جدول نگاشت‌شده به‌صورت CSV قابل دانلود ذخیره می‌شود.",
+    fileLabel: "فایل CSV ترکیبات محلی",
+    mappingNote: "نام ستون‌های مبدأ در فایل؛ سرستون‌های استاندارد PubChem برای PubChem و سرستون‌های استاندارد ChEMBL برای ChEMBL از پیش پر شده‌اند. ستون‌های اختیاری که در فایل نیستند نادیده گرفته می‌شوند.",
     smilesColumnLabel: "ستون SMILES",
     cidColumnLabel: "ستون CID",
     nameColumnLabel: "ستون نام",

@@ -28,13 +28,20 @@ run). Verified:
   JSON buttons render on the result rows.
 - New offline connector panel: PubChem CSV map (3 rows read · 2 mapped ·
   1 dropped), cached artifact, target-backed dataset registration, and
-  Select dataset.
+  Select dataset. Browser-verified again 2027-01-01 for both source
+  families through the source selector: PubChem CSV registered
+  `pubchem (pubchem) (ds-…) · 2 × 4`; ChEMBL CSV (default
+  `molecule_chembl_id`, `canonical_smiles`, `pref_name`) registered
+  `chembl (chembl) (ds-…) · 2 × 4`.
 
 Automated browser smoke: `frontend/e2e/fullstack-followup-controls.spec.ts`
-now covers the connector panel import end to end in the full-stack
-Playwright lane (listed by `playwright test --list`). It could not be
-executed in this Linux sandbox (local Chromium lacks `libglib`); CI runs it
-on a runner with Chromium installed through `playwright install --with-deps`.
+covers both connector panel imports end to end in the full-stack Playwright
+lane. Local Chromium cannot start in this sandbox (missing `libglib`), so
+the spec's selector flow was executed on 2027-01-01 in the cloud browser
+against the real Vite + FastAPI app. That run caught one wrong selector
+(the Datasets stage button is `1 · Import`, not `Import`); the spec was
+fixed and the corrected flow passed for both tests. CI runs the spec on a
+runner with Chromium installed through `playwright install --with-deps`.
 
 Still not verified: Tauri/Windows packaged app; DOM screenshots for every
 state.
@@ -57,10 +64,9 @@ together with the guard and contract pins. The job is pinned by
 - External connectors: offline PubChem CSV and ChEMBL molecule CSV imports
   are delivered (`POST /api/v1/connectors/pubchem/import`,
   `POST /api/v1/connectors/chembl/import`; cached CSV artifact + optional
-  dataset registration, no fabricated target). The ChEMBL route has no UI
-  caller yet (recorded as an honest backend-only lane in the connection
-  audit). Live online fetch is decided **not planned** for now; see
-  `docs/CONNECTORS_POLICY.md`.
+  dataset registration, no fabricated target); the panel has a source
+  selector for PubChem or ChEMBL with matching default headers. Live online
+  fetch is decided **not planned** for now; see `docs/CONNECTORS_POLICY.md`.
 - Persisted workflow runs still serve summaries, artifact digests and
   params only — not the raw node frames or fitted models. Serving those
   needs the engine to persist node output bytes; it stays open.

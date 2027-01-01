@@ -5795,10 +5795,14 @@ export const en = {
   },
 
   datasetsConnectors: {
-    title: "External connectors (offline PubChem CSV)",
-    methodNote: "Map a local PubChem compound CSV dump to the canonical schema with the offline connector. No remote service is called; the mapped table is cached as a downloadable CSV.",
-    fileLabel: "Local PubChem CSV file",
-    mappingNote: "Source column names in the dump; standard PubChem headers are prefilled. Optional columns that are not present in the file are skipped.",
+    title: "External connectors (offline CSV)",
+    sourceLabel: "Source dump",
+    sourcePubchemOption: "PubChem compound CSV",
+    sourceChemblOption: "ChEMBL molecule CSV",
+    chemblIdColumnLabel: "ChEMBL ID column",
+    methodNote: "Map a local compound CSV dump (PubChem or ChEMBL) to the canonical schema with the offline connector. No remote service is called; the mapped table is cached as a downloadable CSV.",
+    fileLabel: "Local compound CSV file",
+    mappingNote: "Source column names in the dump; standard PubChem headers are prefilled for PubChem and standard ChEMBL headers for ChEMBL. Optional columns that are not present in the file are skipped.",
     smilesColumnLabel: "SMILES column",
     cidColumnLabel: "CID column",
     nameColumnLabel: "Name column",

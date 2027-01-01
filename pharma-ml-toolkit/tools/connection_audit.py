@@ -513,14 +513,6 @@ BACKEND_ONLY_REASONS: dict[str, str] = {
         "graceful backend stop on app close/restart (src-tauri/src/"
         "backend_manager.rs); not a SPA workflow action"
     ),
-    # 2027-01-01: the second offline connector family (ChEMBL molecule
-    # CSV). The API route is real and tested; the ConnectorsPanel UI still
-    # imports PubChem CSV only, so the ChEMBL caller is an honest open
-    # follow-up rather than a hidden gap.
-    "POST /api/v1/connectors/chembl/import": (
-        "offline ChEMBL connector API (second dump family); the "
-        "ConnectorsPanel UI currently imports PubChem CSV only"
-    ),
     # r776: BOTH backend-first lanes are CONNECTED now — the
     # workflow-replay action (the ledger drill-down's Replay button
     # over mlApi.workflowReplayRun, POST /api/v1/workflow/runs/

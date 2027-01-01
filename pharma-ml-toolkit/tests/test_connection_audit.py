@@ -94,7 +94,7 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     this pin together.
     """
     counts = audit()["counts"]
-    assert counts["backend_only"] == 2, (
+    assert counts["backend_only"] == 1, (
         f"backend-only census moved to {counts['backend_only']} — a lane "
         "gained or lost its caller; update BACKEND_ONLY_REASONS and this "
         "pin together"
@@ -105,7 +105,6 @@ def test_backend_only_census_is_the_pinned_desktop_host_lane() -> None:
     assert sorted(
         (r["method"], r["path"]) for r in backend_only
     ) == [
-        ("POST", "/api/v1/connectors/chembl/import"),
         ("POST", "/api/v1/system/shutdown"),
     ]
 

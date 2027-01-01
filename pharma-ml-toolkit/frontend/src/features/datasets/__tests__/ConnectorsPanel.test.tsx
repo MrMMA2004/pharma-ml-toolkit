@@ -188,4 +188,38 @@ describe("ConnectorsPanel (part35 Phase 4 item 8)", () => {
     expect(screen.queryByText(summary)).toBeNull();
   });
 
+  it("imports a ChEMBL CSV through the chembl route with its own mapping defaults", async () => {
+    vi.mocked(api.postForm).mockResolvedValue({
+      ...ANSWER,
+      connector: "chembl-csv",
+      columns: ["smiles", "chembl_id", "name"],
+      mapping: {
+        smiles: "canonical_smiles",
+        chembl_id: "molecule_chembl_id",
+        name: "pref_name",
+      },
+    });
+    render(<ConnectorsPanel />);
+    fireEvent.change(screen.getByLabelText(en.datasetsConnectors.sourceLabel), {
+      target: { value: "chembl" },
+    });
+    expect(
+      screen.getByLabelText(en.datasetsConnectors.chemblIdColumnLabel),
+    ).toBeTruthy();
+    pickFile();
+    fireEvent.click(
+      screen.getByRole("button", { name: en.datasetsConnectors.importButton }),
+    );
+    const summary = fmtN(en.datasetsConnectors.summaryTemplate, ["4", "3", "1"]);
+    await screen.findByText(summary);
+    const call = vi.mocked(api.postForm).mock.calls[0];
+    if (call === undefined) throw new Error("postForm was not called");
+    const [path, form] = call;
+    expect(path).toBe("/api/v1/connectors/chembl/import");
+    const sent = form as unknown as FormData;
+    expect(sent.get("smiles_column")).toBe("canonical_smiles");
+    expect(sent.get("chembl_id_column")).toBe("molecule_chembl_id");
+    expect(sent.get("cid_column")).toBeNull();
+  });
+
 });
