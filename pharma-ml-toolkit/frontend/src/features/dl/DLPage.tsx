@@ -1828,9 +1828,13 @@ export function DLPage({
 
   // stage 9: predict (dataset mode, sync — the SINGLE session
   // prediction path; a model without predict_proba answers the
-  // backend's own 422, surfaced verbatim, no invented probabilities)
+  // backend's own 422, surfaced verbatim, no invented probabilities).
+  // Imported models have no claimed training dataset; the user's
+  // current dataset selection takes precedence, with the training
+  // dataset retained only as the fallback for models trained here.
+  const predictDatasetId = selectedId ?? trainedModel?.dataset_id ?? null;
   const handlePredict = useCallback(async () => {
-    if (trainedModel === null) {
+    if (trainedModel === null || predictDatasetId === null) {
       return;
     }
     setPredictBusy(true);
@@ -1840,7 +1844,7 @@ export function DLPage({
       setPredictResult(
         await mlApi.predict({
           modelId: trainedModel.model_id,
-          datasetId: trainedModel.dataset_id,
+          datasetId: predictDatasetId,
           predictProba,
         }),
       );
@@ -1849,7 +1853,7 @@ export function DLPage({
     } finally {
       setPredictBusy(false);
     }
-  }, [trainedModel, predictProba]);
+  }, [trainedModel, predictDatasetId, predictProba]);
 
   // the shared digest-verified download lane (the artifacts client's
   // own raw lane — reused by the figure, the checkpoint and the export)
