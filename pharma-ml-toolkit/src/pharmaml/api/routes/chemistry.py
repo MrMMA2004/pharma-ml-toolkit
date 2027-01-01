@@ -724,7 +724,8 @@ def frames_register(req: FramesRegisterRequest, request: Request) -> dict:
 
 class FeatureFrameRegisterRequest(BaseModel):
     """R433, part26 Phase 6 — the retired playground's Feature factory
-    over the dataset column, through the REAL 20-family engine
+    over the dataset column, through the REAL 21-family engine (20 historical
+    defaults plus opt-in Mordred 3D)
     (:func:`pharmaml.chem.features.compute_feature_frame`).
 
     ``families`` names ENGINE families verbatim (the catalog's
@@ -989,7 +990,10 @@ def feature_frames_estimate(req: FeatureFrameEstimateRequest) -> dict:
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return family_estimate(config, req.n_rows)
+    try:
+        return family_estimate(config, req.n_rows)
+    except DependencyError as exc:
+        raise HTTPException(status_code=424, detail=str(exc)) from exc
 
 
 # -- part27 Phase 10: the 2D structure depiction -----------------------------

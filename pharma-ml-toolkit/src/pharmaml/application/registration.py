@@ -60,7 +60,7 @@ from pharmaml.chem.standardize import (
     require_rdkit_standardize,
 )
 from pharmaml.data import load_dataset
-from pharmaml.exceptions import DataValidationError
+from pharmaml.exceptions import DataValidationError, DependencyError
 
 __all__ = [
     "register_family_feature_frame",
@@ -424,6 +424,8 @@ def register_family_feature_frame(
         # translate to the application layer's cancellation; the API
         # adapter re-translates into the Job Manager's state machine
         raise UseCaseCancelled(str(exc)) from exc
+    except DependencyError as exc:
+        raise DataValidationError(str(exc)) from exc
     except ValueError as exc:
         raise DataValidationError(str(exc)) from exc
     if cancel_event is not None and cancel_event.is_set():

@@ -15,25 +15,27 @@ the notebook glue with explicit contracts:
   ``fak_ml.ipynb`` fingerprint families (``maccs_bit_*``, ``fcfp_bit_*``,
   ``fcfp_count_*``, ``topo_bit_*``, ``topo_count_*``, ``rdkit_count_*``,
   ``pattern_bit_*``, ``layered_bit_*``, ``estate_bit_*``, ``erg_*``) +
-  ``d3d_*`` + ``rism_*`` (thirteen 2048-bit blocks + 512 + 167 + 79 +
-  315 + the current RDKit property list + the nine 3D shape descriptors
-  + the ten 3D-RISM-KH solvation descriptors -- more than 27,000 columns
-  in total).  The ``ecfp3`` family (radius-3 Morgan, the
+  ``d3d_*`` + the opt-in ``mordred3d_*`` + ``rism_*`` (thirteen 2048-bit
+  blocks + 512 + 167 + 79 + 315 + the current RDKit property list + nine
+  RDKit shape descriptors + the installed Mordred 3D descriptor inventory
+  (213 on Mordred 1.2.0) + ten 3D-RISM-KH solvation descriptors -- more
+  than 27,000 columns in total).  The ``ecfp3`` family (radius-3 Morgan, the
   ``Ml/D2.py`` upload's own R3 half of its dual-radius fingerprints)
   and the ten ``fak_ml.ipynb`` families (cell 40's 16 datamol
   fingerprint types minus the six the vocabulary already carried) join
   as first-class citizens; the ``shape_3d`` family (``xxx.ipynb`` cell
   6's 3D block: ETKDGv3 conformers, MMFF94s->UFF fallback, 9
-  rdMolDescriptors shape descriptors) and ``rism`` close the frame as
-  the two 3D-geometry descriptor families.
+  rdMolDescriptors shape descriptors), the opt-in ``mordred_3d`` family
+  (Mordred WHIM/RDF and other 3D-only descriptors), and ``rism`` close
+  the frame as three separately named 3D descriptor families.
 * **Failure accounting instead of silent drops.**  Molecules that fail to
   parse or compute are dropped from the frame and recorded with their
   original row index in :class:`FeatureReport`; the Murcko-scaffold
   family deliberately keeps zero rows (an acyclic molecule has an *empty*
   scaffold, which is a zero fingerprint, not a failure), and the
-  ``shape_3d`` family keeps NaN rows for molecules whose 3D pipeline
-  fails (``xxx.ipynb`` cell 6's failed-molecule behaviour -- the row
-  stays, the descriptors do not).
+  ``shape_3d`` and ``mordred_3d`` families keep NaN rows for molecules
+  whose 3D pipeline fails -- each failed family gets an all-NaN block
+  and is counted separately in ``family_failures``.
 * **Modern RDKit calls.**  The atom-pair count fingerprint comes from
   ``rdFingerprintGenerator`` sparse counts folded modulo 2048 (the
   deprecated ``GetAtomPairFingerprint`` and the rar's datamol dependency
@@ -93,7 +95,7 @@ ValueError: smiles is empty -- pass at least one SMILES string
 >>> compute_feature_frame(["CCO"], families=("ecfp", "typo"))
 Traceback (most recent call last):
 ...
-ValueError: unknown feature family 'typo'; valid families are: descriptors, atompair_count, ecfp, ecfp3, avalon_count, rdkit_fingerprint, morgan_full, morgan_scaffold, maccs, fcfp, fcfp_count, topological, topological_count, rdkit_count, pattern, layered, estate, erg, shape_3d, rism
+ValueError: unknown feature family 'typo'; valid families are: descriptors, atompair_count, ecfp, ecfp3, avalon_count, rdkit_fingerprint, morgan_full, morgan_scaffold, maccs, fcfp, fcfp_count, topological, topological_count, rdkit_count, pattern, layered, estate, erg, shape_3d, mordred_3d, rism
 >>> compute_feature_frame(["CCO"], families=())
 Traceback (most recent call last):
 ...
@@ -110,7 +112,7 @@ ValueError: families is empty -- pass at least one family name
 >>> family_of_column("SMILES")
 Traceback (most recent call last):
 ...
-ValueError: unknown feature-column prefix in 'SMILES'; columns must start with one of: desc_, apc_bit_, ecfp_bit_, ecfp3_bit_, avalon_count_, rdkit_bit_, morgan_full_bit_, morgan_scaffold_bit_, maccs_bit_, fcfp_bit_, fcfp_count_, topo_bit_, topo_count_, rdkit_count_, pattern_bit_, layered_bit_, estate_bit_, erg_, d3d_, rism_
+ValueError: unknown feature-column prefix in 'SMILES'; columns must start with one of: desc_, apc_bit_, ecfp_bit_, ecfp3_bit_, avalon_count_, rdkit_bit_, morgan_full_bit_, morgan_scaffold_bit_, maccs_bit_, fcfp_bit_, fcfp_count_, topo_bit_, topo_count_, rdkit_count_, pattern_bit_, layered_bit_, estate_bit_, erg_, d3d_, mordred3d_, rism_
 
 >>> frame, report = compute_feature_frame(
 ...     ["CCO"], families=("maccs", "estate", "erg", "shape_3d"))

@@ -108,6 +108,9 @@ ERG_BITS = 315
 #: :data:`pharmaml.chem.descriptors.D3D_COLUMNS`).
 D3D_DESCRIPTOR_COUNT = 9
 
+#: Mordred 3D width is package-discovered (no frozen constant): the
+#: exact ordered descriptor inventory is supplied by features.py.
+
 #: Number of RISM-KH solvation descriptor columns (see
 #: :data:`pharmaml.chem.rism.RISM_DESCRIPTORS`).
 RISM_DESCRIPTOR_COUNT = 10
