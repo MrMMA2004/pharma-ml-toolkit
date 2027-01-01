@@ -3044,7 +3044,17 @@ export function DatasetsPage({
                     </select>
                   </label>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <Button size="sm" disabled={descriptorBusy || (smilesSource === "direct" && directOverCap) || (catalogColumns !== null && catalogColumns.length > 0 && descriptorSet !== "rdkit_all")} onClick={() => void handleDescriptors()}>
+                    <Button
+                      size="sm"
+                      disabled={
+                        descriptorBusy ||
+                        (smilesSource === "direct" && directOverCap) ||
+                        (catalogColumns !== null &&
+                          catalogColumns.length > 0 &&
+                          descriptorSet !== "rdkit_all")
+                      }
+                      onClick={() => void handleDescriptors()}
+                    >
                       {descriptorBusy ? descriptorStrings.submittingLabel : descriptorStrings.computeDescriptorsButton}
                     </Button>
                     {/* part23 §2.1 — the configuration preview: the exact
@@ -3054,7 +3064,7 @@ export function DatasetsPage({
                     </span>
                   </div>
                   {catalogColumns !== null && catalogColumns.length > 0 && descriptorSet !== "rdkit_all" ? (
-                    <p className="mt-2 text-xs text-[var(--color-muted-foreground)]" role="alert">
+                    <p className="mt-2 text-xs text-[var(--color-muted-foreground)]" role="status">
                       {descriptorStrings.exactColumnNote}
                     </p>
                   ) : null}
