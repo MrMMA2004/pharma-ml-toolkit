@@ -1334,7 +1334,16 @@ def project_selected_features(
     selection_report_sha256 = hashlib.sha256(
         expected_report_json.encode("utf-8")
     ).hexdigest()
-    ordered_columns = [*req.selected_columns, target]
+    # Keep source metadata/identifier columns in the derived frame, but
+    # exclude them from the model matrix. Numeric identifiers can otherwise
+    # be mistaken for candidate predictors after the CSV round-trip.
+    feature_column_set = set(source.X.columns)
+    metadata_columns = [
+        str(column)
+        for column in source.frame.columns
+        if column != target and column not in feature_column_set
+    ]
+    ordered_columns = [*req.selected_columns, *metadata_columns, target]
     projected = source.frame.loc[:, ordered_columns].copy()
     if projected.empty or len(projected) != len(source.frame):
         raise HTTPException(
@@ -1367,7 +1376,10 @@ def project_selected_features(
             csv_path,
             target=target,
             task=source.task,
+            drop_cols=metadata_columns,
         )
+    # Preserve the source's non-feature columns as metadata, not predictors.
+    derived_dataset.dropped_columns = list(metadata_columns)
 
     # CSV transports cell values and column order, not the source table's
     # index. Restore the exact row identifiers on every Dataset view so
