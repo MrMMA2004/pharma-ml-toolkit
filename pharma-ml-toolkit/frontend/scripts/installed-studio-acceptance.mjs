@@ -1415,11 +1415,11 @@ async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirect
     throw new Error("The installed autoencoder apply result was not valid JSON.");
   }
   if (
-    parsedResult.n_rows !== 24 ||
+    parsedResult.nRows !== 24 ||
     !Array.isArray(parsedResult.latent) ||
     parsedResult.latent.length !== 24 ||
-    !Array.isArray(parsedResult.reconstruction_errors) ||
-    parsedResult.reconstruction_errors.length !== 24
+    !Array.isArray(parsedResult.reconstructionErrors) ||
+    parsedResult.reconstructionErrors.length !== 24
   ) {
     throw new Error("The imported autoencoder did not encode all 24 rows from the reordered new dataset.");
   }
@@ -1438,9 +1438,9 @@ async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirect
     artifact_path: bundlePath,
     artifact_size_bytes: bundleStats.size,
     artifact_sha256: bundleSha256,
-    n_rows_encoded: parsedResult.n_rows,
-    latent_dimensions: parsedResult.latent_dim,
-    mean_reconstruction_error: parsedResult.mean_reconstruction_error,
+    n_rows_encoded: parsedResult.nRows,
+    latent_dimensions: parsedResult.latentDim,
+    mean_reconstruction_error: parsedResult.meanReconstructionError,
     verified: true,
   };
   report.checks.installedDlModelReuse = evidence;
