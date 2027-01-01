@@ -1644,9 +1644,7 @@ def similarity_matrix_route(req: SimilarityMatrixRequest, request: Request) -> d
     invalid_rows = [
         {
             "row_index": index,
-            "input": frame[req.smiles_column].iloc[index]
-            if frame[req.smiles_column].iloc[index] is not None
-            else "",
+            "input": source_smiles[index],
             "reason": "Blank or invalid SMILES rejected by RDKit.",
         }
         for index in range(n_rows)
