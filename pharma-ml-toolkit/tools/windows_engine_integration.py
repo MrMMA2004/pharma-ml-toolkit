@@ -21,9 +21,9 @@ from windows_engine_smoke import EXPECTED, ROOT, atom
 
 def ad4_atom(serial: int, x: float, y: float, z: float, atom_type: str) -> str:
     """Change the terminal PDBQT type token while retaining fixed-width coordinates."""
-    line = atom(serial, x, y, z).rstrip("\\n")
+    line = atom(serial, x, y, z).rstrip("\n")
     prefix, _ = line.rsplit(" ", 1)
-    return f"{prefix} {atom_type}\\n"
+    return f"{prefix} {atom_type}\n"
 
 
 def main() -> int:
@@ -113,7 +113,7 @@ def main() -> int:
                 )
             )
             + ad4_atom(7, 0, 0, 1.5, atom_type="OA")
-            + "TER\\nEND\\n",
+            + "TER\nEND\n",
             encoding="ascii",
         )
         write_gpf(
@@ -192,11 +192,11 @@ def main() -> int:
         invalid_receptor = invalid / "r.pdbqt"
         invalid_ligand = invalid / "l.pdbqt"
         invalid_receptor.write_text(
-            ad4_atom(1, 0, 0, 0, atom_type="O") + "TER\\nEND\\n",
+            ad4_atom(1, 0, 0, 0, atom_type="O") + "TER\nEND\n",
             encoding="ascii",
         )
         invalid_ligand.write_text(
-            "ROOT\\n" + atom(1, 0, 0, 0) + "ENDROOT\\nTORSDOF 0\\n",
+            "ROOT\n" + atom(1, 0, 0, 0) + "ENDROOT\nTORSDOF 0\n",
             encoding="ascii",
         )
         write_gpf(
