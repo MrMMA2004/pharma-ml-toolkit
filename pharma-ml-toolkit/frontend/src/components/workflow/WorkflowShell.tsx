@@ -35,6 +35,7 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import {
   CircleAlert,
+  CircleCheck,
   CircleDashed,
   CircleDotDashed,
 } from "lucide-react";
@@ -128,9 +129,17 @@ function StatusBadge({ status }: { status: WorkflowStageStatus }) {
     done: t.workflowChrome.statusDone,
   };
   const Icon =
-    status === "done" ? CircleDotDashed : status === "in-progress" ? CircleAlert : CircleDashed;
+    status === "done" ? CircleCheck : status === "in-progress" ? CircleDotDashed : CircleDashed;
+  const appearance: Readonly<Record<WorkflowStageStatus, string>> = {
+    todo: "bg-[var(--color-muted)] text-[var(--color-muted-foreground)]",
+    "in-progress": "bg-[var(--color-accent)] text-[var(--color-primary)]",
+    done: "bg-[var(--color-status-success-bg)] text-[var(--color-status-success)]",
+  };
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] text-[var(--color-muted-foreground)]">
+    <span
+      data-stage-status={status}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-transparent px-2 py-0.5 text-[11px] font-medium ${appearance[status]}`}
+    >
       <Icon aria-hidden className="h-3 w-3" />
       {labels[status]}
     </span>
@@ -275,7 +284,7 @@ export function WorkflowShell({
           aria-current={activeStage === "overview" ? "step" : undefined}
           className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${
             activeStage === "overview"
-              ? "border-[var(--color-foreground)] bg-[var(--color-muted)] text-[var(--color-foreground)]"
+              ? "border-[var(--color-primary)] bg-[var(--color-accent)] text-[var(--color-primary)]"
               : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
           }`}
         >
@@ -294,16 +303,12 @@ export function WorkflowShell({
               aria-current={active ? "step" : undefined}
               className={`flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-ring)] ${
                 active
-                  ? "border-[var(--color-foreground)] bg-[var(--color-muted)] text-[var(--color-foreground)]"
+                  ? "border-[var(--color-primary)] bg-[var(--color-accent)] text-[var(--color-primary)]"
                   : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
               }`}
             >
               <span className="font-semibold">{index + 1} · {stageStrings.label}</span>
-              {status ? (
-                <span aria-hidden="true">
-                  <StatusBadge status={status} />
-                </span>
-              ) : null}
+              {status ? <StatusBadge status={status} /> : null}
             </button>
           );
         })}

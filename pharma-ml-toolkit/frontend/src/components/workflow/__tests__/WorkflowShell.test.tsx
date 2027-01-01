@@ -129,6 +129,40 @@ describe("WorkflowShell (part26 R02 — the shared shell contract)", () => {
     expect(onStageChange).toHaveBeenCalledWith("third");
   });
 
+  it("uses Mineral semantic status tokens and exposes each status to assistive technology", () => {
+    renderShell({
+      stageStatus: { first: "done", second: "in-progress", third: "todo" },
+    });
+
+    const completed = screen.getByRole("button", { name: "1 · Import Data done" });
+    const running = screen.getByRole("button", { name: "2 · Inspect in progress" });
+    const pending = screen.getByRole("button", { name: "3 · Fit/Simulate not started" });
+
+    expect(completed.querySelector('[data-stage-status="done"]')).toHaveClass(
+      "text-[var(--color-status-success)]",
+      "bg-[var(--color-status-success-bg)]",
+    );
+    expect(running.querySelector('[data-stage-status="in-progress"]')).toHaveClass(
+      "text-[var(--color-primary)]",
+      "bg-[var(--color-accent)]",
+    );
+    expect(pending.querySelector('[data-stage-status="todo"]')).toHaveClass(
+      "text-[var(--color-muted-foreground)]",
+      "bg-[var(--color-muted)]",
+    );
+  });
+
+  it("uses the Mineral accent tokens for the active stage control", () => {
+    renderShell({ activeStage: "second" });
+    const active = screen.getByRole("button", { name: "2 · Inspect" });
+    expect(active).toHaveAttribute("aria-current", "step");
+    expect(active).toHaveClass(
+      "border-[var(--color-primary)]",
+      "bg-[var(--color-accent)]",
+      "text-[var(--color-primary)]",
+    );
+  });
+
   it("the overview stage lists every stage's label, description, and honest status", () => {
     renderShell({
       stageStatus: { first: "done", second: "in-progress", third: "todo" },
