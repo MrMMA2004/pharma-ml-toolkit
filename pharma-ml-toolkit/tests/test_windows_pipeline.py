@@ -309,6 +309,14 @@ def test_windows_install_smoke_waits_for_successful_release_asset_promotion() ->
         1,
     )[1].split('name: "1. Checkout the release tag', 1)[0]
     assert "github.event.workflow_run.head_branch" in resolve
+    for token in (
+        "--jq '.[] | select(.draft == false and .prerelease == false) | .tag_name'",
+        "could not list published releases",
+        "[Array]::IndexOf($tags, $tag)",
+        "$tags[$idx + 1]",
+    ):
+        assert token in resolve, f"upgrade target resolution must include {token!r}"
+    assert "$tags.IndexOf(" not in resolve
 
     download = smoke.split(
         'name: "2. Download the published release assets"',
