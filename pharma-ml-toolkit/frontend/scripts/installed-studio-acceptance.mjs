@@ -165,6 +165,8 @@ function attachAcceptanceListeners(page, report, jobResultPayloads) {
     if (
       url.includes("/api/v1/chemistry/fingerprints") ||
       url.includes("/api/v1/ml/feature-selection") ||
+      url.includes("/api/v1/ml/import") ||
+      url.includes("/api/v1/multiresponse/") ||
       url.includes("/api/v1/jobs/")
     ) {
       report.apiTrace ??= [];
@@ -1208,6 +1210,12 @@ async function main() {
       await runInstalledExperimentProvenanceSmoke(
         page,
         "QSAR regression set (pIC50)",
+      );
+    report.checks.installedMultiresponseModelReuse =
+      await runInstalledMultiresponseModelReuseSmoke(
+        page,
+        report,
+        path.dirname(reportPath),
       );
     await page.getByRole("button", { name: workspacePattern("Datasets") }).first()
       .click({ timeout: 15_000 });
