@@ -41,6 +41,7 @@ The confirmed gap was not a missing scientific mapper: `pharmaml.connectors` alr
 - Updated generated TypeScript declarations for the two routes and multipart request schemas.
 - Added mapper tests for PubChem and ChEMBL, API tests for cache-only imports, target-backed registration, custom column mapping, TSV parsing, typed refusals, upload limits and no-side-effect validation, plus React component tests for the import, dataset selection, artifact save and error states.
 - Added a source-level parity guard covering router registration, mapper delegation, frontend mounting, bilingual dictionary shape and the no-network boundary.
+- Added a required `offline-compound-connectors` row to the frozen-backend feature matrix so the release probe imports the new FastAPI router inside the PyInstaller sidecar.
 
 ## Deliberate non-ports
 
@@ -51,4 +52,4 @@ The confirmed gap was not a missing scientific mapper: `pharmaml.connectors` alr
 
 ## Verification boundary
 
-The source changes and regression tests are committed to this feature branch. They have **not** been executed in a local checkout in this connector-only session. A hosted CI run must pass API tests, frontend typecheck/build, Vitest and the repository's OpenAPI/route drift guards. The Windows release workflow must then build and install the candidate MSI and exercise connector import, dataset registration, artifact download and SHA-256 verification in the installed WebView2 application. Until those runs pass, this is an implemented source-level parity port, not an installer-accepted release.
+The source changes and regression tests are committed to this feature branch. They have **not** been executed in a local checkout in this connector-only session. A hosted CI run must pass API tests, frontend typecheck/build, Vitest and the repository's OpenAPI/route drift guards. The installed Windows acceptance runner now uploads a local PubChem fixture through the visible Datasets Import panel, verifies row accounting and target-backed Dataset provenance, invokes the native Save dialog for the mapped Artifact, and checks its SHA-256 read-back. The Windows release workflow must then build and install the candidate MSI and exercise connector import, dataset registration, artifact download and SHA-256 verification in the installed WebView2 application. Until those runs pass, this is an implemented source-level parity port, not an installer-accepted release.
