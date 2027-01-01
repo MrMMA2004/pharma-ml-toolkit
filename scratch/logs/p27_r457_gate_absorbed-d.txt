@@ -1,3 +1,0 @@
-..                                                                       [100%]
-
-[gate] leg=absorbed-d files=1 rc=0 duration=11s log=/home/z/my-project/scratch/p27_r457_gate_absorbed-d.txt

@@ -1,8 +1,0 @@
-REMARK  vina_acceptance_ligand -- minimal rigid ligand for the
-REMARK  real-Vina acceptance lane. Synthetic test input.
-ROOT
-ATOM      1  C1  LIG L   1       0.200   0.200   0.200  1.00  0.00     0.000 C
-ATOM      2  C2  LIG L   1       1.200   0.200   0.200  1.00  0.00     0.000 C
-ATOM      3  C3  LIG L   1       0.200   1.200   0.200  1.00  0.00     0.000 C
-ENDROOT
-TORSDOF 0

@@ -1,4 +1,0 @@
-........................................................................ [ 29%]
-........................................................................ [ 59%]
-....................................
-[gate] leg=api1b2 SUPERSEDED: the 600s tool-window wall killed this 22-file run at 29% (the near-full rootfs IO class, live again) — the leg was split honestly into scratch/r765_gate_api1b2_c1..c4.txt (6+6+5+5 files, ALL rc=0), the union covering the same 22 files

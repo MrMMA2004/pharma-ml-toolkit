@@ -1,4 +1,0 @@
-.....................................................................    [100%]
-69 passed in 8.95s
-
-[gate] leg=root files=5 rc=0 duration=11s log=/home/z/my-project/scratch/r768_gate_root.txt

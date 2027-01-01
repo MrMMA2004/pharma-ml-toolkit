@@ -1,2 +1,0 @@
-$ tsc --noEmit
-FE_TSC_RC=0

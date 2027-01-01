@@ -1,8 +1,0 @@
-{
-  "schema": "pharmaml-bunlock-sentinel/1",
-  "lockfile": "frontend/bun.lock",
-  "sha256": "4fc0698a5bce9b04ef57bf96507c82d0bfdc1f0ad6bbf66d4d8ecf7a7d044fa5",
-  "bytes": 69800,
-  "lines": 620,
-  "note": "The bun lane's dependency contract of record. Update this baseline ONLY with a reviewed, deliberate lockfile change (python tools/bunlock_sentinel.py --record)."
-}

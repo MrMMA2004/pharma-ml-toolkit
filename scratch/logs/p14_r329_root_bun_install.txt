@@ -1,2 +1,0 @@
-[0.09ms] ".env"
-bun-exit=0

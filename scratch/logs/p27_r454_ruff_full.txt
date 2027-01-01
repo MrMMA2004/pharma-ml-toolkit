@@ -1,3 +1,0 @@
-$ cd /home/z/my-project/pharma-ml-toolkit && ruff check .  (the full scope under the toolkit config)
-All checks passed!
-ruff_full_exit=0
