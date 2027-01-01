@@ -428,6 +428,21 @@ class TestDockingParsingScoring:
         assert payload["n_atoms"] == 3 and payload["n_poses"] == 2
         assert payload["rmsd"][0] == pytest.approx(0.0)
         assert payload["rmsd"][1] == pytest.approx(2.0)
+        evaluation = payload["evaluation"]
+        assert evaluation["rmsd_mean"] == pytest.approx(1.0)
+        assert evaluation["rmsd_median"] == pytest.approx(1.0)
+        assert evaluation["rmsd_below_2_fraction"] == pytest.approx(0.5)
+        assert evaluation["rmsd_below_5_fraction"] == pytest.approx(1.0)
+        assert evaluation["rmsd_p25"] == pytest.approx(0.5)
+        assert evaluation["rmsd_p75"] == pytest.approx(1.5)
+        assert evaluation["best_rmsd"] == pytest.approx(0.0)
+        assert evaluation["centroid_mean"] == pytest.approx(1.0)
+        assert evaluation["centroid_below_2_fraction"] == pytest.approx(1.0)
+        assert evaluation["min_intra_distance_min"] == pytest.approx(1.5)
+        assert evaluation["self_clash_fraction"] == pytest.approx(0.0)
+        assert evaluation["clusters"] == [[0, 1]]
+        assert evaluation["cluster_threshold"] == pytest.approx(2.0)
+        assert "pose clusters" in evaluation["summary"]
 
     def test_pose_rmsd_accepts_two_atom_ligand(self, client):
         coords = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0]]
@@ -439,6 +454,38 @@ class TestDockingParsingScoring:
         assert response.status_code == 200, response.text
         assert response.json()["n_atoms"] == 2
         assert response.json()["rmsd"] == pytest.approx([0.0])
+
+    def test_pose_rmsd_cluster_threshold_is_configurable(self, client):
+        coords = [[0.0, 0.0, 0.0], [1.5, 0.0, 0.0], [0.0, 1.5, 0.0]]
+        translated = [[2.0, 0.0, 0.0], [3.5, 0.0, 0.0], [2.0, 1.5, 0.0]]
+        response = client.post(
+            "/api/v1/docking/pose-rmsd",
+            headers=auth_headers(),
+            json={
+                "smiles": "CCO",
+                "coords_ref": coords,
+                "poses": [coords, translated],
+                "cluster_threshold": 0.1,
+            },
+        )
+        assert response.status_code == 200, response.text
+        evaluation = response.json()["evaluation"]
+        assert evaluation["cluster_threshold"] == pytest.approx(0.1)
+        assert evaluation["clusters"] == [[0], [1]]
+
+    def test_pose_rmsd_preserves_single_atom_rmsd_without_clash_report(self, client):
+        coords = [[0.0, 0.0, 0.0]]
+        translated = [[2.0, 0.0, 0.0]]
+        response = client.post(
+            "/api/v1/docking/pose-rmsd",
+            headers=auth_headers(),
+            json={"smiles": "[He]", "coords_ref": coords, "poses": [coords, translated]},
+        )
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["n_atoms"] == 1
+        assert payload["rmsd"] == pytest.approx([0.0, 2.0])
+        assert payload["evaluation"] is None
 
     def test_pose_rmsd_rejects_atom_map_mismatch_and_non_finite_coords(self, client):
         mismatch = client.post(
