@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import stat
 import tempfile
@@ -131,11 +132,21 @@ def _inside(root: Path, value: str | None, *, label: str, must_exist: bool = Tru
     else:
         relative = _safe_member_name(raw)
         candidate = root.joinpath(*relative.parts).resolve()
-    if root.resolve() not in candidate.parents and candidate != root.resolve():
+    # r785 heal (the Windows lane): resolve BOTH sides through os.path.realpath
+    # so the containment check compares canonical long paths. On the Windows
+    # runner %TEMP% carries the 8.3 short form (C:\Users\RUNNER~1\...) while
+    # Path.resolve() of the joined candidate expands it (C:\Users\runneradmin\...),
+    # so the parents-membership check saw two spellings of the same directory and
+    # refused every in-archive source ("is not in the subpath of"). realpath
+    # canonicalizes short names + case on both sides; the check stays byte-identical
+    # on POSIX where realpath is the same normalisation resolve already applies.
+    root_real = Path(os.path.realpath(root))
+    candidate_real = Path(os.path.realpath(candidate))
+    if root_real not in candidate_real.parents and candidate_real != root_real:
         raise ValueError(f"{label} must remain inside the uploaded archive.")
     if must_exist and not candidate.exists():
         raise ValueError(f"{label} does not exist in the uploaded archive: {raw}")
-    return candidate
+    return candidate_real
 
 
 def _portable_frame(frame: pd.DataFrame, root: Path) -> pd.DataFrame:
