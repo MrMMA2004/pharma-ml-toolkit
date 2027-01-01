@@ -425,6 +425,43 @@ describe("the apply-to-dataset lane (r762)", () => {
     expect(mlMocks.multiresponsePredict).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["sequence_cnn_regression", "regression"],
+    ["dmpnn_molecular_regressor", "regression"],
+  ] as const)(
+    "keeps the dedicated %s model out of generic tabular Apply",
+    async (name, task) => {
+      const specialist: TrainedModelView = {
+        ...TRAINED[0]!,
+        model_id: `mdl-specialist-${name}`,
+        name,
+        task,
+        dataset_id: null,
+        features: [],
+      };
+      mlMocks.trained.mockResolvedValue({ models: [specialist] });
+      mlMocks.trainedView.mockResolvedValue(specialist);
+
+      render(<ModelRegistry variant="reuse" />);
+      const trainedTable = screen.getByLabelText("Trained models");
+      await userEvent.click(
+        await within(trainedTable).findByLabelText(
+          `trained model mdl-specialist-${name}`,
+        ),
+      );
+
+      const predictButton = await screen.findByRole("button", {
+        name: en.modelRegistry.applyPredictButton,
+      });
+      expect(predictButton).toBeDisabled();
+      expect(
+        screen.getByText(en.modelRegistry.applyUnsupportedNote),
+      ).toBeTruthy();
+      expect(mlMocks.predict).not.toHaveBeenCalled();
+      expect(mlMocks.multiresponsePredict).not.toHaveBeenCalled();
+    },
+  );
+
   it("reuses a stored multi-response model through its native dataset prediction route", async () => {
     mlMocks.trained.mockResolvedValue({ models: [...TRAINED, MULTI_MODEL] });
     mlMocks.trainedView.mockResolvedValue(MULTI_MODEL);
