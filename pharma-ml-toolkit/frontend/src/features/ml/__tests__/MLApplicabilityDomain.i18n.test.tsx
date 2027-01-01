@@ -742,7 +742,8 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
       "assembleButton": "Assemble x_test",
       "modelLineTemplate": "model {0} · {1} features · dataset {2}",
       "unpairedModelNote": "This imported model has no attached training dataset. AD analysis needs the original training frame as its reference; selecting a new prediction batch is not a valid substitute.",
-      "williamsNoTrainingDatasetNote": "Williams leverage and residual bands need the model's original training dataset. This imported bundle has no dataset pairing, so this analysis is unavailable for it.",
+      "adUnsupportedModelNote": "This model does not expose the scalar tabular estimator contract required by this AD lane. Use the model's dedicated inference workflow instead.",
+      "williamsNoTrainingDatasetNote": "Williams leverage and residual bands require a scalar regression model with its registered training dataset and tabular feature schema; this model does not satisfy that contract, so the analysis is unavailable.",
       "driftImportedModelNote": "Imported models have no attached training dataset and cannot be used as a model-based drift reference. Choose the original registered training dataset explicitly instead.",
       "assemblyLineTemplate": "{0} of {1} dataset rows assembled server-side from the registered dataset (exact model feature order preserved; no 500-row cap)",
       "uncertaintyToggleLabel": "bootstrap uncertainty",
@@ -809,6 +810,7 @@ describe("the ML Applicability Domain lane under the live locale (phase 6 flight
     // under the Studio's English-first UI policy.
     const englishOnlyKeys = new Set([
       "unpairedModelNote",
+      "adUnsupportedModelNote",
       "williamsNoTrainingDatasetNote",
       "driftImportedModelNote",
     ]);
