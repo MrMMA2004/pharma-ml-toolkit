@@ -1437,66 +1437,97 @@ jobs:
           New-Item -ItemType Directory -Force $env:WEBVIEW2_USER_DATA_FOLDER | Out-Null
           New-Item -ItemType Directory -Force $env:PHARMAML_STUDIO_DATA | Out-Null
 
+          $acceptanceReport = Join-Path (Get-Location) "logs/installed-studio-acceptance.json"
+          $hostPidFile = Join-Path $env:RUNNER_TEMP "pharmaml-installed-host-$($env:GITHUB_RUN_ID).json"
           $proc = Start-Process -FilePath $hostExe -WorkingDirectory $root -PassThru
-          $deadline = (Get-Date).AddSeconds(150)
-          $backendSeen = $false
-          while ((Get-Date) -lt $deadline) {
-            $proc.Refresh()
-            if ($proc.HasExited) { throw "Installed GUI host exited early (code $($proc.ExitCode))" }
-            if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
-              $backendSeen = $true
-              break
+          $acceptanceExit = -1
+          $gracefulClose = $false
+          $hostWasAliveBeforeClose = $false
+          $orphanCount = -1
+          try {
+            $deadline = (Get-Date).AddSeconds(150)
+            $backendSeen = $false
+            while ((Get-Date) -lt $deadline) {
+              $proc.Refresh()
+              if ($proc.HasExited) { throw "Installed GUI host exited early (code $($proc.ExitCode))" }
+              if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
+                $backendSeen = $true
+                break
+              }
+              Start-Sleep -Seconds 3
             }
-            Start-Sleep -Seconds 3
-          }
-          if (-not $backendSeen) { throw "Installed GUI did not spawn its backend sidecar within 150 seconds" }
+            if (-not $backendSeen) { throw "Installed GUI did not spawn its backend sidecar within 150 seconds" }
 
-          $cdpDeadline = (Get-Date).AddSeconds(180)
-          $cdpReady = $false
-          while ((Get-Date) -lt $cdpDeadline) {
-            try {
-              $null = Invoke-RestMethod -Uri "http://127.0.0.1:$cdpPort/json/version" -TimeoutSec 3
-              $cdpReady = $true
-              break
-            } catch {
+            $cdpDeadline = (Get-Date).AddSeconds(180)
+            $cdpReady = $false
+            while ((Get-Date) -lt $cdpDeadline) {
+              try {
+                $null = Invoke-RestMethod -Uri "http://127.0.0.1:$cdpPort/json/version" -TimeoutSec 3
+                $cdpReady = $true
+                break
+              } catch {
+                Start-Sleep -Seconds 2
+              }
+            }
+            if (-not $cdpReady) {
+              throw "Installed WebView2 did not expose the isolated local CDP endpoint"
+            }
+
+            node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --host-exe "$hostExe" --host-cwd "$root" --host-pid-file "$hostPidFile" --soak-minutes 45 --sample-interval-seconds 10 --report $acceptanceReport
+            $acceptanceExit = $LASTEXITCODE
+          } finally {
+            # The acceptance runner may restart the host to prove persisted state
+            # survives a real process restart. Close the replacement PID and ensure
+            # the backend sidecar has exited before this Windows runner is released.
+            if (Test-Path $hostPidFile) {
+              $restart = Get-Content $hostPidFile -Raw | ConvertFrom-Json
+              $replacementHost = Get-Process -Id ([int]$restart.new_host_pid) -ErrorAction SilentlyContinue
+              if ($replacementHost) {
+                $proc = $replacementHost
+                Write-Host "Final cleanup will close restarted installed host PID $($proc.Id)"
+              }
+            }
+            $proc.Refresh()
+            $hostProcess = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+            if ($hostProcess) {
+              $hostWasAliveBeforeClose = $true
+              $null = $proc.CloseMainWindow()
+              $exitDeadline = (Get-Date).AddSeconds(45)
+              while (-not $proc.HasExited -and (Get-Date) -lt $exitDeadline) {
+                Start-Sleep -Seconds 2
+                $proc.Refresh()
+              }
+            }
+            $proc.Refresh()
+            $gracefulClose = $hostWasAliveBeforeClose -and $proc.HasExited
+            if (-not $proc.HasExited) {
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            }
+
+            $orphanDeadline = (Get-Date).AddSeconds(60)
+            $orphans = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+            while ($orphans.Count -gt 0 -and (Get-Date) -lt $orphanDeadline) {
+              Start-Sleep -Seconds 3
+              $orphans = @(Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue)
+            }
+            $orphanCount = $orphans.Count
+            if ($orphanCount -gt 0) {
+              Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
               Start-Sleep -Seconds 2
             }
           }
-          if (-not $cdpReady) {
-            throw "Installed WebView2 did not expose the isolated local CDP endpoint"
-          }
 
-          node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --soak-minutes 45 --sample-interval-seconds 10 --report logs/installed-studio-acceptance.json
-          if ($LASTEXITCODE -ne 0) {
-            throw "Installed Studio WebView2 workflow smoke or 45-minute resource soak failed"
+          if ($acceptanceExit -ne 0) {
+            throw "Installed Studio WebView2 workflow smoke or 45-minute resource soak failed (exit $acceptanceExit; report: $acceptanceReport)"
           }
-          $acceptance = Get-Content logs/installed-studio-acceptance.json -Raw | ConvertFrom-Json
+          if (-not $gracefulClose) { throw "Installed GUI host did not close gracefully" }
+          if ($orphanCount -ne 0) { throw "Installed GUI left $orphanCount orphan backend process(es)" }
+          $acceptance = Get-Content $acceptanceReport -Raw | ConvertFrom-Json
           if ($acceptance.verdict -ne "pass" -or -not $acceptance.checks.soakCompleted) {
             throw "Installed Studio acceptance report does not contain a complete passing soak"
           }
-
-          $null = $proc.CloseMainWindow()
-          $exitDeadline = (Get-Date).AddSeconds(45)
-          while (-not $proc.HasExited -and (Get-Date) -lt $exitDeadline) {
-            $proc.Refresh()
-            Start-Sleep -Seconds 2
-          }
-          $proc.Refresh()
-          if (-not $proc.HasExited) {
-            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-            throw "Installed GUI did not close gracefully within 45 seconds"
-          }
-          $orphanDeadline = (Get-Date).AddSeconds(60)
-          while ((Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) -and (Get-Date) -lt $orphanDeadline) {
-            Start-Sleep -Seconds 3
-          }
-          if (Get-Process -Name "pharmaml-backend" -ErrorAction SilentlyContinue) {
-            Stop-Process -Name "pharmaml-backend" -Force -ErrorAction SilentlyContinue
-            throw "Installed GUI left an orphaned backend process"
-          }
           "Installed MSI + WebView2 GUI + 45-minute resource soak: PASS" |
             Add-Content logs/windows-backend-gui-installability.txt
-
       - name: Upload installed Windows GUI audit evidence
         if: always()
         uses: actions/upload-artifact@v4
