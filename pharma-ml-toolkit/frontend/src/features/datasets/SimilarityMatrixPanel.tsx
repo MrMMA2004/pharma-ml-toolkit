@@ -128,7 +128,7 @@ export function SimilarityMatrixPanel({ selected, onResult }: SimilarityMatrixPa
       setError("Fingerprint bits must be an integer from 33 to 16,384.");
       return;
     }
-    if (!Number.isInteger(radius) || radius < 0 || radius > 6) {
+    if (fingerprint === "morgan" && (!Number.isInteger(radius) || radius < 0 || radius > 6)) {
       setError("Morgan radius must be an integer from 0 to 6.");
       return;
     }
@@ -144,7 +144,7 @@ export function SimilarityMatrixPanel({ selected, onResult }: SimilarityMatrixPa
         threshold,
         fingerprint,
         nBits,
-        radius,
+        radius: fingerprint === "morgan" ? radius : 2,
       });
       setResult(answer);
       onResult(stageResultFor(answer));
