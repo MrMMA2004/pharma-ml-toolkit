@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -356,16 +356,17 @@ describe("specialized DL import/apply lanes", () => {
     await waitFor(() => {
       expect(screen.getByText("1 / 16")).toBeTruthy();
     });
-    const table = screen.getByLabelText("Trained models");
+    const table = await screen.findByLabelText("Trained models");
     await userEvent.click(
       within(table).getByLabelText("trained model mdl-imported-graph"),
     );
 
     const input = await screen.findByLabelText("new graph batch JSON");
-    await userEvent.type(
-      input,
-      '{"graphs":[{"x":[[1,0],[0,1]],"edge_index":[[0,1],[1,0]]}]}',
-    );
+    // trued r785: userEvent's keyboard syntax reads { } as key
+    // descriptors, so the JSON batch rides a plain change event
+    fireEvent.change(input, {
+      target: { value: '{"graphs":[{"x":[[1,0],[0,1]],"edge_index":[[0,1],[1,0]]}]}' },
+    });
     await userEvent.click(
       screen.getByRole("button", { name: en.modelRegistry.applyPredictButton }),
     );
@@ -397,7 +398,7 @@ describe("specialized DL import/apply lanes", () => {
     expect(
       screen.getByRole("columnheader", { name: en.modelRegistry.headerActions }),
     ).toBeInTheDocument();
-    const row = within(screen.getByLabelText("Trained models")).getByLabelText(
+    const row = within(await screen.findByLabelText("Trained models")).getByLabelText(
       "trained model mdl-imported-graph",
     );
     await userEvent.click(row);
@@ -425,7 +426,9 @@ describe("the apply-to-dataset lane (r762)", () => {
     });
 
     // the apply lane rides the EXPANDED record row — open it
-    const trainedTable = screen.getByRole("table");
+    // trued r785: the registry renders two tables (catalog + trained)
+    // — the apply lane rides the TRAINED table's own aria label
+    const trainedTable = await screen.findByLabelText("Trained models");
     const row = within(trainedTable).getByLabelText(
       "trained model mdl-20250601-0001",
     );
@@ -477,7 +480,7 @@ describe("the apply-to-dataset lane (r762)", () => {
       expect(screen.getByText("1 / 16")).toBeTruthy();
     });
 
-    const trainedTable = screen.getByLabelText("Trained models");
+    const trainedTable = await screen.findByLabelText("Trained models");
     const row = within(trainedTable).getByLabelText(
       "trained model mdl-20250601-0001",
     );
@@ -512,7 +515,7 @@ describe("the apply-to-dataset lane (r762)", () => {
     await waitFor(() => {
       expect(screen.getByText("1 / 16")).toBeTruthy();
     });
-    const trainedTable = screen.getByLabelText("Trained models");
+    const trainedTable = await screen.findByLabelText("Trained models");
     await userEvent.click(
       within(trainedTable).getByLabelText(
         "trained model mdl-graph-specialist-0001",
@@ -547,7 +550,7 @@ describe("the apply-to-dataset lane (r762)", () => {
       mlMocks.trainedView.mockResolvedValue(specialist);
 
       render(<ModelRegistry variant="reuse" />);
-      const trainedTable = screen.getByLabelText("Trained models");
+      const trainedTable = await screen.findByLabelText("Trained models");
       await userEvent.click(
         await within(trainedTable).findByLabelText(
           `trained model mdl-specialist-${name}`,
@@ -586,7 +589,7 @@ describe("the apply-to-dataset lane (r762)", () => {
       expect(screen.getByText("2 / 16")).toBeTruthy();
     });
 
-    const trainedTable = screen.getByLabelText("Trained models");
+    const trainedTable = await screen.findByLabelText("Trained models");
     await userEvent.click(
       within(trainedTable).getByLabelText(
         "trained model mresp-20270101-0001",

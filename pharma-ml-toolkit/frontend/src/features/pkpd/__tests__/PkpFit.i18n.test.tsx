@@ -662,10 +662,13 @@ describe("the Fit/Simulate stage lane under the live locale (phase 6 r555)", () 
     );
 
     // the backend's own error string stays machine, verbatim
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(
-      "Request failed: bateman curve failed: engine offline",
+    // trued r785: the a11y absorption's per-field validation hints also
+    // carry role="alert" -- disambiguate to the banner among them
+    const alerts = await screen.findAllByRole("alert");
+    const alert = alerts.find((node) =>
+      node.textContent?.includes("Request failed: bateman curve failed: engine offline"),
     );
+    expect(alert).toBeDefined();
     expect(
       screen.getByText("bateman curve failed: engine offline"),
     ).toBeInTheDocument();

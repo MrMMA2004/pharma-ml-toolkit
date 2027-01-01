@@ -812,8 +812,14 @@ describe("the Visualize stage lane under the live locale (r542)", () => {
     );
 
     // the backend's own error string stays machine, verbatim
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(
+    // (trued r785: the tanimoto-matrix panel's own 64-row bound alert
+    // renders alongside -- pick the error banner, not any alert)
+    const alerts = await screen.findAllByRole("alert");
+    const banner = alerts.find((element) =>
+      element.textContent?.includes("Request failed:"),
+    );
+    expect(banner).toBeDefined();
+    expect(banner).toHaveTextContent(
       "Request failed: column failed: engine offline",
     );
     expect(

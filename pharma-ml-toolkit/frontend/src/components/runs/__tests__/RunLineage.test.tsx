@@ -287,8 +287,11 @@ describe("RunLineage (part16 §15.2)", () => {
     expect(within(hpo).getByText("6 / 6")).toBeInTheDocument();
     expect(within(hpo).getByText("2")).toBeInTheDocument();
     const cv = screen.getByRole("region", { name: "Cross-validation" });
-    expect(within(cv).getByText("—")).toBeInTheDocument();
-    const evaluation = screen.getByRole("region", { name: "Evaluation metrics" });
+    // trued r785: the lineage's n_jobs row joined the section, so the
+    // honest absence marker ("—") covers the folds AND the n_jobs rows
+    expect(within(cv).getAllByText("—").length).toBeGreaterThanOrEqual(2);
+    // trued r785: the a11y absorption shortened the region label
+    const evaluation = screen.getByRole("region", { name: "Evaluation" });
     expect(within(evaluation).getByText("0.8300")).toBeInTheDocument();
   });
 

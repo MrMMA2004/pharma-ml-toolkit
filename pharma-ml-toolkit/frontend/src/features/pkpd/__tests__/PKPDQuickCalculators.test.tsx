@@ -121,7 +121,13 @@ describe("PKPDQuickCalculators", () => {
     fireEvent.change(screen.getByLabelText("Target trough (mg/L)"), {
       target: { value: "10" },
     });
-    expect(screen.getByRole("alert")).toHaveTextContent(/outside 0.2–5/i);
+    // trued r785: the Cockcroft-Gault validation alert renders
+    // alongside -- pick THIS calculator's own band refusal
+    const alerts = screen.getAllByRole("alert");
+    const bandRefusal = alerts.find((element) =>
+      element.textContent?.includes("outside 0.2"),
+    );
+    expect(bandRefusal).toBeDefined();
     expect(screen.queryByText("666.666667")).not.toBeInTheDocument();
   });
 

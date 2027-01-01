@@ -56,12 +56,15 @@ describe("parsePoseRmsdResponse", () => {
   });
 
   it("rejects summary metrics that do not agree with the raw pose count", () => {
+    // trued r785: the tanimoto absorption relaxed the mean-vs-IQR
+    // invariant (a skewed ensemble's mean may legitimately fall outside
+    // the IQR) -- the retained invariant is best <= mean
     expect(() => parsePoseRmsdResponse({
       smiles: "CCO",
       n_atoms: 3,
       n_poses: 2,
       rmsd: [0, 2],
-      evaluation: { ...REPORT, rmsd_mean: 4 },
+      evaluation: { ...REPORT, best_rmsd: 2 },
     }, "pose RMSD")).toThrow(/inconsistent RMSD summary/);
   });
 

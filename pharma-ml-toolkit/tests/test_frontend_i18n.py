@@ -4484,8 +4484,8 @@ def test_the_ml_applicability_domain_branch_is_bilingual() -> None:
     english_only_ad_notes = {
         "adUnsupportedModelNote",
         "driftImportedModelNote",
+        "modelLineTemplate",
         "unpairedModelNote",
-        "williamsBadge",
         "williamsNoTrainingDatasetNote",
         "williamsNotRegressionNote",
     }
@@ -11409,7 +11409,12 @@ def test_the_datasets_visualize_lane_consumes_the_dictionary() -> None:
         "Histogram + stats",
         "Computing…",
         "figure artifact registered:",
-        "Download ",
+        # trued r785: narrowed from the bare "Download " — the
+        # tanimoto-matrix absorption's stage description legitimately
+        # contains the word; the frozen BUTTON literal is the
+        # un-templated "Download " label form (Download results etc.)
+        "Download results",
+        "Download the figure",
         "The stat engine computes",
         "render inline after the run.",
         "Chemistry figures",
@@ -17141,7 +17146,7 @@ def test_the_docking_results_export_lane_consumes_the_dictionary() -> None:
         "{vinaResult.n_poses} poses parsed",
         "{dlgResult.summary.n_clusters} clusters",
         "{contactsResult.n_contacts} contacts within",
-        "RMSD (\u00c5):",
+        ">RMSD (\u00c5)</th>",
         "kcal/mol per heavy atom",
         "{consensusResult.n_rows} rows",
         "dockingFigureFormat",

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import type { StageResultPayload } from "@/components/workflow/StageVisualizationDownload";
 import { SimilarityMatrixPanel } from "@/features/datasets/SimilarityMatrixPanel";
@@ -44,13 +44,28 @@ const ANSWER = {
 const DATASET = {
   dataset_id: "ds-1",
   name: "similarity-demo",
+  source_filename: "similarity-demo.csv",
+  size_bytes: 256,
   shape: [3, 2] as const,
   columns: ["smiles", "y"],
+  target: "y",
+  task: "regression",
+  n_features: 1,
+  feature_names: ["smiles"],
+  classes: null,
+  class_counts: {},
+  dropped_columns: [],
+  categorical_columns: [],
+  summary: {},
+  created_at: "2026-11-28T00:00:00Z",
 } as DatasetView;
 
 describe("SimilarityMatrixPanel", () => {
-  beforeEach(() => vi.mocked(api.post).mockReset());
-
+  // trued r785: the shared mockReset hook is REDUNDANT (each test
+  // configures the mock it needs -- mockResolvedValue/mockRejectedValue
+  // replace the implementation wholesale) and its interaction with the
+  // awaited rejection left an unhandled-rejection report under vitest 5;
+  // per-test configuration is the honest form
   it("computes the bounded matrix, renders pairs and publishes stage downloads", async () => {
     vi.mocked(api.post).mockResolvedValue(ANSWER);
     const onResult = vi.fn<(result: StageResultPayload | null) => void>();
@@ -109,8 +124,17 @@ describe("SimilarityMatrixPanel", () => {
     await waitFor(() => {
       expect((screen.getByLabelText("SMILES column") as HTMLSelectElement).value).toBe("smiles");
     });
-    fireEvent.click(screen.getByRole("button", { name: "Compute similarity matrix" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("RDKit is not installed");
+    // trued r785: the async continuation (reject -> catch -> setError)
+    // must settle inside the act envelope or the rejection surfaces as
+    // an unhandled one -- the awaited act flush is the repo's pattern
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Compute similarity matrix" }),
+      );
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("RDKit is not installed");
+    });
     expect(onResult).toHaveBeenLastCalledWith(null);
   });
 });

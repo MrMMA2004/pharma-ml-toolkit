@@ -121,6 +121,14 @@ def _frontend_api_paths(source: str) -> set[str]:
     normalized = normalized.replace(
         "${encodeURIComponent(specId)}", "{spec_id}"
     )
+    # r785 (the workflow-raw-downloads absorption): the raw artifact
+    # download lane's node/port interpolations
+    normalized = normalized.replace(
+        "${encodeURIComponent(nodeId)}", "{node_id}"
+    )
+    normalized = normalized.replace(
+        "${encodeURIComponent(port)}", "{port}"
+    )
     paths: set[str] = set()
     for match in re.finditer(r"[\"'`](/api/v[0-9]+/[^\"'`?]*)", normalized):
         paths.add(match.group(1))

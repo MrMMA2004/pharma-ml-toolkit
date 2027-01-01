@@ -83,7 +83,9 @@ describe("StructureConverterPanel", () => {
         output: "smiles",
         numConfs: 3,
         canonicalize: true,
-        seed: 65293,
+        // trued r785: the non-3D lane rides the machine sentinel 0xF00D
+        // (the ETKDGv3 seed only matters for the sdf3d conformer mode)
+        seed: 0xF00D,
       });
     });
 

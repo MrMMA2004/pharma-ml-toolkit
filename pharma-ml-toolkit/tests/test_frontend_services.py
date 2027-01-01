@@ -636,6 +636,10 @@ def test_chemistry_rest_surface_covered() -> None:
         # The legacy Image Lab benchmark is still served by the installable
         # Datasets GUI and must remain part of the exact route inventory.
         "/api/v1/chemistry/similarity/benchmark": {"POST"},
+        # r785 (the tanimoto-matrix absorption): the bounded all-vs-all
+        # molecular Tanimoto matrix lane (thresholded pairs + invalid-row
+        # accounting).
+        "/api/v1/chemistry/similarity/matrix": {"POST"},
     }
     assert backend == expected, f"the backend chemistry routes moved: {backend}"
 

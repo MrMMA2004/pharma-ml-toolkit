@@ -677,14 +677,32 @@ def test_pose_cluster_contacts_view_fields_mirror_the_backend() -> None:
     )
     assert rmsd_block is not None, "the pose-rmsd answer block vanished"
     rmsd_keys = set(re.findall(r'"([a-z_]+)":', rmsd_block.group(1)))
-    assert rmsd_keys == {"smiles", "n_atoms", "n_poses", "rmsd"}, (
+    # trued r785: the tanimoto-matrix absorption grew the answer with
+    # the DiffDock-style evaluation diagnostics (the nested evaluation
+    # block's digit-free keys ride the same capture)
+    assert rmsd_keys == {
+        "smiles", "n_atoms", "n_poses", "rmsd", "evaluation",
+        "best_rmsd", "centroid_mean", "cluster_threshold", "clusters",
+        "min_intra_distance_min", "rmsd_mean", "rmsd_median",
+        "self_clash_fraction", "summary",
+    }, (
         f"the pose-rmsd answer changed shape: {sorted(rmsd_keys)}"
     )
-    for key in rmsd_keys:
+    # the top-level keys are read verbatim; the evaluation-nested keys
+    # ride the parser's helper vocabulary (nonNegative/fraction/e[...])
+    for key in ("smiles", "n_atoms", "n_poses", "rmsd", "evaluation"):
         pattern = r'r\["' + re.escape(key) + r'"\]'
         assert re.search(pattern, client) is not None, (
             f"the pose-rmsd parser dropped the '{key}' key the route emits"
         )
+    for key in (
+        "rmsd_mean", "rmsd_median", "best_rmsd", "centroid_mean",
+        "min_intra_distance_min", "self_clash_fraction", "cluster_threshold",
+    ):
+        assert f'("{key}")' in client or f'["{key}"]' in client, (
+            f"the pose-rmsd evaluation parser dropped the '{key}' field"
+        )
+    assert 'e["summary"]' in client, "the evaluation summary left the parser"
 
     dock_block = re.search(
         r"def dock_smiles_batch.*?return\s*\{(.*?)\n    \}",

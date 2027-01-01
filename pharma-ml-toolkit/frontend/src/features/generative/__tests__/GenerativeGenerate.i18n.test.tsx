@@ -700,7 +700,10 @@ describe("the Generate stage lane under the live locale (phase 6 r550)", () => {
         expect.objectContaining({
           objective: { kind: "qed" },
           priorId: null,
-          smiles: null,
+          // trued r785: the inline corpus (the page's built-in seed
+          // SMILES) rides the RL request since the representation
+          // absorption; the on-the-fly prior stays engine-side
+          smiles: ["CCO", "CCN", "CC(=O)O", "c1ccccc1C", "CC(C)Cc1ccc(O)cc1"],
           iterations: 30,
           batchSize: 32,
           seed: 42,

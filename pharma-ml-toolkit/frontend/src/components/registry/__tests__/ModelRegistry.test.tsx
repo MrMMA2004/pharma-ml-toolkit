@@ -562,15 +562,17 @@ describe("ModelRegistry (part16 §15.3)", () => {
     expect(
       within(trainedTable).getByRole("columnheader", { name: /Actions/ }),
     ).toBeTruthy();
+    // trued r785: the trained fixture carries TWO logistic_regression
+    // rows, so the export action rides every row's own button
     expect(
-      screen.getByRole("button", {
+      screen.getAllByRole("button", {
         name: "export logistic_regression as a joblib artifact",
-      }),
-    ).toBeTruthy();
+      }).length,
+    ).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByRole("button", {
+      screen.getAllByRole("button", {
         name: "delete logistic_regression from the session registry",
-      }),
+      }).length,
     ).toBeTruthy();
     // The focused DL reuse view omits ML-only report and model-card actions.
     expect(
