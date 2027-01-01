@@ -677,7 +677,7 @@ class _BaseDeepEstimator(BaseEstimator):
         """
         import torch
 
-        from pharmaml.runtime.compute_devices import probe_torch_cuda_device
+        from pharmaml.utils.resources import probe_torch_cuda_device
 
         def cpu_runtime_available() -> bool:
             try:
@@ -737,7 +737,7 @@ class _BaseDeepEstimator(BaseEstimator):
         try:
             cuda_visible = bool(torch.cuda.is_available())
             device_count = int(torch.cuda.device_count()) if cuda_visible else 0
-        except Exception as exc:  # noqa: BLE001 - explicit request must fail clearly
+        except Exception as exc:
             raise ModelError(
                 f"device={self.device!r} requested but CUDA capability probing "
                 f"failed ({type(exc).__name__})"

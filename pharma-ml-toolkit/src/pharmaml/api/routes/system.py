@@ -45,10 +45,10 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 
 import pharmaml
+from pharmaml.runtime.compute_devices import probe_torch_cuda_device
 from pharmaml.runtime.cpu_temperature import (
     cpu_temperature_block as _monitored_cpu_temperature_block,
 )
-from pharmaml.runtime.compute_devices import probe_torch_cuda_device
 
 from ..observability import recent_log_ring, redact_text
 
@@ -1188,7 +1188,7 @@ def _dl_device_block() -> dict:
             "torch.cuda.is_available() is True, but no visible CUDA device "
             "passed the per-device FP32 allocation/kernel probe "
             f"({', '.join(failures) if failures else 'no visible devices'}); "
-            "no CUDA token is offered"
+            "CUDA is NOT offered"
         )
         if cpu_ok:
             reason += " and auto resolves to CPU"
@@ -1200,7 +1200,7 @@ def _dl_device_block() -> dict:
         )
         reason = (
             f"torch.cuda.is_available() is False on this host (torch "
-            f"{version}; {build_note}) — no CUDA token is offered; an "
+            f"{version}; {build_note}) — CUDA is NOT offered; an "
             "explicit CUDA request would fail honestly (never a silent CPU "
             "fallback), and auto resolves to CPU"
         )

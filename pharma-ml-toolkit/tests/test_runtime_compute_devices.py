@@ -97,3 +97,10 @@ def test_cuda_probe_rejects_a_device_that_cannot_allocate_and_execute():
 def test_cuda_probe_rejects_invalid_device_indices(index):
     with pytest.raises(ValueError, match="non-negative integer"):
         probe_torch_cuda_device(_Torch(), index)
+
+
+
+def test_runtime_compatibility_path_reexports_the_shared_probe():
+    from pharmaml.utils.resources import probe_torch_cuda_device as shared_probe
+
+    assert probe_torch_cuda_device is shared_probe

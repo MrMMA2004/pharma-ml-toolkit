@@ -21,19 +21,24 @@ This module therefore READS the system before saying anything:
 The PRESETS are named resource policies over the two knobs the code
 already honours — joblib ``n_jobs`` (via :func:`utils.compute`) and
 the streaming reader's ``chunk_rows`` — plus a display name and an
-honest "what this trades" note.  No preset claims a GPU estimate: GPUs
-are reported only as "not probed" (torch is optional and this module
-never imports it).
+honest "what this trades" note. Resource snapshots never estimate VRAM
+or claim GPU availability. The separate ``probe_torch_cuda_device``
+helper accepts an injected optional torch module for explicit execution
+checks; this module itself never imports torch.
 """
 
 from __future__ import annotations
 
+import logging
 import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from pharmaml.utils.compute import cpu_count
+
+_LOGGER = logging.getLogger(__name__)
 
 # -- the honest system probe ---------------------------------------------------
 
@@ -274,3 +279,146 @@ def store_preset(key: str) -> bool:
         return False
     os.environ[_SETTINGS_ENV] = key
     return True
+
+
+# -- optional CUDA execution probe --------------------------------------------
+
+
+def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
+    """Probe one visible CUDA device without retaining tensors or contexts.
+
+    The torch module is injected by the caller so resource monitoring never
+    imports the optional PyTorch dependency. Provider exceptions are reduced
+    to their type name; host paths and native error text stay private.
+    """
+    if isinstance(index, bool) or not isinstance(index, int) or index < 0:
+        raise ValueError("CUDA device index must be a non-negative integer")
+
+    device = f"cuda:{index}"
+    name: str | None = None
+    compute_capability: str | None = None
+    total_memory: int | None = None
+    free_memory: int | None = None
+    properties_error: str | None = None
+
+    try:
+        properties = torch_module.cuda.get_device_properties(index)
+        raw_name = getattr(properties, "name", None)
+        if raw_name:
+            name = str(raw_name)
+        major = getattr(properties, "major", None)
+        minor = getattr(properties, "minor", None)
+        if isinstance(major, int) and isinstance(minor, int):
+            compute_capability = f"{major}.{minor}"
+        raw_total = getattr(properties, "total_memory", None)
+        if isinstance(raw_total, int) and raw_total > 0:
+            total_memory = raw_total
+    except Exception as exc:  # noqa: BLE001 - optional native capability probe
+        properties_error = type(exc).__name__
+        _LOGGER.debug(
+            "CUDA properties probe unavailable: %s", type(exc).__name__
+        )
+
+    if name is None:
+        try:
+            name = str(torch_module.cuda.get_device_name(index))
+        except Exception as exc:  # noqa: BLE001 - provider fallback is optional
+            _LOGGER.debug(
+                "CUDA device-name probe unavailable: %s", type(exc).__name__
+            )
+            name = None
+
+    try:
+        memory = torch_module.cuda.mem_get_info(index)
+        if isinstance(memory, (tuple, list)) and len(memory) == 2:
+            free_candidate, total_candidate = memory
+            if isinstance(free_candidate, int) and free_candidate >= 0:
+                free_memory = free_candidate
+            if (
+                total_memory is None
+                and isinstance(total_candidate, int)
+                and total_candidate > 0
+            ):
+                total_memory = total_candidate
+    except Exception as exc:  # noqa: BLE001 - memory telemetry is optional
+        _LOGGER.debug(
+            "CUDA memory-info probe unavailable: %s", type(exc).__name__
+        )
+
+    left = right = result = None
+    try:
+        left = torch_module.tensor(
+            [1.0, 2.0], dtype=torch_module.float32, device=device
+        )
+        right = torch_module.tensor(
+            [1.0, 1.0], dtype=torch_module.float32, device=device
+        )
+        result = left + right
+        torch_module.cuda.synchronize(index)
+        total = float(result.sum().item())
+        if abs(total - 5.0) > 1e-6:
+            raise ArithmeticError("CUDA FP32 probe returned an unexpected result")
+    except Exception as exc:  # noqa: BLE001 - runtime execution is the evidence
+        return {
+            "index": index,
+            "name": name,
+            "available": False,
+            "errorCode": "cuda-execution-failed",
+            "reason": (
+                "the per-device CUDA FP32 allocation/kernel probe failed "
+                f"({type(exc).__name__})"
+            ),
+            "computeCapability": compute_capability,
+            "vramBytes": total_memory,
+            "freeVramBytes": free_memory,
+            "testedPrecisions": [],
+            "propertiesError": properties_error,
+        }
+    finally:
+        del result, right, left
+
+    precisions = ["float32"]
+    for precision_name in ("float16", "bfloat16"):
+        dtype = getattr(torch_module, precision_name, None)
+        if dtype is None:
+            continue
+        left = right = result = None
+        try:
+            left = torch_module.tensor(
+                [1.0, 2.0], dtype=dtype, device=device
+            )
+            right = torch_module.tensor(
+                [1.0, 1.0], dtype=dtype, device=device
+            )
+            result = left + right
+            torch_module.cuda.synchronize(index)
+            total = float(result.float().sum().item())
+            if abs(total - 5.0) <= 1e-2:
+                precisions.append(precision_name)
+        except Exception as exc:  # noqa: BLE001 - precision support is optional
+            _LOGGER.debug(
+                "CUDA %s precision probe unavailable: %s",
+                precision_name,
+                type(exc).__name__,
+            )
+        finally:
+            del result, right, left
+
+    reason = (
+        f"device {index} passed a real CUDA FP32 allocation, addition, "
+        "synchronization and result check"
+    )
+    if properties_error:
+        reason += f"; device properties unavailable ({properties_error})"
+    return {
+        "index": index,
+        "name": name,
+        "available": True,
+        "errorCode": None,
+        "reason": reason,
+        "computeCapability": compute_capability,
+        "vramBytes": total_memory,
+        "freeVramBytes": free_memory,
+        "testedPrecisions": precisions,
+        "propertiesError": properties_error,
+    }
