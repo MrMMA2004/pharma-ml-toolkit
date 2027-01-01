@@ -41,6 +41,7 @@ import os
 import sqlite3
 import time
 import uuid
+from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -1709,12 +1710,47 @@ class Persistence:
             ),
         )
         keep = max(1, int(keep_last))
+        evicted = self._execute(
+            "SELECT payload_json FROM workflow_runs "
+            "ORDER BY started_at DESC, run_id DESC LIMIT -1 OFFSET ?",
+            (keep,),
+        )
+        for row in evicted:
+            self._delete_workflow_raw_files(row["payload_json"])
         self._execute_write(
             "DELETE FROM workflow_runs WHERE run_id NOT IN ("
             "SELECT run_id FROM workflow_runs "
             "ORDER BY started_at DESC, run_id DESC LIMIT ?)",
             (keep,),
         )
+
+    def _delete_workflow_raw_files(self, payload_json: str) -> None:
+        """Delete the vault files of raw outputs for one evicted run."""
+        try:
+            payload = json.loads(payload_json)
+        except (TypeError, ValueError):
+            return
+        nodes = payload.get("nodes") if isinstance(payload, dict) else None
+        if not isinstance(nodes, list):
+            return
+        for node in nodes:
+            artifacts = (
+                node.get("artifacts") if isinstance(node, dict) else None
+            )
+            if not isinstance(artifacts, list):
+                continue
+            for artifact in artifacts:
+                raw = (
+                    artifact.get("raw")
+                    if isinstance(artifact, dict) else None
+                )
+                rel = (
+                    raw.get("storage_rel")
+                    if isinstance(raw, dict) else None
+                )
+                if isinstance(rel, str) and rel:
+                    with suppress(OSError):
+                        self.vault.delete(rel)
 
     def load_workflow_run(self, run_id: str) -> dict | None:
         rows = self._execute(

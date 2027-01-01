@@ -1998,6 +1998,8 @@ export const fa: Dictionary = {
     rawDownloadBusyLabel: "در حال ذخیره…",
     rawDownloadSavedTemplate: "ذخیره شد {0}",
     rawDownloadCancelled: "ذخیره لغو شد",
+    rawArchiveButton: "دریافت همه خروجی‌های خام",
+    rawArchiveBusyLabel: "در حال ذخیره آرشیو…",
   },
 
   mlSemiSupervised: {

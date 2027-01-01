@@ -4486,6 +4486,48 @@ export const mlApi = {
   },
 
   /**
+   * `GET /api/v1/workflow/runs/{run_id}/raw` — every stored raw
+   * output of one saved run as one zip archive (members plus a
+   * manifest.json), with the same sha256 promise as the per-artifact
+   * download.
+   */
+  async workflowRunRawArchiveDownload(runId: string): Promise<{
+    readonly blob: Blob;
+    readonly filename: string | null;
+    readonly sha256: string;
+    readonly actual_sha256: string | null;
+    readonly digest_verified: boolean | null;
+  }> {
+    const response = await api.raw(
+      `/api/v1/workflow/runs/${encodeURIComponent(runId)}/raw`,
+    );
+    const sha256 = response.headers.get("X-Artifact-SHA256") ?? "";
+    const disposition = response.headers.get("Content-Disposition") ?? "";
+    const filename =
+      /filename="([^"]+)"/.exec(disposition)?.[1] ?? null;
+    const blob = await response.blob();
+    let actual: string | null = null;
+    let verified: boolean | null = null;
+    if (typeof crypto !== "undefined" && crypto.subtle !== undefined) {
+      const digest = await crypto.subtle.digest(
+        "SHA-256",
+        await blob.arrayBuffer(),
+      );
+      actual = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+      verified = actual === sha256;
+    }
+    return {
+      blob,
+      filename,
+      sha256,
+      actual_sha256: actual,
+      digest_verified: verified,
+    };
+  },
+
+  /**
    * `POST /api/v1/workflow/runs/{run_id}/replay` — the stored-spec
    * re-execution (item 12): the run's own spec is reused and
    * re-validated; optional seed / synthetic-count / per-node param

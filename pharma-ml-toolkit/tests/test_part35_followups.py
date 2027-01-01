@@ -6,10 +6,13 @@ Every test uses the real engines/routes; no fabricated result is pinned.
 
 from __future__ import annotations
 
+import io
+import json
 import os
 import stat
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -393,6 +396,54 @@ class TestPersistedRunsAndSpecs:
             assert metadata["task"] == "regression"
             assert len(frame) > 0
 
+            # plain JSON report/metric outputs now serve their JSON bytes
+            metrics_artifact = next(
+                a for a in by_node["evaluate"]["artifacts"]
+                if a["kind"] == "metrics"
+            )
+            assert metrics_artifact["raw"]["kind"] == "json"
+            metrics_url = (
+                f"/api/v1/workflow/runs/{run_id}/nodes/evaluate/"
+                "artifacts/metrics/download"
+            )
+            metrics_resp = client.get(metrics_url, headers=AUTH)
+            assert metrics_resp.status_code == 200, metrics_resp.text
+            assert metrics_resp.headers["content-type"].startswith(
+                "application/json"
+            )
+            assert metrics_resp.headers["x-raw-kind"] == "json"
+            decoded = json.loads(metrics_resp.content)
+            assert isinstance(decoded, dict) and decoded
+
+            # the whole run downloads as one zip with a manifest
+            archive_url = f"/api/v1/workflow/runs/{run_id}/raw"
+            archive_resp = client.get(archive_url, headers=AUTH)
+            assert archive_resp.status_code == 200, archive_resp.text
+            assert archive_resp.headers["content-type"].startswith(
+                "application/zip"
+            )
+            assert archive_resp.headers["x-raw-kind"] == "archive"
+            assert len(archive_resp.headers["x-artifact-sha256"]) == 64
+            with zipfile.ZipFile(io.BytesIO(archive_resp.content)) as archive:
+                names = archive.namelist()
+                assert "manifest.json" in names
+                manifest = json.loads(archive.read("manifest.json"))
+                assert (
+                    manifest["schema"]
+                    == "pharmaml-workflow-raw-archive/1"
+                )
+                assert manifest["run_id"] == run_id
+                member_names = {
+                    row["name"] for row in manifest["files"]
+                }
+                assert member_names <= set(names)
+                assert any(name.endswith(".csv") for name in names)
+                assert any(name.endswith(".joblib") for name in names)
+                assert any(
+                    name.endswith(".json") and name != "manifest.json"
+                    for name in names
+                )
+
             # non-raw artifact kind stays summary-only with a typed 404
             split_url = (
                 f"/api/v1/workflow/runs/{run_id}/nodes/split/"
@@ -413,6 +464,12 @@ class TestPersistedRunsAndSpecs:
                 ).status_code
                 == 404
             )
+            assert (
+                client.get(
+                    "/api/v1/workflow/runs/no-such-run/raw", headers=AUTH
+                ).status_code
+                == 404
+            )
 
         # a fresh process picture: downloads still work from the vault
         monkeypatch.setattr(workflow_route, "_ENGINE", WorkflowEngine())
@@ -424,6 +481,51 @@ class TestPersistedRunsAndSpecs:
             again_model = client.get(model_url, headers=AUTH)
             assert again_model.status_code == 200, again_model.text
             assert again_model.content == model_resp.content
+            again_archive = client.get(archive_url, headers=AUTH)
+            assert again_archive.status_code == 200, again_archive.text
+            assert again_archive.content == archive_resp.content
+
+    def test_evicted_workflow_runs_delete_their_raw_vault_files(self, tmp_path):
+        persistence = Persistence(tmp_path / "db")
+        refs = []
+        for index in range(3):
+            saved = persistence.vault.save(
+                "workflow-run-raw", f"raw-{index}".encode(), ".bin"
+            )
+            refs.append(saved["storage_rel"])
+            persistence.save_workflow_run(
+                {
+                    "run_id": f"r{index}",
+                    "workflow_name": "w",
+                    "state": "COMPLETED",
+                    "seed": 1,
+                    "started_at": f"2026-01-0{index + 1}T00:00:00Z",
+                    "completed_at": f"2026-01-0{index + 1}T00:00:01Z",
+                    "reproducibility": {},
+                    "inputs_summary": {},
+                    "node_counts": {"COMPLETED": 1},
+                    "nodes": [
+                        {
+                            "node_id": "n",
+                            "artifacts": [
+                                {
+                                    "port": "p",
+                                    "raw": {
+                                        "storage_rel": saved["storage_rel"]
+                                    },
+                                }
+                            ],
+                        }
+                    ],
+                },
+                keep_last=2,
+            )
+        assert [r["run_id"] for r in persistence.list_workflow_runs()] == [
+            "r2", "r1",
+        ]
+        assert not persistence.vault.exists(refs[0])
+        assert persistence.vault.exists(refs[1])
+        assert persistence.vault.exists(refs[2])
 
     def test_custom_specs_crud_and_persistence(self, tmp_path):
         data_dir = tmp_path / "data"

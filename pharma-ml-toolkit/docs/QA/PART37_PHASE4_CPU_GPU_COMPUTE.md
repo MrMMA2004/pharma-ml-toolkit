@@ -1,6 +1,6 @@
 # Part 37 — Phase 4: CPU/GPU execution and hardware contracts
 
-**Status:** STARTED — first implementation slice committed; Phase 4 is not complete.  
+**Status:** IN PROGRESS — source merged to `main` in r785; capability matrix, VRAM guidance and fit-cleanup slice added 2027-01-03; hardware certification stays BLOCKED.  
 **Branch:** `feat/part37-phase4-cpu-gpu-compute-2027-01-01`  
 **Upstream:** Phase 3 branch `feat/part37-phase3-topk-selected-features-2027-01-01`  
 **Hardware certification:** BLOCKED until a compatible Windows/NVIDIA host or approved GPU runner is available.
@@ -92,3 +92,37 @@ The Phase 3 base branch now includes `feat/part37-phase3-topk-selected-features-
 The generated-evidence refresh job now checks out the pull-request merge revision instead of the head branch alone. This is required for stacked PRs: the Phase 4 head intentionally contains only the Phase 4 delta, while its base branch supplies the latest Phase 3 fixes. The verifier therefore measures the exact merged source tree that CI evaluates.
 
 The stacked Refresh workflow now retains the freshly generated architecture measurements and connection audit as a short-lived Actions artifact before enforcing the drift check. This allows the Phase 4 PR to consume the exact measurements from its merge tree when its inherited Phase 3 QA artifacts are stale.
+
+
+## 2027-01-03 follow-up slice (capability matrix, VRAM guidance, fit cleanup)
+
+- **Capability matrix delivered:** `pharmaml.ml.compute_capability.capability_matrix(cuda_probes)`
+  declares each family's engines, tested device families, runtime
+  requirements, precision evidence and typed refusal reason. Tabular DL
+  lists `cuda:<index>` only for probes with `available is True`; boosting,
+  classical, docking, MD and chemistry lanes stay CPU-only with explicit
+  refusal reasons.
+- **Conservative VRAM guidance delivered (helpers):**
+  `estimate_tabular_vram_bytes`, `admit_cuda_workload` and
+  `suggest_batch_size` use documented assumptions (3x parameter bytes for
+  Adam, resident input/targets, 6x batch activations) and a measured
+  free-VRAM budget with a safety fraction. They are not yet wired into
+  the JobManager admission path.
+- **Fit failure cleanup delivered:** `DeepMLP*` fit commits fitted
+  attributes only after training succeeds; an out-of-memory failure
+  clears the CUDA cache (when CUDA is available) and raises an actionable
+  `ModelError`; any training failure leaves the estimator cleanly
+  unfitted for `predict` and sklearn's `check_is_fitted`.
+- **CPU parity fixture:** same-seed CPU fits of the same estimator match
+  within `atol=1e-6`; execution evidence records `device_used="cpu"` and
+  `precision_used="float32"`.
+- **Verification:** `tests/test_compute_capability.py` 12 passed;
+  `tests/test_runtime_compute_devices.py` 5 passed;
+  `tests/api/test_system_compute_devices.py` 28 passed (local, Linux,
+  no GPU). Not verified: real CUDA execution, real GPU parity, the
+  Windows GPU build, and hosted same-SHA CI.
+
+Remaining Phase 4 work is unchanged where not closed above: boosting GPU
+execution, VRAM admission wiring in the job scheduler, a separate Windows
+GPU add-on/installer, telemetry/thermal regression on Windows, and real
+NVIDIA/Windows certification.

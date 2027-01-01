@@ -1,6 +1,6 @@
 # Part 37 — Phase 3: Top-K and selected-feature workflow
 
-**Status:** first vertical slice implemented at source level; CI verification pending.  
+**Status:** source implemented and merged to `main` in r785; focused backend suites pass locally (2027-01-03); same-SHA hosted CI evidence pending.  
 **Branch:** `feat/part37-phase3-topk-selected-features-2027-01-01`  
 **Base snapshot:** `main` at `80e5c6bdb8fe538d65ad6a7323b4a2d50fceb90c`.
 
@@ -100,3 +100,18 @@ The first complete CI attempt on the pre-correction source head found three inde
 The generated-artifact commit `d10ee7ee` is the current branch head at the time of this note. GitHub reported its five PR workflow runs as `action_required` with no jobs created (the commit was authored by `github-actions[bot]`); those statuses are not PASS. This corrective documentation commit is authored on the branch to re-trigger the required checks on a normal branch commit. Do not mark Phase 3 complete until the required checks finish green on the exact current head.
 
 No local tests are claimed. The canonical Skill router CLI remains unrun because there is no local repository checkout in this session.
+
+
+## 2027-01-03 verification update
+
+The Phase 3 source is merged to `main` (r785 absorption). Focused backend
+suites ran green locally on the follow-up branch:
+
+- `tests/test_ml_feature_selection.py`: 18 passed.
+- `tests/api/test_ml_feature_selection.py`: 11 passed.
+- `tests/api/test_dataset_feature_projection.py`: 11 passed.
+
+No desktop-side rewrite of the catalog or fingerprint paths was made.
+Hosted CI same-SHA evidence for the merged tree is still pending (see the
+red `main` CI state in `OPEN_ITEMS.md`); this document's acceptance gate
+is not marked PASS from hosted CI yet.

@@ -1,6 +1,6 @@
 # MASTER_PROMPT part37 — Phase 2: HPO parity
 
-**Status:** STARTED — source audit complete; implementation and acceptance remain open.  
+**Status:** source implemented and merged to `main` in r785; focused backend suites pass locally (2027-01-03); same-SHA hosted CI evidence pending.  
 **Started:** 2027-01-01  
 **Base:** `main` at `e74f24a9e4db4f66cfa0b2342cc8c93fe52fd171`  
 **Working branch:** `feat/part37-phase2-hpo-parity-2027-01-01`  
@@ -168,3 +168,18 @@ The shared report gate is implemented at source level but remains unverified unt
 - The pre-refresh user commit `cac3feefa8aad9270450077a7f2ba83e38a20d5b` still has CI queued and Windows Release in progress. It has not completed the API or Studio gates.
 - This update is intentionally not an acceptance sign-off. Phase 2 remains open until the latest user-authored head receives same-SHA Python/API/Studio/Windows evidence.
 
+
+
+## 2027-01-03 verification update
+
+The Phase 2 source is merged to `main` (r785 absorption). Focused backend
+suites ran green locally on the follow-up branch:
+
+- `tests/test_hpo_resumability.py`: 12 passed.
+- `tests/api/test_dl_hpo_resumability.py`: 3 passed.
+
+Same-SHA hosted CI evidence for the merged tree is still pending: `main`
+CI at `4da06395b` is red on unrelated lanes (Python lint, frozen feature
+probe, Studio Playwright). No gate above is marked PASS from hosted CI
+yet. Remaining from this document: dedicated ML/DL tune-lane frontend
+parity and the same-SHA CI/Windows evidence.

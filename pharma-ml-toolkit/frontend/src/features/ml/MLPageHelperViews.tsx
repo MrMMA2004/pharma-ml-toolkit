@@ -1214,6 +1214,33 @@ export function WorkflowRunDetailBlock({ run }: { run: WorkflowRunRecordView }) 
   const builderStrings = t.mlWorkflowBuilder;
   const [rawBusyKey, setRawBusyKey] = useState<string | null>(null);
   const [rawMessages, setRawMessages] = useState<Record<string, string>>({});
+  const hasRawArtifacts = run.nodes.some((node) =>
+    node.artifacts.some((artifact) => artifact.raw !== null),
+  );
+  const handleRawArchiveDownload = async () => {
+    const key = "__archive__";
+    const fallbackName = `workflow-run-${run.run_id}-raw.zip`;
+    setRawBusyKey(key);
+    setRawMessages((prev) => ({ ...prev, [key]: "" }));
+    try {
+      const download = await mlApi.workflowRunRawArchiveDownload(run.run_id);
+      const filename = download.filename ?? fallbackName;
+      const outcome = await saveDownloadedBlob(download, filename, {
+        filename,
+        artifact_id: key,
+      });
+      setRawMessages((prev) => ({
+        ...prev,
+        [key]: outcome.saved
+          ? fmtN(builderStrings.rawDownloadSavedTemplate, [outcome.filename])
+          : builderStrings.rawDownloadCancelled,
+      }));
+    } catch (error) {
+      setRawMessages((prev) => ({ ...prev, [key]: describeError(error) }));
+    } finally {
+      setRawBusyKey(null);
+    }
+  };
   const handleRawDownload = async (
     nodeId: string,
     artifact: WorkflowArtifactView,
@@ -1257,6 +1284,25 @@ export function WorkflowRunDetailBlock({ run }: { run: WorkflowRunRecordView }) 
         {run.reproducibility.platform} · {run.started_at}
         {run.completed_at ? ` → ${run.completed_at}` : ""}
       </p>
+      {hasRawArtifacts ? (
+        <div className="mt-1 flex items-center gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void handleRawArchiveDownload()}
+            disabled={rawBusyKey === "__archive__"}
+          >
+            {rawBusyKey === "__archive__"
+              ? builderStrings.rawArchiveBusyLabel
+              : builderStrings.rawArchiveButton}
+          </Button>
+          {rawMessages["__archive__"] ? (
+            <span className="text-[10px] text-[var(--color-muted-foreground)]">
+              {rawMessages["__archive__"]}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <div className="mt-2 overflow-x-auto">
         <table className="w-full text-left text-[11px]" aria-label={builderStrings.runNodeRecordsAria}>
           <thead className="text-[var(--color-muted-foreground)]">

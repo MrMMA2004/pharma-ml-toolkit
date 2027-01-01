@@ -417,6 +417,33 @@ class _BaseDeepEstimator(BaseEstimator):
                 "first"
             )
 
+    def _clear_fitted_state(self) -> None:
+        """Remove every fitted attribute after a failed fit.
+
+        A failed fit (out of memory, divergence, a training error) must
+        not leave an estimator that looks half-fitted: ``predict`` and
+        sklearn's ``check_is_fitted`` must both treat it as unfitted.
+        """
+        for name in (
+            "classes_",
+            "n_features_in_",
+            "feature_names_in_",
+            "_mean_",
+            "_std_",
+            "_y_mean_",
+            "_y_std_",
+            "_weights",
+            "_network",
+            "_net_spec_",
+            "history_",
+            "n_iter_",
+            "training_summary_",
+            "device_",
+            "execution_",
+        ):
+            if hasattr(self, name):
+                delattr(self, name)
+
     def _check_feature_names(self, X: Any) -> None:
         """Reject DataFrame columns that disagree with ``feature_names_in_``.
 
@@ -557,16 +584,15 @@ class _BaseDeepEstimator(BaseEstimator):
 
         device = self._resolve_device()
 
-        if self._is_classifier:
-            self.classes_ = classes
-        self.n_features_in_ = int(X_arr.shape[1])
-        if isinstance(X, pd.DataFrame):
-            self.feature_names_in_ = np.asarray(X.columns, dtype=object)
-        elif hasattr(self, "feature_names_in_"):
-            # sklearn reset semantics: refitting on a positional array
-            # drops the stale names instead of enforcing the old column
-            # order at predict time.
-            del self.feature_names_in_
+        # Fitted attributes are written only after training succeeds, so
+        # a failed fit (out of memory, divergence, a training error)
+        # leaves the estimator cleanly unfitted.
+        n_features_in = int(X_arr.shape[1])
+        feature_names_in = (
+            np.asarray(X.columns, dtype=object)
+            if isinstance(X, pd.DataFrame)
+            else None
+        )
 
         seed = int(self.random_state)
         rng = np.random.default_rng(seed)
@@ -579,8 +605,6 @@ class _BaseDeepEstimator(BaseEstimator):
         mean = X_arr[train_idx].mean(axis=0)
         std = X_arr[train_idx].std(axis=0)
         std = np.where(std > 0, std, 1.0)
-        self._mean_ = mean
-        self._std_ = std
         X_scaled = (X_arr - mean) / std
 
         # Regression targets are standardised too (training rows only):
@@ -593,15 +617,14 @@ class _BaseDeepEstimator(BaseEstimator):
         # O(1) and the intercept one step away; ``predict`` inverts
         # the scaling.  A constant target keeps std 1 (predict returns
         # the constant).
-        if self._is_classifier:
-            self._y_mean_: float | None = None
-            self._y_std_: float | None = None
-        else:
+        y_mean: float | None = None
+        y_std_fit: float | None = None
+        if not self._is_classifier:
             y_train = y_enc[train_idx]
-            self._y_mean_ = float(y_train.mean())
+            y_mean = float(y_train.mean())
             y_std = float(y_train.std())
-            self._y_std_ = y_std if y_std > 0 else 1.0
-            y_enc = (y_enc - self._y_mean_) / self._y_std_
+            y_std_fit = y_std if y_std > 0 else 1.0
+            y_enc = (y_enc - y_mean) / y_std_fit
 
         # The training loop seeds torch's *global* RNG from
         # ``random_state`` (the same-seed determinism contract).  Snapshot
@@ -624,10 +647,40 @@ class _BaseDeepEstimator(BaseEstimator):
                 X_scaled, y_enc, n_out, device, hidden, train_idx, val_idx, rng,
                 on_epoch=on_epoch,
             )
+        except Exception as exc:
+            self._clear_fitted_state()
+            message = str(exc).lower()
+            if type(exc).__name__ == "OutOfMemoryError" or "out of memory" in message:
+                try:
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                except Exception:  # noqa: BLE001 - cache clearing is best effort
+                    _LOG.debug("CUDA cache clear after out-of-memory failed", exc_info=True)
+                raise ModelError(
+                    f"training ran out of memory on device {device!r} — "
+                    "lower batch_size or hidden_layers, reduce the row count, "
+                    "or choose device='cpu' and refit"
+                ) from exc
+            raise
         finally:
             torch.set_rng_state(rng_state)
             if cuda_rng_state is not None and cuda_rng_index is not None:
                 torch.cuda.set_rng_state(cuda_rng_state, cuda_rng_index)
+        # Fitted attributes are committed only after training succeeded.
+        if self._is_classifier:
+            self.classes_ = classes
+        self.n_features_in_ = n_features_in
+        if feature_names_in is not None:
+            self.feature_names_in_ = feature_names_in
+        elif hasattr(self, "feature_names_in_"):
+            # sklearn reset semantics: refitting on a positional array
+            # drops the stale names instead of enforcing the old column
+            # order at predict time.
+            del self.feature_names_in_
+        self._mean_ = mean
+        self._std_ = std
+        self._y_mean_ = y_mean if not self._is_classifier else None
+        self._y_std_ = y_std_fit if not self._is_classifier else None
         # The resolved device is execution evidence, not the requested
         # constructor token. Keep both the actual runtime and the probe
         # facts with the fitted estimator for the API model view.
@@ -737,7 +790,7 @@ class _BaseDeepEstimator(BaseEstimator):
         try:
             cuda_visible = bool(torch.cuda.is_available())
             device_count = int(torch.cuda.device_count()) if cuda_visible else 0
-        except Exception as exc:  # noqa: BLE001 - explicit request must fail clearly
+        except Exception as exc:
             raise ModelError(
                 f"device={self.device!r} requested but CUDA capability probing "
                 f"failed ({type(exc).__name__})"

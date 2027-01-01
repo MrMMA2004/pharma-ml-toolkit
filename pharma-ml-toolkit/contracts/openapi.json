@@ -29728,6 +29728,47 @@
         ]
       }
     },
+    "/api/v1/workflow/runs/{run_id}/raw": {
+      "get": {
+        "description": "Download every stored raw output of one run as a zip archive.\n\nThe archive carries one member per stored raw artifact plus a\n``manifest.json`` with each member's identity, size and sha256.\nRuns without stored raw outputs answer a typed 404.",
+        "operationId": "download_run_raw_archive_api_v1_workflow_runs__run_id__raw_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Run Raw Archive",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
     "/api/v1/workflow/runs/{run_id}/replay": {
       "post": {
         "description": "Replay a stored workflow run (item 12): reuse its spec, re-execute.\n\nThe run's stored spec is required; a run without one is refused\nverbatim.  Optional overrides change the seed/records/params.",

@@ -2256,6 +2256,8 @@ export const en = {
     rawDownloadBusyLabel: "Saving…",
     rawDownloadSavedTemplate: "saved {0}",
     rawDownloadCancelled: "save cancelled",
+    rawArchiveButton: "Download all raw",
+    rawArchiveBusyLabel: "Saving archive…",
   },
 
   mlSemiSupervised: {

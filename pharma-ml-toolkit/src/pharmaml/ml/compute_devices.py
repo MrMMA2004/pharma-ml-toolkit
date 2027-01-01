@@ -55,7 +55,7 @@ def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
                 free_memory = free_candidate
             if total_memory is None and isinstance(total_candidate, int) and total_candidate > 0:
                 total_memory = total_candidate
-    except Exception:  # noqa: BLE001 - memory telemetry is optional
+    except Exception:  # noqa: BLE001, S110 - optional telemetry keeps its honest null
         pass
 
     left = right = result = None
@@ -100,7 +100,7 @@ def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
             total = float(result.float().sum().item())
             if abs(total - 5.0) <= 1e-2:
                 precisions.append(precision_name)
-        except Exception:  # noqa: BLE001 - precision support is independently optional
+        except Exception:  # noqa: BLE001, S112 - an unsupported precision is not listed
             continue
         finally:
             del result, right, left

@@ -44,7 +44,9 @@ excluded from every digest.
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import re
 import threading
 import uuid
 from collections import OrderedDict
@@ -72,6 +74,7 @@ from pharmaml.workflow.engine import (
 )
 from pharmaml.workflow.preflight import preflight_workflow
 from pharmaml.workflow.run_artifacts import (
+    build_run_raw_archive,
     load_run_raw_artifact,
     store_run_raw_artifacts,
 )
@@ -867,8 +870,8 @@ def download_run_raw_artifact(
             status_code=404,
             detail=(
                 "raw output is not stored for this artifact; raw downloads "
-                "exist for dataframe and fitted-model artifacts of runs "
-                "saved with persistence on"
+                "exist for dataframe, fitted-model and plain-JSON artifacts "
+                "of runs saved with persistence on"
             ),
         )
     persistence = _optional_persistence(request)
@@ -909,6 +912,61 @@ def download_run_raw_artifact(
     return Response(
         content=data,
         media_type=str(raw.get("content_type") or "application/octet-stream"),
+        headers=headers,
+    )
+
+
+@router.get("/runs/{run_id}/raw")
+def download_run_raw_archive(request: Request, run_id: str) -> Response:
+    """Download every stored raw output of one run as a zip archive.
+
+    The archive carries one member per stored raw artifact plus a
+    ``manifest.json`` with each member's identity, size and sha256.
+    Runs without stored raw outputs answer a typed 404.
+    """
+    record = _get_run(request, run_id)
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"unknown run_id {run_id!r}",
+        )
+    persistence = _optional_persistence(request)
+    if persistence is None:
+        raise HTTPException(
+            status_code=404,
+            detail="raw output storage requires persistence (data_dir)",
+        )
+    try:
+        data, manifest = build_run_raw_archive(persistence, record)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    archive_sha = hashlib.sha256(data).hexdigest()
+    audit = getattr(request.app.state, "audit_store", None)
+    if audit is not None:
+        try:
+            audit.record(
+                "workflow.raw_archive",
+                "workflow_run",
+                run_id,
+                detail={
+                    "files": len(manifest["files"]),
+                    "sha256": archive_sha,
+                },
+            )
+        except Exception:
+            _logger.debug("raw archive audit failed", exc_info=True)
+    safe_run = re.sub(r"[^A-Za-z0-9._-]+", "_", run_id) or "run"
+    headers = {
+        "Content-Disposition": (
+            f'attachment; filename="workflow-run-{safe_run}-raw.zip"'
+        ),
+        "ETag": f'"{archive_sha}"',
+        "X-Artifact-SHA256": archive_sha,
+        "X-Raw-Kind": "archive",
+    }
+    return Response(
+        content=data,
+        media_type="application/zip",
         headers=headers,
     )
 

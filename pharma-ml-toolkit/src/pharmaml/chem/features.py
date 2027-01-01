@@ -191,11 +191,11 @@ import pandas as pd
 
 from pharmaml.chem._feature_vocab import (
     _D3D_FAMILY_COLUMNS,
-    DEFAULT_FEATURE_FAMILIES,
     _FAMILY_BITS,
     ATOMPAIR_BITS,
     AVALON_BITS,
     D3D_DESCRIPTOR_COUNT,
+    DEFAULT_FEATURE_FAMILIES,
     ECFP3_BITS,
     ECFP3_RADIUS,
     ECFP_BITS,
@@ -234,6 +234,7 @@ __all__ = [
     "ATOMPAIR_BITS",
     "AVALON_BITS",
     "D3D_DESCRIPTOR_COUNT",
+    "DEFAULT_FEATURE_FAMILIES",
     "ECFP3_BITS",
     "ECFP3_RADIUS",
     "ECFP_BITS",
@@ -242,7 +243,6 @@ __all__ = [
     "FAMILY_PREFIXES",
     "FCFP_BITS",
     "FEATURE_FAMILIES",
-    "DEFAULT_FEATURE_FAMILIES",
     "LAYERED_BITS",
     "MACCS_BITS",
     "MORGAN_BITS",
@@ -257,10 +257,10 @@ __all__ = [
     "VarianceFilterResult",
     "compute_feature_frame",
     "descriptor_catalog",
-    "mordred_3d_descriptor_names",
     "family_estimate",
     "family_of_column",
     "filter_low_variance",
+    "mordred_3d_descriptor_names",
     "rank_features",
     "select_top_features",
     "selection_metadata",
@@ -744,7 +744,7 @@ def mordred_3d_descriptor_names() -> tuple[str, ...]:
                 for descriptor in all_descriptors
                 if bool(getattr(descriptor, "require_3D", False))
             )
-        except Exception as exc:  # noqa: BLE001 — third-party descriptor registration
+        except Exception as exc:
             from pharmaml.exceptions import DependencyError
 
             raise DependencyError(

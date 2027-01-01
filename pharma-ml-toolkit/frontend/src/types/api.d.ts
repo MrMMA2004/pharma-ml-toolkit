@@ -6463,6 +6463,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflow/runs/{run_id}/raw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Run Raw Archive
+         * @description Download every stored raw output of one run as a zip archive.
+         *
+         *     The archive carries one member per stored raw artifact plus a
+         *     ``manifest.json`` with each member's identity, size and sha256.
+         *     Runs without stored raw outputs answer a typed 404.
+         */
+        get: operations["download_run_raw_archive_api_v1_workflow_runs__run_id__raw_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflow/runs/{run_id}/replay": {
         parameters: {
             query?: never;
@@ -24418,6 +24442,37 @@ export interface operations {
                 run_id: string;
                 node_id: string;
                 port: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_run_raw_archive_api_v1_workflow_runs__run_id__raw_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
             };
             cookie?: never;
         };
