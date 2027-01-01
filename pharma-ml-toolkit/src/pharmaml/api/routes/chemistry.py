@@ -446,7 +446,7 @@ def _frames_register_body(
     store: DatasetStore,
     cancel_event=None,
     catalog_selection: list[dict[str, Any]] | None = None,
-
+) -> dict:
     """Compatibility facade →
     :func:`pharmaml.application.registration.register_feature_frame`.
 
