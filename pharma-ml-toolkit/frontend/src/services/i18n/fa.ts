@@ -1586,7 +1586,7 @@ export const fa: Dictionary = {
     submittingLabel: "در حالِ ثبت…",
     analyzeNoteTemplate: "مسیرِ تحلیل به‌عنوانِ کارِ مدیریت‌شده می‌گردد: دامنهٔ فاصله‌ایِ kNN رویِ فضایِ ADِ برازش‌شده (ویژگی‌هایِ استانداردشدهٔ کامل درونِ سقفِ روشِ {0}، وگرنه یک تصویرِ PCAی امن در برابرِ نشت که تنها رویِ ردیف‌هایِ آموزش برازش می‌شود)، و — با ناکطمینانیِ bootstrap روشن — دستهٔ n_models که برازشِ هر عضوش پیشرفتِ زنده را می‌راند؛ پیش‌بینی‌هایِ خودِ مدل، ماتریسِ ویژگیِ کامل را به هر پهنا که باشد نگه می‌دارند. کلیدِ شکل، مصنوعِ واقعیِ plot_applicability_domain را ثبت می‌کند.",
     williamsHeader: "مسیرِ Leverage / Williams",
-    williamsBadge: "فقط مدل‌های رگرسیونی",
+    williamsBadge: "scalar regression models only",
     williamsNotRegressionNote: "Williams leverage and residual bands require a scalar regression estimator with a tabular feature schema. Classification, multi-response and specialist models do not satisfy that contract; use the model's dedicated analysis workflow.",
     residualLimitLabel: "residual_limit (باندِ ±)",
     williamsButton: "اجرایِ تحلیلِ Williams",
