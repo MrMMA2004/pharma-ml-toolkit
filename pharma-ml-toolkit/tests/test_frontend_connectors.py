@@ -130,6 +130,15 @@ class TestConnectorFrontendPins:
         inspect_stage = page.index('{stage === "inspect" && (')
         assert import_stage < page.index("<ConnectorsPanel") < inspect_stage
 
+    def test_installed_windows_acceptance_exercises_connector_import_and_verified_save(self) -> None:
+        acceptance = _read(FRONTEND / "scripts" / "installed-studio-acceptance.mjs")
+        assert "runInstalledOfflineConnectorSmoke" in acceptance
+        assert "/api/v1/connectors/pubchem/import" in acceptance
+        assert "Map and cache CSV" in acceptance
+        assert "Download mapped CSV" in acceptance
+        assert "native_save_dialog" in acceptance
+        assert "artifact_sha256" in acceptance
+
     def test_dictionary_twins_carry_the_connectors_branch(self) -> None:
         en_branch = _ts_branch(EN, "datasetsConnectors")
         fa_branch = _ts_branch(FA, "datasetsConnectors")
