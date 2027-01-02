@@ -275,6 +275,13 @@ a = Analysis(
     runtime_hooks=[],
     excludes=excludes,
     noarchive=False,
+    # r785 heal (the frozen feature-matrix probe): mordred's descriptor
+    # registry is discovered by WALKING the package's own files
+    # (pkgutil/inspect over __path__) -- from the PYZ archive the walk
+    # answers empty and the mordred_3d family ships an honest
+    # DependencyError instead of its 213 descriptors. Source-mode
+    # collection keeps the real .py files on disk inside the onedir.
+    module_collection_mode={"mordred": "py"},
 )
 
 pyz = PYZ(a.pure)
