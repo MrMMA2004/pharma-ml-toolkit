@@ -4,7 +4,7 @@ Executed on the standing directive: *"thoroughly check the connection of
 backend to frontend codes one by one (ignore previous reports and do the
 entire check from the beginning)"*. Every row in this report is derived
 from LIVE evidence produced by `tools/connection_audit.py` at HEAD
-`f937a682` — the real app assembled in-memory, the committed contract
+`<HEAD>` — the real app assembled in-memory, the committed contract
 compared byte-for-byte, every frontend call site parsed, each HTTP
 operation checked individually. No earlier traceability document was
 read or imported; this is the from-the-beginning check the directive
@@ -133,8 +133,8 @@ of feature/hook modules importing the client).
 | 88 | GET | `/api/v1/cleaning/derived` | `src/pharmaml/api/routes/cleaning.py:211` | `services/ml/dataCleaning.ts:358 cleaningApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 85 | POST | `/api/v1/cleaning/preview` | `src/pharmaml/api/routes/cleaning.py:153` | `services/ml/dataCleaning.ts:310 cleaningApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
 | 87 | POST | `/api/v1/cleaning/undo` | `src/pharmaml/api/routes/cleaning.py:198` | `services/ml/dataCleaning.ts:349 cleaningApi()` | ✓ | — | ✓ | 4 | **CONNECTED** |
-| 90 | POST | `/api/v1/connectors/chembl/import` | `src/pharmaml/api/routes/connectors.py:290` | `services/connectors/client.ts:189 connectorsApi()` *(indirect)* | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
-| 89 | POST | `/api/v1/connectors/pubchem/import` | `src/pharmaml/api/routes/connectors.py:230` | `services/connectors/client.ts:178 connectorsApi()` *(indirect)* | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
+| 90 | POST | `/api/v1/connectors/chembl/import` | `src/pharmaml/api/routes/connectors.py:291` | `services/connectors/client.ts:189 connectorsApi()` *(indirect)* | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
+| 89 | POST | `/api/v1/connectors/pubchem/import` | `src/pharmaml/api/routes/connectors.py:231` | `services/connectors/client.ts:178 connectorsApi()` *(indirect)* | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
 | 297 | GET | `/api/v1/database` | `src/pharmaml/api/routes/database.py:71` | `services/database/client.ts:217 databaseApi()` | ✓ | ✓ | ✓ | 3 | **CONNECTED** |
 | 303 | POST | `/api/v1/database/backup` | `src/pharmaml/api/routes/database.py:155` | `services/database/client.ts:234 databaseApi()` | ✓ | — | ✓ | 3 | **CONNECTED** |
 | 298 | GET | `/api/v1/database/jobs` | `src/pharmaml/api/routes/database.py:90` | `services/database/client.ts:223 databaseApi()` | ✓ | — | ✓ | 3 | **CONNECTED** |
@@ -186,7 +186,7 @@ of feature/hook modules importing the client).
 | 146 | GET | `/api/v1/dl/networks` | `src/pharmaml/api/routes/dl.py:569` | `services/dl/client.ts:811 dlApi()` | ✓ | — | ✓ | 14 | **CONNECTED** |
 | 148 | POST | `/api/v1/dl/train` | `src/pharmaml/api/routes/dl.py:731` | `services/dl/client.ts:895 dlApi()` | ✓ | ✓ | ✓ | 14 | **CONNECTED** |
 | 197 | POST | `/api/v1/docking/campaign` | `src/pharmaml/api/routes/docking.py:1943` | `services/docking/client.ts:1231 dockingApi()` | ✓ | ✓ | ✓ | 11 | **CONNECTED** |
-| 76 | POST | `/api/v1/docking/campaign-files` | `src/pharmaml/api/routes/campaign_files.py:395` | `services/docking/campaignFiles.ts:63 campaignFilesApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
+| 76 | POST | `/api/v1/docking/campaign-files` | `src/pharmaml/api/routes/campaign_files.py:406` | `services/docking/campaignFiles.ts:63 campaignFilesApi()` | ✓ | ✓ | ✓ | 1 | **CONNECTED** |
 | 198 | GET | `/api/v1/docking/campaign/{campaign_id}/census` | `src/pharmaml/api/routes/docking.py:2111` | `services/docking/client.ts:1256 dockingApi()` | ✓ | ✓ | ✓ | 11 | **CONNECTED** |
 | 191 | POST | `/api/v1/docking/contacts` | `src/pharmaml/api/routes/docking.py:1065` | `services/docking/client.ts:1097 dockingApi()` | ✓ | ✓ | ✓ | 11 | **CONNECTED** |
 | 196 | POST | `/api/v1/docking/dock` | `src/pharmaml/api/routes/docking.py:1648` | `services/docking/client.ts:1156 dockingApi()` | ✓ | ✓ | ✓ | 11 | **CONNECTED** |
@@ -464,4 +464,4 @@ python tools/connection_audit.py --report   # regenerate this file
 python tools/connection_audit.py --check    # CI-style gate (exit 1 on red lanes)
 ```
 
-Generated at HEAD `f937a682` — round 424 (the 217th recorded run).
+Generated at HEAD `<HEAD>` — round 424 (the 217th recorded run).
