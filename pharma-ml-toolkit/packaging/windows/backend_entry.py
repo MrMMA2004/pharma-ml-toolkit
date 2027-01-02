@@ -201,12 +201,15 @@ if __name__ == "__main__":
     # setuptools itself is imported, which nothing in the frozen
     # sidecar does.
     try:
-        import distutils  # noqa: F401
+        import distutils  # noqa: F401  (the vendored shim rides the freeze)
 
-    except ModuleNotFoundError:
-        import setuptools._distutils as _real_distutils
+    except ModuleNotFoundError:  # pragma: no cover - non-frozen dev fallback
+        try:
+            import setuptools._distutils as _real_distutils
 
-        sys.modules["distutils"] = _real_distutils
+            sys.modules["distutils"] = _real_distutils
+        except ModuleNotFoundError:
+            pass
     if len(sys.argv) == 3 and sys.argv[1] == "--feature-probe":
         sys.exit(_run_feature_probe(sys.argv[2]))
     if len(sys.argv) == 3 and sys.argv[1] == "--module-inventory-probe":

@@ -84,12 +84,12 @@ hiddenimports = [
     "win32timezone",
     # mordred's descriptor registry is discovered dynamically.
     *collect_submodules("mordred"),
-    # r785 heal (the frozen feature-matrix probe): mordred imports the
-    # stdlib distutils shim through setuptools' locator on Python 3.12
-    # (the stdlib module was removed); without the explicit entry the
-    # frozen bundle's mordred-3D family probe dies with
-    # ModuleNotFoundError: No module named 'distutils'.
-    "setuptools._distutils",
+    # r785 heal (the frozen feature-matrix probe): mordred imports
+    # distutils.version at module level and the stdlib module is gone on
+    # Python 3.12 -- the name resolves to OUR vendored shim package (the
+    # _frozen_shims pathex entry above), never to setuptools' internals
+    # (setuptools._distutils is not importable on the runner's layout).
+    "distutils",
     # matplotlib figure-export backends the backend figure routes
     # serve (PNG/JPEG/TIFF via Agg+Pillow, SVG, PDF).  The Qt canvas
     # backend is deliberately NOT here — no Qt in the sidecar.
@@ -256,7 +256,9 @@ excludes = [
 
 a = Analysis(
     [str(SPEC_DIR / "backend_entry.py")],
-    pathex=[str(TOOLKIT), str(TOOLKIT / "src")],
+    # r785: the _frozen_shims dir rides FIRST so the analysis resolves the
+    # vendored distutils shim package under the real "distutils" name.
+    pathex=[str(SPEC_DIR / "_frozen_shims"), str(TOOLKIT), str(TOOLKIT / "src")],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
