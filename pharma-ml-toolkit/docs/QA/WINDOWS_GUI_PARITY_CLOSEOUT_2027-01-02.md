@@ -12,6 +12,26 @@ The independent stage-coverage contract currently records **10 workflows, 110 pr
 This closeout adds release-verifiable coverage and the Design System part 3 desktop improvements. It does not reintroduce either retired GUI runtime.
 
 ## Source inventory and disposition
+## Tracked Upload inventory
+
+At the reviewed base tree, `upload/` contains 61 tracked paths:
+18 standalone Python scripts, three Jupyter notebooks, three ZIP archives,
+one RAR archive, five PDFs, nine text files, one DOCX, three PNGs, eight
+Windows executables, one CONF, two RTFs and two extracted subdirectories.
+The two in-tree extracted subdirectories contain 8 and 19 files respectively.
+The three ZIPs are the Design System part 2 archive and toolkit snapshots
+v1.2.314/v1.2.315. The tracked Upload tree does not contain
+`Design System part3.zip`.
+
+ZIP central-directory inventories, the tracked extracted source trees, the
+legacy notebooks, the individual Python helper scripts and the report/prompt
+materials were treated as source evidence. The archive inventory is not an
+execution approval: uploaded scripts, notebooks and Pickle artifacts were not
+run or copied into the installable application wholesale. Where the raw RAR
+and historical ZIP snapshots overlap current modules, the maintained package
+implementations and their tests are the migration target; the extracted
+legacy files remain provenance/reference material.
+
 
 | Source | Reviewed scope | Decision |
 | --- | --- | --- |
