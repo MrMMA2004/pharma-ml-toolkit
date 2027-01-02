@@ -468,12 +468,24 @@ def split_indices(
                 )
             else:
                 indices = np.arange(n)
-                train_idx, test_idx = _sklearn_split(
-                    indices,
-                    test_size=test_size,
-                    random_state=random_state,
-                    stratify=np.asarray(y),
-                )
+                try:
+                    train_idx, test_idx = _sklearn_split(
+                        indices,
+                        test_size=test_size,
+                        random_state=random_state,
+                        stratify=np.asarray(y),
+                    )
+                except ValueError as exc:
+                    # scikit-learn refuses one-member classes and holdouts
+                    # smaller than the class count with a bare ValueError;
+                    # surface the toolkit's own actionable refusal instead.
+                    raise DataValidationError(
+                        "strategy 'stratified' cannot split this target: "
+                        f"{exc}. Every class needs at least two rows and the "
+                        "holdout must hold at least one row per class -- "
+                        "enlarge the dataset, merge rare classes, or use "
+                        "strategy 'random'."
+                    ) from exc
                 return np.sort(train_idx), np.sort(test_idx)
         indices = np.arange(n)
         train_idx, test_idx = _sklearn_split(

@@ -97,7 +97,16 @@ def _as_binary(values: Any, name: str) -> np.ndarray:
             "binary (two classes); encode a one-vs-rest target first"
         )
     if unique.size == 1:
-        return (array == unique[0]).astype(int)
+        # A one-class fold keeps its own 0/1 value: an all-negative fold must
+        # be scored against 0, not treated as positive.  A single non-binary
+        # label keeps the larger-label-is-positive convention (all positive).
+        try:
+            only = float(unique[0])
+        except (TypeError, ValueError):
+            only = None
+        if only in (0.0, 1.0):
+            return np.full(array.shape, int(only), dtype=int)
+        return np.ones(array.shape, dtype=int)
     positive = unique[-1]
     return (array == positive).astype(int)
 

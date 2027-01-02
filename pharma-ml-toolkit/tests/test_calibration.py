@@ -231,3 +231,39 @@ class TestCalibrateCli:
         assert code == 0
         assert plot.exists()
         assert "reliability diagram" in capsys.readouterr().out
+
+
+class TestSingleClassFoldsKeepTheirLabels:
+    """A fold whose labels hold only one class must keep the true labels.
+
+    Regression: ``_as_binary`` mapped every sample of a one-class fold to the
+    positive class, so an all-negative fold scored as all-positive (an ECE of
+    0.8 for 0.2 predictions, a Brier score that read the wrong class).
+    """
+
+    def test_all_negative_fold_is_scored_against_zero(self):
+        y = np.array([0, 0, 0, 0])
+        p = np.array([0.2, 0.2, 0.2, 0.2])
+        assert expected_calibration_error(y, p) == pytest.approx(0.2)
+        assert brier_score(y, p) == pytest.approx(0.04)
+
+    def test_all_positive_fold_is_scored_against_one(self):
+        y = np.array([1, 1, 1, 1])
+        p = np.array([0.2, 0.2, 0.2, 0.2])
+        assert expected_calibration_error(y, p) == pytest.approx(0.8)
+        assert brier_score(y, p) == pytest.approx(0.64)
+
+    def test_all_negative_reliability_bins_record_zero_observed_rate(self):
+        bins = reliability_bins(np.array([0, 0]), np.array([0.05, 0.05]))
+        assert len(bins) == 1
+        assert bins[0].fraction_positive == 0.0
+
+    def test_boolean_single_class_fold(self):
+        y = np.array([False, False, False])
+        p = np.array([0.3, 0.3, 0.3])
+        assert brier_score(y, p) == pytest.approx(0.09)
+
+    def test_two_class_behaviour_is_unchanged(self):
+        y = np.array([0, 0, 1, 1])
+        p = np.array([0.0, 0.0, 1.0, 1.0])
+        assert brier_score(y, p) == 0.0

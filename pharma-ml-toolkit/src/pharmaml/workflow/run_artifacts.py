@@ -14,6 +14,7 @@ typed 404.
 
 from __future__ import annotations
 
+import logging
 import re
 import tempfile
 from pathlib import Path
@@ -29,6 +30,8 @@ RAW_ARTIFACT_SCHEMA = "pharmaml-workflow-raw/1"
 
 _VAULT_CATEGORY = "workflow-run-raw"
 _SAFE_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+_logger = logging.getLogger(__name__)
 
 
 def _safe_token(text: str, fallback: str) -> str:
@@ -51,7 +54,7 @@ def _serialize(
                 "data": value.to_csv(index=False).encode("utf-8"),
             }
     except Exception:  # pragma: no cover - pandas is a core dependency
-        pass
+        _logger.debug("DataFrame CSV serialization failed; falling back", exc_info=True)
     if kind == "model" or hasattr(value, "predict") and hasattr(
         value, "get_params"
     ):

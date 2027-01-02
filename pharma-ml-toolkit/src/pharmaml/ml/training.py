@@ -1008,7 +1008,7 @@ def benchmark_feature_families(
     cv: int = 3,
     n_jobs: int = 1,
     scoring: str | None = None,
-    on_family: Callable[[dict[str, Any]], None] | None = None,
+    on_family: Callable[[dict[str, Any]], bool | None] | None = None,
     checkpoint_dir: str | Path | None = None,
     checkpoint_name: str = "family-benchmark",
     resume: bool = True,
@@ -1056,7 +1056,9 @@ def benchmark_feature_families(
         Optional progress callback invoked after each family finishes
         (successfully or not) with the payload
         ``{'family': name, 'index': i, 'total': n}`` -- the GUI
-        progress heartbeat.  It must never raise.
+        progress heartbeat.  It must never raise.  Returning exactly
+        ``False`` requests a cooperative stop (``JobCancelled`` after the
+        current family); any other return value continues the sweep.
     checkpoint_dir:
         Directory for durable per-family checkpoints (MASTER_PROMPT
         Part-3 §20).  When given, after EVERY completed family the

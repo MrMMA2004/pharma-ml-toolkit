@@ -1853,7 +1853,7 @@ def similarity_matrix_route(req: SimilarityMatrixRequest, request: Request) -> d
     ]
     smiles_by_valid_row = [source_smiles[index] for index in valid_indices]
     pair_scores = similarities[np.triu_indices(len(valid_indices), k=1)]
-    pairs = [
+    pairs: list[dict[str, Any]] = [
         {
             "row_a_index": int(valid_indices[row_a]),
             "row_b_index": int(valid_indices[row_b]),
@@ -1865,7 +1865,13 @@ def similarity_matrix_route(req: SimilarityMatrixRequest, request: Request) -> d
         for row_b in range(row_a + 1, len(valid_indices))
         if float(similarities[row_a, row_b]) >= req.threshold
     ]
-    pairs.sort(key=lambda pair: (-pair["similarity"], pair["row_a_index"], pair["row_b_index"]))
+    pairs.sort(
+        key=lambda pair: (
+            -float(pair["similarity"]),
+            int(pair["row_a_index"]),
+            int(pair["row_b_index"]),
+        )
+    )
 
     return {
         "dataset_id": req.dataset_id,

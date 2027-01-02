@@ -7,7 +7,10 @@ Optional precision probes are empirical and never inferred from GPU names.
 """
 from __future__ import annotations
 
+import logging
 from typing import Any
+
+_logger = logging.getLogger(__name__)
 
 
 def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
@@ -55,8 +58,8 @@ def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
                 free_memory = free_candidate
             if total_memory is None and isinstance(total_candidate, int) and total_candidate > 0:
                 total_memory = total_candidate
-    except Exception:  # noqa: BLE001 - memory telemetry is optional
-        pass
+    except Exception:  # memory telemetry is optional: keep the probe answer
+        _logger.debug("CUDA memory telemetry unavailable on device %s", index, exc_info=True)
 
     left = right = result = None
     try:
@@ -100,7 +103,13 @@ def probe_torch_cuda_device(torch_module: Any, index: int) -> dict[str, Any]:
             total = float(result.float().sum().item())
             if abs(total - 5.0) <= 1e-2:
                 precisions.append(precision_name)
-        except Exception:  # noqa: BLE001 - precision support is independently optional
+        except Exception:  # precision support is independently optional
+            _logger.debug(
+                "precision %s unsupported on device %s",
+                precision_name,
+                index,
+                exc_info=True,
+            )
             continue
         finally:
             del result, right, left
