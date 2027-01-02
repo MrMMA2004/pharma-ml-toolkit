@@ -194,6 +194,11 @@ datas = [
     # meeko's forcefield/verification data (docking preparation).
     *collect_data_files("pharmaml"),
     *collect_data_files("meeko"),
+    # r785 heal (the frozen feature-matrix probe): mordred's package
+    # data -- _version.txt is read by `from mordred import __version__`
+    # and collect_submodules carries modules only, so the frozen probe
+    # died on FileNotFoundError: _internal/mordred/_version.txt.
+    *collect_data_files("mordred"),
     # part33 MD-01: MDAnalysis package data (topology tables and the
     # bundled tests-data the readers' own loaders reference) + the
     # native XDR reader binaries -- MDAnalysis ships no PyInstaller
