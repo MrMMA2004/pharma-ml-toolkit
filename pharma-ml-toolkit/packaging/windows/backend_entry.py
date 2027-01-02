@@ -201,15 +201,24 @@ if __name__ == "__main__":
     # setuptools itself is imported, which nothing in the frozen
     # sidecar does.
     try:
-        import distutils  # noqa: F401  (the vendored shim rides the freeze)
+        import distutils.version  # noqa: F401
 
-    except ModuleNotFoundError:  # pragma: no cover - non-frozen dev fallback
-        try:
-            import setuptools._distutils as _real_distutils
+    except ModuleNotFoundError:
+        # r785 heal (the frozen feature-matrix probe): Python 3.12 removed
+        # the stdlib distutils AND the runner's setuptools no longer vendors
+        # _distutils, while PyInstaller's own pre-safe-import hook hijacks
+        # the literal name at analysis time -- so the freeze ships the shim
+        # under a DIFFERENT module name and this alias installs the
+        # distutils / distutils.version spellings into sys.modules before
+        # mordred's descriptor modules import them.
+        import types
 
-            sys.modules["distutils"] = _real_distutils
-        except ModuleNotFoundError:
-            pass
+        _distutils = types.ModuleType("distutils")
+        _distutils.__path__ = []  # it is a package for import purposes
+        sys.modules["distutils"] = _distutils
+        import pharmaml_frozen_distutils_version as _version_module
+
+        sys.modules["distutils.version"] = _version_module
     if len(sys.argv) == 3 and sys.argv[1] == "--feature-probe":
         sys.exit(_run_feature_probe(sys.argv[2]))
     if len(sys.argv) == 3 and sys.argv[1] == "--module-inventory-probe":

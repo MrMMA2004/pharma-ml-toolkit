@@ -85,11 +85,10 @@ hiddenimports = [
     # mordred's descriptor registry is discovered dynamically.
     *collect_submodules("mordred"),
     # r785 heal (the frozen feature-matrix probe): mordred imports
-    # distutils.version at module level and the stdlib module is gone on
-    # Python 3.12 -- the name resolves to OUR vendored shim package (the
-    # _frozen_shims pathex entry above), never to setuptools' internals
-    # (setuptools._distutils is not importable on the runner's layout).
-    "distutils",
+    # distutils.version at module level; the shim module rides the
+    # _frozen_shims pathex entry and backend_entry aliases it into
+    # sys.modules before any pharmaml import.
+    "pharmaml_frozen_distutils_version",
     # matplotlib figure-export backends the backend figure routes
     # serve (PNG/JPEG/TIFF via Agg+Pillow, SVG, PDF).  The Qt canvas
     # backend is deliberately NOT here — no Qt in the sidecar.
@@ -256,8 +255,13 @@ excludes = [
 
 a = Analysis(
     [str(SPEC_DIR / "backend_entry.py")],
-    # r785: the _frozen_shims dir rides FIRST so the analysis resolves the
-    # vendored distutils shim package under the real "distutils" name.
+    # r785: the _frozen_shims dir joins pathex so the alias module
+    # (pharmaml_frozen_distutils_version, installed under the
+    # distutils.version spelling by backend_entry's bootstrap) is
+    # collectable -- the literal "distutils" name stays OUT of
+    # hiddenimports because PyInstaller's own pre-safe-import hook
+    # hijacks it and redirects the analysis to setuptools' internals
+    # (absent on 3.12 runners).
     pathex=[str(SPEC_DIR / "_frozen_shims"), str(TOOLKIT), str(TOOLKIT / "src")],
     binaries=binaries,
     datas=datas,
