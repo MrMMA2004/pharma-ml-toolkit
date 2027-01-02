@@ -64,6 +64,23 @@ These are deliberate boundaries, not missing features to copy blindly:
 - Plate normalization and edge-effect correction must keep explicit well/plate/cell-line/treatment/replicate/readout/control mapping; generic numeric matrices must not infer plate semantics.
 - The owner-provided `Design System part3.zip` binary is not currently present in the tracked `upload/` directory on the base branch. The three-board visual review and derived implementation are recorded; this report does not claim the archive itself was re-added.
 
+## Automated evidence snapshot
+
+The derived API/QA workflow for PR #171 completed successfully on 2027-01-02 (run
+[53219400266](https://github.com/MrMMA2004/pharma-ml-toolkit/actions/runs/53219400266)).
+Its regenerated connection audit reported:
+
+- 314 API paths, 323 operations, 261 schemas and 367 frontend call sites.
+- 321 connected operations and two explicitly backend-only operations.
+- Zero unclassified operations, zero contract gaps, zero orphan call sites.
+- `parity=True`; the committed connection report was current.
+- OpenAPI, generated TypeScript declarations, architecture measurements and
+  the connection report were all verified and uploaded as workflow evidence.
+
+This snapshot is from the derived-evidence lane only. It does **not** imply that
+the Python matrix, full Playwright suite, Windows installer build, installed
+MSI acceptance or Windows engine integration has passed.
+
 ## Acceptance boundary
 
 A completed source change is not the same as a verified MSI. Final acceptance requires the current-head CI run to pass Python lint/tests, API and full-stack Playwright, Windows Tauri compilation, PyInstaller frozen-sidecar feature probes, MSI build, clean install/uninstall, installed WebView2 model/visualization/export checks, and Windows AutoGrid4/AutoDock4 integration.
