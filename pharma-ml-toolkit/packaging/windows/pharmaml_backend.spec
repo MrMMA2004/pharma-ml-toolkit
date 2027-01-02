@@ -90,7 +90,6 @@ hiddenimports = [
     # frozen bundle's mordred-3D family probe dies with
     # ModuleNotFoundError: No module named 'distutils'.
     "setuptools._distutils",
-    "distutils",
     # matplotlib figure-export backends the backend figure routes
     # serve (PNG/JPEG/TIFF via Agg+Pillow, SVG, PDF).  The Qt canvas
     # backend is deliberately NOT here — no Qt in the sidecar.

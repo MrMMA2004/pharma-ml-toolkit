@@ -191,6 +191,22 @@ def _run_feature_probe(matrix_path: str) -> int:
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
+    # r785 heal (the frozen feature-matrix probe, the third strike):
+    # mordred's descriptor modules import distutils.version at module
+    # level and the stdlib module is GONE on Python 3.12; the shim rides
+    # setuptools._distutils, which the spec's hiddenimports ships. The
+    # alias must be installed BEFORE any pharmaml import (the server
+    # path) and before the probe modes execute their importProbe
+    # statements -- setuptools' own meta-path hook only arms after
+    # setuptools itself is imported, which nothing in the frozen
+    # sidecar does.
+    try:
+        import distutils  # noqa: F401
+
+    except ModuleNotFoundError:
+        import setuptools._distutils as _real_distutils
+
+        sys.modules["distutils"] = _real_distutils
     if len(sys.argv) == 3 and sys.argv[1] == "--feature-probe":
         sys.exit(_run_feature_probe(sys.argv[2]))
     if len(sys.argv) == 3 and sys.argv[1] == "--module-inventory-probe":
