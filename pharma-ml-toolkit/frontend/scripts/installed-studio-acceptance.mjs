@@ -1412,16 +1412,16 @@ async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirect
   // characters. Assert the UI contract from that bounded preview; the API
   // contract tests own full-array shape and numeric validation.
   if (
-    !/"nRows":\\s*24/.test(applyText) ||
-    !/"latent":\\s*\\[/.test(applyText) ||
-    !/"reconstructionErrors":\\s*\\[/.test(applyText)
+    !/"nRows":\s*24/.test(applyText) ||
+    !/"latent":\s*\[/.test(applyText) ||
+    !/"reconstructionErrors":\s*\[/.test(applyText)
   ) {
     throw new Error("The imported autoencoder preview did not show 24 rows, latent coordinates and reconstruction errors.");
   }
 
-  const visibleRows = applyText.match(/"nRows":\\s*(\\d+)/)?.[1];
-  const latentDimensions = applyText.match(/"latentDim":\\s*(\\d+)/)?.[1];
-  const meanReconstructionError = applyText.match(/"meanReconstructionError":\\s*([-+0-9.eE]+)/)?.[1];
+  const visibleRows = applyText.match(/"nRows":\s*(\d+)/)?.[1];
+  const latentDimensions = applyText.match(/"latentDim":\s*(\d+)/)?.[1];
+  const meanReconstructionError = applyText.match(/"meanReconstructionError":\s*([-+0-9.eE]+)/)?.[1];
   const evidence = {
     original_model_id: originalModelId,
     imported_model_id: importedModelId,
