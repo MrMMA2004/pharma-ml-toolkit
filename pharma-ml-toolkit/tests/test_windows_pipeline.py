@@ -726,7 +726,7 @@ def test_windows_release_pr_gate_runs_the_installed_webview2_acceptance_suite() 
         "WEBVIEW2_USER_DATA_FOLDER",
         "PHARMAML_STUDIO_DATA",
         "node frontend/scripts/installed-studio-acceptance.mjs",
-        "--soak-minutes 0",
+        "--soak-minutes 5",
         "--sample-interval-seconds 5",
         "--report $acceptanceReport",
         "--host-exe $env:CANDIDATE_HOST_EXE",

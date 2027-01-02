@@ -34,8 +34,10 @@ import { useTranslation } from "@/services/i18n";
  * Only the active workspace page mounts, and every workspace page is a
  * lazy chunk loaded on first selection (workspacePages.ts), so the
  * startup shell does not download the charting or 3D engines until a
- * page that uses them opens.  Introduction is selected at startup, in
- * the exact §10.1 navigation order. The connected workflow rows render
+ * page that uses them opens. Introduction is selected at startup, in
+ * the exact §10.1 navigation order. The Part 3 responsive workspace rail
+ * stays vertical on desktop and returns to a wrapped strip on compact
+ * windows; the workspace IDs and order remain unchanged. The connected workflow rows render
  * their real API-driven pages; the queued rows keep the honest shell
  * (the campaign ledger owns the queue). The part16 §10 settings entry
  * rides the header (present on every workspace) with the compact
@@ -165,8 +167,9 @@ export function App() {
             </div>
           </div>
         </header>
-        <WorkspaceNav active={active} onSelect={handleSelect} />
-        <main className="flex-1">
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <WorkspaceNav active={active} onSelect={handleSelect} />
+          <main className="min-w-0 flex-1">
           <Suspense fallback={<WorkspaceLoading />}>
           {entry.id === "introduction" ? (
             <IntroductionPage
@@ -223,7 +226,8 @@ export function App() {
             <WorkspaceShell entry={entry} />
           )}
           </Suspense>
-        </main>
+          </main>
+        </div>
         {/* part25 Phase 11 item 63 — the reusable back-to-top, mounted once for every workflow */}
         <BackToTop />
         <JobCompletionToasts />

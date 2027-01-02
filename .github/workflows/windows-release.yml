@@ -759,7 +759,7 @@ jobs:
             }
 
             Start-Sleep -Seconds 10
-            node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --host-exe $env:CANDIDATE_HOST_EXE --host-cwd $env:CANDIDATE_INSTALL_ROOT --host-pid-file $hostPidFile --soak-minutes 0 --sample-interval-seconds 5 --report $acceptanceReport
+            node frontend/scripts/installed-studio-acceptance.mjs --port $cdpPort --host-pid $proc.Id --host-exe $env:CANDIDATE_HOST_EXE --host-cwd $env:CANDIDATE_INSTALL_ROOT --host-pid-file $hostPidFile --soak-minutes 5 --sample-interval-seconds 5 --report $acceptanceReport
             $acceptanceExit = $LASTEXITCODE
           } finally {
             # The acceptance runner may have closed and restarted the installed
