@@ -1254,9 +1254,10 @@ async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirect
   // Keep this fixture independent from the ML multi-response test: the
   // autoencoder is trained on eight numeric features and has no target.
   const featureNames = ["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8"];
+  const targetName = "Target";
   const trainingDatasetName = "pharmaml-autoencoder-training.csv";
   const trainingDatasetPath = path.join(outputDirectory, trainingDatasetName);
-  const trainingLines = [featureNames.join(",")];
+  const trainingLines = [featureNames.concat(targetName).join(",")];
   for (let rowIndex = 0; rowIndex < 24; rowIndex += 1) {
     const values = featureNames.map((_, columnIndex) => {
       const x = rowIndex + 1;
@@ -1267,6 +1268,9 @@ async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirect
         (x * k) / 120,
       );
     });
+    // Dataset ingestion requires an explicit or auto-detected endpoint;
+    // autoencoder training consumes only X and ignores this valid target.
+    values.push(String((rowIndex + 1) * 0.1));
     trainingLines.push(values.join(","));
   }
   await writeFile(trainingDatasetPath, trainingLines.join("\n") + "\n", "utf8");
@@ -1348,14 +1352,16 @@ async function runInstalledAutoencoderModelReuseSmoke(page, report, outputDirect
   // The model API must align by feature name instead of relying on position.
   const reorderedDatasetName = "pharmaml-autoencoder-reordered.csv";
   const reorderedDatasetPath = path.join(outputDirectory, reorderedDatasetName);
-  const reorderedLines = [featureNames.slice().reverse().join(",")];
+  const reorderedLines = [featureNames.slice().reverse().concat(targetName).join(",")];
   for (let rowIndex = 0; rowIndex < 24; rowIndex += 1) {
     const sourceLine = trainingLines[rowIndex + 1].split(",");
-    const shifted = sourceLine.map((value, columnIndex) => {
+    const sourceFeatures = sourceLine.slice(0, featureNames.length);
+    const targetValue = sourceLine[featureNames.length];
+    const shifted = sourceFeatures.map((value, columnIndex) => {
       const number = Number(value);
       return String(number + ((rowIndex + 1) * (columnIndex + 1) * 0.0007));
     });
-    reorderedLines.push(shifted.reverse().join(","));
+    reorderedLines.push(shifted.reverse().concat(targetValue).join(","));
   }
   await writeFile(reorderedDatasetPath, reorderedLines.join("\n") + "\n", "utf8");
 
